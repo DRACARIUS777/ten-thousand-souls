@@ -171,4 +171,10 @@ for (const r of rows) {
   else if (r.floor % 10 === 0) assert(r.win > 0 && r.time >= 15, 'boss floor ' + JSON.stringify(r));
   else assert(r.win > 0, 'floor ' + JSON.stringify(r));
 }
+// helpers called up in a fight need a face, or drawing them throws every frame
+{
+  const party = fighters(10, 1).map(f => ({ ...f, look: { skin: 1, hair: 1, sex: 'f' }, skills: ['pigeons'] })), b = A.make({ floor: 10, party, seed: 5, powers: powers(10) });
+  for (let i = 0; i < 600 && !b.over && !b.units.some(u => u.summon && u.side === 'us'); i++) A.step(b);
+  const s = b.units.filter(u => u.summon && u.side === 'us'); assert(s.length && s.every(u => u.look), 'a helper has no look');
+}
 console.log('arena ok');

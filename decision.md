@@ -113,3 +113,26 @@ It used to stay hidden until level 10. A grade from F to S and the most power th
 ## 2026-12-27: Foes on floors 7 to 14 are tougher
 Two careful games played by taps alone reached floor 10 without losing a fight or a person, and posts made the climb easier still. At full strength posts cut simulated deaths from 434 to 22 over 16 worlds. So posts were set to 60% of the first numbers and the foe curve rises faster from floor 7 to 12. Floor 10 is now won first try about 45% of the time, close to the planned half.
 Rejected: tougher foes everywhere, which would also have moved floor 5.
+
+## 2026-12-27: Letters say whose they are
+Many letters never named the champion ("my {parent}", "the chair"), so you could not tell who had died. Each letter from a relative now carries one line such as "Wife of Jonas Weber, who fell on floor 7". It is stored on the letter as text, because released people leave the roster and a new world reuses the numbers. Old letters simply lack the line.
+At most 5 unread letters wait now, not 8, and the Goals badge is a single "!" like the Sanctum's, because "9+" and "8" within minutes read as nagging.
+Rejected: rewriting the letters to include the name, which would spoil how a child or a widower writes.
+
+## 2026-12-27: Cities are plain markers when seen from far away
+At world zoom each city was thousands of specks that looked like a printing fault. Until buildings appear (zoom 1.2) a city is one dot, red when it is afraid. Closer in, nothing changed.
+
+## 2026-12-27: Fighters are eased apart on screen only
+In a melee everybody stood on the same spot. `arena-view.js` now draws them a little apart, at most two thirds of a body. On the same frames the share of each body hidden behind another fell from about 25% to 15%. The rules in `arena.js` do not know, so balance is untouched. A tap on a body is moved back by the same amount before a power is cast; without that, taps in a crowd missed, and Refuse Death could save the wrong person.
+Rejected: pushing them apart in the rules, which would change reach, area damage and every balance number.
+
+## 2026-12-27: Floors 12 to 30 are tougher, and floor modifiers start at 15
+With legends and a fifth fighter arriving after floor 10, floors 11 to 15 were won first try 88-100% of the time. Over 32 simulated worlds, first tries now go: floor 12 94%, 13 88%, 14 75%, 15 84%, 20 72%, 25 62%. Floors 1 to 10 did not move. Floors 11 and 12 stay easy on purpose, as the reward for the floor 10 boss.
+Floor 14 was both a Hold floor and the first with a modifier, which made it a wall for a party without legends. Modifiers now start at 15.
+A player who never calls a single legend is held up far more (the bot stops around floor 16 in six hours). That is accepted, since floor 10 alone pays for several calls.
+Advised power rose with it on floors 11 to 30 (`Balance.advise`): over all fights the four labels now win about 8%, 40%, 81% and 97%. Above 30 it was left as it was; those floors are still too easy for what the label says.
+Rejected: raising floor 11 until legends feel ordinary, because everybody without them would be stuck.
+
+## 2026-12-27: The Undercroft keeps its own foe curve
+It took its foes from the Stair's curve, so tougher floors made descents much harder. `Balance.underFoe` now holds the earlier middle floors for it, and its multipliers were trimmed from 1.15 and 1.12 to 1.12 and 1.10, because boss hazards still follow the Stair. A first descent is won 45% of the time, as before. Depth 20 was checked and left alone: a typical party never wins there, one three stars above par wins about 30%. A test keeps it beatable.
+Rejected: only lowering the multipliers. That doubled the win rate for a party at floor 8, where the Undercroft opens, because the floors it uses there had not changed.

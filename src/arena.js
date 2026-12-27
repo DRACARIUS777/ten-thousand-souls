@@ -26,7 +26,7 @@ const Arena = (() => {
       objective = n === 3 ? 'hold' : n === 4 ? 'slay' : pool[hash(n, 1) * pool.length | 0];
     }
     const mods = [], keys = Object.keys(td.MODS);
-    let nm = n <= 11 || kind === 'boss' ? 0 : hash(n, 2) < 0.4 ? 1 : 0;
+    let nm = n < 15 /* one new trouble at a time */ || kind === 'boss' ? 0 : hash(n, 2) < 0.4 ? 1 : 0;
     if (n > 100) nm = Math.min(4, 1 + Math.floor((n - 101) / 20) + (kind === 'boss' ? 0 : 1));
     for (let i = 0; mods.length < nm; i++) { const m = keys[hash(n, 10 + i) * keys.length | 0]; if (!mods.includes(m)) mods.push(m); }
     // the first floors show only the simpler foes of the act
@@ -369,7 +369,7 @@ const Arena = (() => {
           let s;
           if (u.side === 'them') s = foe(b, fx.enemy || T().ACTS[b.info.act - 1].enemies[0], b.floor, u.x - 30 - rnd(b) * 50, u.y + (rnd(b) - 0.5) * 140);
           else {
-            s = unit(b, 'us', { id: `summon${b.uid + 1}`, name: 'Spirit', enemy: fx.enemy || null, cls: 'blade', stats: { hp: u.max * 0.35, atk: u.stats.atk * 0.45, def: u.stats.def * 0.5, spd: 70, range: 45, haste: 1, crit: 0, critDmg: 1.5 }, scale: 0.7 });
+            s = unit(b, 'us', { id: `summon${b.uid + 1}`, name: 'Spirit', enemy: fx.enemy || null, look: u.look, cls: 'blade', stats: { hp: u.max * 0.35, atk: u.stats.atk * 0.45, def: u.stats.def * 0.5, spd: 70, range: 45, haste: 1, crit: 0, critDmg: 1.5 }, scale: 0.7 });
             s.x = clamp(u.x + 40, 20, W - 20); s.y = clamp(u.y + (rnd(b) - 0.5) * 100, TOP, BOT);
           }
           s.summon = true;

@@ -1,6 +1,6 @@
 // Scenes, letters and street talk. State lives in Sim.S.g.story; time only ever arrives as `now`.
 const Story = (() => {
-  const GAP = 4 * 60000, MAX_UNREAD = 8, KEEP = 60;
+  const GAP = 4 * 60000, MAX_UNREAD = 5, KEEP = 60;
   const D = () => globalThis.StoryData, W = () => globalThis.Sim, M = () => globalThis.Meta, C = () => globalThis.Champs;
   const G = () => W().S?.g;
   const pick = a => a[Math.floor(W().rand() * a.length)];
@@ -68,6 +68,13 @@ const Story = (() => {
     while (g.letters.length > KEEP) { const i = g.letters.findIndex(q => q.read || q.chosen != null); if (i < 0) break; g.letters.splice(i, 1); }
     M()?.emit?.('letter', { id: l.id }); return l;
   }
+  // "Wife of Jonas Weber, who fell on floor 7": many letters never say the name themselves
+  function about(family, h, rel, cid) {
+    const died = champ(cid)?.died; // may have happened while the letter was on its way
+    const fate = family === 'offered' || died?.how === 'an offering' ? ', who was offered' : family === 'fallen' || died ? ', who fell' + (died?.floor ? ' on floor ' + died.floor : '')
+      : family === 'released' || !champ(cid) ? ', who came home' : family === 'wounded' ? ', who is hurt' : family === 'promoted' ? ', who was promoted' : ', who climbs';
+    return rel[0].toUpperCase() + rel.slice(1) + ' of ' + h.name + fate;
+  }
   function send(family, sub, now) {
     const s = state(), fam = D().LETTERS[family], h = sub?.pid != null ? W().S.people[sub.pid] : null;
     let w = null, rel = '', city = sub?.city, name;
@@ -84,7 +91,7 @@ const Story = (() => {
     if (!fresh.length) return false;
     const [i, r] = pick(fresh);
     s.used[family] = [...used, i];
-    post({ family, from: { name, pid: w ? w.id : null, cid: sub?.cid ?? null }, city: city ?? (h || w).city, ...r }, now);
+    post({ family, from: { name, pid: w ? w.id : null, cid: sub?.cid ?? null }, city: city ?? (h || w).city, ...(rel && { about: about(family, h, rel, sub.cid) }), ...r }, now);
     if (family === 'weather') s.wn = s.n;
     return true;
   }

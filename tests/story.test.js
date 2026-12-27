@@ -24,7 +24,7 @@ Story.tick(now);
 assert.equal(S.g.letters.length, 1); assert(['spouse', 'child'].includes(S.g.letters[0].family), 'first letter is from home, got ' + S.g.letters[0].family);
 Story.tick(now + 1000); assert.equal(S.g.letters.length, 1, 'too soon');
 for (let i = 0; i < 30; i++) Story.tick(now += 241000);
-assert.equal(S.g.letters.length, 8, 'no more than 8 unread');
+assert.equal(S.g.letters.length, 5, 'no more than 5 unread');
 
 // events give their own letters and one-time scenes
 const read = () => S.g.letters.forEach(l => { l.read = true; });
@@ -33,8 +33,9 @@ const fire = (type, d, family) => { read(); Meta.emit(type, d); const s = Story.
 fire('call', { ids: [1] }); assert(scenes.includes('first-4star'));
 fire('promote', { id: 1 }, 'promoted');
 S.g.champs[2].wound = now + 1e6; read(); Story.tick(now += 241000); assert.equal(S.g.letters.at(-1).family, 'wounded');
-Sim.fallen(S.g.champs[3].pid, 'floor 3'); S.g.dead.push({ ...S.g.champs[3], died: {} }); delete S.g.champs[3];
+Sim.fallen(S.g.champs[3].pid, 'floor 3'); S.g.dead.push({ ...S.g.champs[3], died: { floor: 3 } }); const gone = S.g.champs[3].name; delete S.g.champs[3];
 fire('death', { id: 3 }, 'fallen'); assert(scenes.includes('first-death'));
+assert(S.g.letters.at(-1).about.endsWith(` of ${gone}, who fell on floor 3`), S.g.letters.at(-1).about);
 fire('offer', { id: 1, pids: [S.g.champs[4].pid] }, 'offered');
 const home = S.g.champs[5].pid; delete S.g.champs[5]; fire('release', { id: 5, pid: home }, 'released');
 fire('breach', { city: 2, win: true }, 'breachWon');

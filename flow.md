@@ -34,10 +34,10 @@ A button carries `data-do` and `data-id`. `ui.js` finds the handler of the open 
 
 ## Climbing a floor
 1. `scr-stair` picks floor and party → `UI.go('battle')` → `arena-view` → `Arena.make`.
-2. Each frame `Arena.step` runs in fixed tenths of a second. The view draws units and plays `b.events`. God powers go through `Arena.cast`.
+2. Each frame `Arena.step` runs in fixed tenths of a second. The view draws units (`apart` eases bodies off each other on screen only) and plays `b.events`. God powers go through `Arena.cast`.
 3. A fall starts the 12 second bleed. The view notes it in localStorage (`tts-battle`).
 4. At the end `Arena.settle` pays, gives XP and bonds, and calls `Champs.kill` for the dead. `Sim` updates the family. The game saves at once and the note is removed.
-5. The result page, then `Story.onFloor` may play a scene. A dead champion's family may write later.
+5. The result page, then `Story.onFloor` may play a scene. A dead champion's family may write later: `Champs.kill` emits `death` → `Story.on` queues it → `Story.tick` → `send`, which also stores the `about` line that `scr-letters` shows.
 
 ## Staff
 1. `scr-sanctum` (Staff button) lists `Meta.posts()`. Appoint shows everyone free, best first by `Meta.postPower`.

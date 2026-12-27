@@ -12,14 +12,14 @@ const COMPS = [['warden', 'blade', 'hunter', 'mender', 'ember'], ['warden', 'men
   ['lancer', 'shade', 'mender', 'warden', 'ember'], ['warden', 'lancer', 'hunter', 'mender', 'shade']];
 
 // a floor-10 world: real champions, levelled and classed as Balance.target describes
-function world(seed, depth) {
+function world(seed, depth, above = 0) { // above: stars over a typical party
   Sim.create(100 + seed);
   const g = Sim.S.g = Meta.fresh(NOW), t = Balance.target(10);
   g.floor.best = 10; g.res.faith = 1e5;
   const ids = C.call(5, NOW).map(x => x.id);
   ids.forEach((id, i) => {
     const c = C.get(id), cls = COMPS[seed % COMPS.length][i];
-    Object.assign(c, { cls, star: Math.floor(t.star) + (i < 1 ? 1 : 0), lvl: t.lvl, skills: [], morale: 70, loyalty: 60 });
+    Object.assign(c, { cls, star: Math.floor(t.star) + (i < 1 ? 1 : 0) + above, lvl: t.lvl + above * 6, skills: [], morale: 70, loyalty: 60 });
     c.skills = Object.keys(HeroData.SKILLS).filter(k => HeroData.SKILLS[k].cls === cls && HeroData.SKILLS[k].kind === 'class');
   });
   g.under = { depth, best: depth, day: '', done: 0, met: {}, run: null };
@@ -31,8 +31,8 @@ function score(o, run) {
   const d = D.BOONS[o.id], mine = run.boons.filter(b => D.BOONS[b.id].god === d.god).length;
   return o.tier * 3 + (d.duo ? 8 : 0) + mine * 2 + (['mell', 'hask'].includes(d.god) ? 1 : 0);
 }
-function descend(seed, depth, smart, roundTrip) {
-  const ids = world(seed, depth);
+function descend(seed, depth, smart, roundTrip, above) {
+  const ids = world(seed, depth, above);
   assert.strictEqual(U.start(ids, NOW), '');
   let k = 0, rs = seed + 7;
   const rand = n => ((rs = (rs * 48271) % 2147483647) % n);
@@ -77,14 +77,14 @@ function descend(seed, depth, smart, roundTrip) {
   assert.strictEqual(Object.keys(C.list()).length, 5, 'nobody dies down here');
   return res;
 }
-function rate(depth, smart, n) {
+function rate(depth, smart, n, above) {
   let win = 0, step = 0;
-  for (let s = 0; s < n; s++) { const r = descend(s, depth, smart); win += r.win; step += r.step + 1; }
+  for (let s = 0; s < n; s++) { const r = descend(s, depth, smart, false, above); win += r.win; step += r.step + 1; }
   return { depth, picks: smart ? 'sensible' : 'random', win: +(win / n).toFixed(2), room: +(step / n).toFixed(1) };
 }
 
 const start = Date.now();
-const rows = [rate(0, true, 60), rate(0, false, 60), rate(5, true, 40), rate(10, true, 40), rate(20, true, 40)];
+const rows = [rate(0, true, 60), rate(0, false, 60), rate(5, true, 40), rate(10, true, 40), rate(20, true, 40), rate(20, true, 30, 2)];
 console.table(rows);
 console.log('descents in', Date.now() - start, 'ms');
 if (process.env.FAST) process.exit(0);
@@ -130,8 +130,9 @@ assert.strictEqual(descend(3, 2, true, true).log, descend(3, 2, true, false).log
   assert(U.open() && U.start(ids, NOW));
 }
 
-const [smart, random, d5, d10, d20] = rows;
+const [smart, random, d5, d10, d20, strong] = rows;
 assert(smart.win >= 0.45 && smart.win <= 0.78, 'depth 0 ' + smart.win);
 assert(smart.win >= random.win + 0.12, 'picks should matter');
 assert(d5.win < smart.win && d10.win <= d5.win && d20.win <= d10.win, 'deeper is harder');
+assert(strong.win >= 0.2 && strong.win <= 0.8, 'the bottom is for the strong, but it can be beaten: ' + strong.win);
 console.log('under ok');

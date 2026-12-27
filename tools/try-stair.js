@@ -4,7 +4,7 @@ const assert = require('assert');
 const PART = (process.env.PART || 'stair,battle,end,goals,lent,titan,reload,input,under,genesis').split(',');
 module.exports = async ({ page }) => {
   await page.cdp('Page.addScriptToEvaluateOnNewDocument', { source: `Object.defineProperty(window, 'Opening', { value: { start() {} } });` });
-  await page.goto(); await page.wait(2000);
+  await page.goto(); for (let i = 0; i < 100 && !await page.eval('return !!Sim.S?.g'); i++) await page.wait(100); await page.wait(1000);
   const tag = await page.eval('innerWidth + ""'), shot = n => page.shot(`st-${n}-${tag}`);
   const closeAll = async () => { for (let i = 0; i < 12 && await page.eval('!!document.querySelector("dialog")'); i++) { await page.eval('const d = document.querySelector("dialog"); (d.querySelector("[data-skip]") || d.querySelector(".x"))?.click(); return 1'); await page.wait(120); } await page.eval('document.querySelectorAll("#toasts>*").forEach(t => t.remove()); return 1'); };
   const wide = () => page.eval('return [...document.querySelectorAll("*")].filter(e => e.getBoundingClientRect().right > innerWidth + 1 && !e.closest("canvas,#flies,#toasts") && !e.matches(".st-step") && !e.closest(".tabs,#nav")).map(e => e.tagName + "." + e.className).slice(0, 5)');

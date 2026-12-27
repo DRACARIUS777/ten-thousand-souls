@@ -6,9 +6,13 @@ const Balance = (() => {
     const [a, va] = pts[i - 1], [z, vz] = pts[i];
     return va * Math.pow(vz / va, (n - a) / (z - a));
   };
-  // health and attack of one ordinary foe; late floors are shaped on what a party can actually own
-  const FOE_HP = [[1, 163], [4, 185], [7, 300], [10, 440], [12, 1000], [15, 1420], [20, 1500], [25, 1530], [30, 1950], [45, 2200], [60, 2800], [100, 7000]];
-  const FOE_ATK = [[1, 15], [4, 19], [7, 34], [10, 52], [12, 88], [15, 112], [20, 112], [25, 113], [30, 142], [45, 152], [60, 185], [100, 420]];
+  // health and attack of one ordinary foe; late floors are shaped on what a party can actually own.
+  // The step after 10 is the fifth place in the party and the legends, who arrive together.
+  const FOE_HP = [[1, 163], [4, 185], [7, 300], [10, 440], [12, 1400], [15, 1800], [20, 1850], [25, 1880], [30, 2050], [45, 2250], [60, 2800], [100, 7000]];
+  const FOE_ATK = [[1, 15], [4, 19], [7, 34], [10, 52], [12, 108], [15, 127], [20, 128], [25, 130], [30, 145], [45, 154], [60, 185], [100, 420]];
+  // the Undercroft keeps its own middle floors, so that making the Stair harder does not reach down there
+  const UNDER_HP = FOE_HP.map(([n, v]) => [n, { 12: 1000, 15: 1420, 20: 1500, 25: 1530, 30: 1950, 45: 2200 }[n] || v]);
+  const UNDER_ATK = FOE_ATK.map(([n, v]) => [n, { 12: 88, 15: 112, 20: 112, 25: 113, 30: 142, 45: 152 }[n] || v]);
   const grow = (lvl, star) => (1 + 0.09 * (lvl - 1)) * Math.pow(1.28, star - 1);
   return {
     // champions: multiply by the class factors (around 1.0) in HeroData.CLASSES
@@ -22,13 +26,14 @@ const Balance = (() => {
     promote: star => { const dear = Math.pow(1.8, Math.max(0, star - 3)); return { essence: Math.round(60 * Math.pow(2.3, star - 1) * dear), faith: Math.round(150 * Math.pow(2.1, star - 1) * dear) }; },
     gear: { perRarity: 0.6, perLevel: 0.1 },
     // the Undercroft: foes are floor (best + offset + perStep * room), times hp and atk
-    under: { offset: -2, perStep: 0.4, hp: 1.15, atk: 1.12, bossHp: 1, bossAtk: 1, foes: 6, time: 90, breather: 0.12, rest: 0.35,
+    under: { offset: -2, perStep: 0.4, hp: 1.12, atk: 1.1, bossHp: 1, bossAtk: 1, foes: 6, time: 90, breather: 0.12, rest: 0.35,
       pay: 0.12, eventPay: 0.15, winPay: 1, depthPay: 0.1, dust: 40, fullRuns: 3, repeat: 0.4 },
+    underFoe: n => ({ hp: along(UNDER_HP, n) / along(FOE_HP, n), atk: along(UNDER_ATK, n) / along(FOE_ATK, n) }), // times a Stair foe of the same floor
     partyMax: best => best >= 10 ? 5 : best >= 5 ? 4 : 3,
     // enemies: one ordinary foe on floor n; elites x3 hp x1.4 atk, bosses x11 hp x1.9 atk
     foe: n => ({ hp: along(FOE_HP, n), atk: along(FOE_ATK, n), def: 4 + n * 1.1 }),
     elite: { hp: 3, atk: 1.4 }, boss: { hp: 11, atk: 1.9 },
-    advise: n => n > 10 || n % 5 === 0 ? 1.3 : n < 5 ? 0.7 : 1, // advised power over the typical party: what bot fights needed for even odds (tools/balance.js prints them)
+    advise: n => n > 30 ? 1.3 : n > 10 ? (n % 5 ? 1.4 : 1.6) : n % 5 === 0 ? 1.3 : n < 5 ? 0.7 : 1, // advised power over the typical party: what bot fights needed for even odds (tools/balance.js prints them)
     foeCount: n => Math.min(16, 5 + Math.floor(n / 4)), // whole floor, spread over its waves
     floorTime: 75, // seconds before a floor is lost
     // rewards for a first clear; later clears give `repeat` of it and no stardust

@@ -90,7 +90,7 @@ const UI = (() => {
     for (const b of bar.children) {
       const k = b.dataset.id, n = badges[k] || 0, i = b.lastElementChild, show = !!screens[k] && unlocked(k);
       b.hidden = !show; if (show) open.add(k);
-      i.hidden = !n; i.textContent = k === 'sanctum' ? '!' : n > 9 ? '9+' : n; // nine affordable buildings is one errand, not nine
+      i.hidden = !n; i.textContent = k === 'sanctum' || k === 'goals' ? '!' : n > 9 ? '9+' : n; // nine buildings or rewards are one errand, not nine
       const here = api.current === k || (k === 'champs' && api.current === 'champ') || (k === 'sanctum' && api.current === 'under') || (k === 'stair' && api.current === 'battle');
       if (here) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
       if (show && seen && !seen.has(k)) { b.classList.add('fresh'); toast(`${b.children[1].textContent} is now open.`, { label: 'Go', act: () => api.go(k), icon: k }); }

@@ -1,5 +1,7 @@
 // Everything painted on a canvas. Reads the world from Sim, never changes it.
 const Draw = (() => {
+  const FAR = 1.2; // zoom at which buildings appear; further out a city is a marker
+  const MARK = 7; // radius on screen of a city seen from far away
   const INK = '#15212b', { CELL, SIZE, GRID, CITIES, CHAR, ox, oy } = Sim;
   const SKINS = ['#f6d3b8', '#ecbd97', '#d79f73', '#b97b4e', '#8a5634', '#5f3a25'];
   const HAIR = ['#1d1a1a', '#2f211a', '#5b3a22', '#8a5a2b', '#c79a4b', '#a23d1f'];
@@ -175,12 +177,10 @@ const Draw = (() => {
     g.save(); g.translate(6, 9); g.fillStyle = '#1f7f96'; g.fill(land); g.restore();
     g.lineJoin = 'round'; g.strokeStyle = '#d8f3ee'; g.lineWidth = Math.min(14, 6 / z); g.stroke(land); g.fillStyle = '#9ccb5e'; g.fill(land);
     const seen = []; for (let c = 0; c < CITIES.length; c++) { const x = ox(c), y = oy(c); if (x < Rr && x + SIZE > L && y < B && y + SIZE > T) seen.push(c); }
-    for (const c of seen) {
-      const X = ox(c), Y = oy(c); g.fillStyle = 'rgba(21,33,43,.25)'; g.fillRect(X + 0.5, Y + 1, SIZE + 2, SIZE + 2); g.fillStyle = z > 1.2 ? '#cbbfa8' : S.cities[c].fear > 40 ? '#e58a6a' : '#f3e6c8'; g.fillRect(X - 1.5, Y - 1.5, SIZE + 2, SIZE + 2);
-      if (z > 1.2) {
-        if (z > 5) { g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 0.06; g.setLineDash([0.5, 0.5]); g.beginPath(); for (let i = 0; i < GRID; i++) { g.moveTo(X, Y + i * CELL + 3.85); g.lineTo(X + SIZE, Y + i * CELL + 3.85); g.moveTo(X + i * CELL + 3.85, Y); g.lineTo(X + i * CELL + 3.85, Y + SIZE); } g.stroke(); g.setLineDash([]); }
-        S.cities[c].b.forEach((b, i) => building(g, b, i, X, Y, z));
-      }
+    if (z > FAR) for (const c of seen) {
+      const X = ox(c), Y = oy(c); g.fillStyle = 'rgba(21,33,43,.25)'; g.fillRect(X + 0.5, Y + 1, SIZE + 2, SIZE + 2); g.fillStyle = '#cbbfa8'; g.fillRect(X - 1.5, Y - 1.5, SIZE + 2, SIZE + 2);
+      if (z > 5) { g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 0.06; g.setLineDash([0.5, 0.5]); g.beginPath(); for (let i = 0; i < GRID; i++) { g.moveTo(X, Y + i * CELL + 3.85); g.lineTo(X + SIZE, Y + i * CELL + 3.85); g.moveTo(X + i * CELL + 3.85, Y); g.lineTo(X + i * CELL + 3.85, Y + SIZE); } g.stroke(); g.setLineDash([]); }
+      S.cities[c].b.forEach((b, i) => building(g, b, i, X, Y, z));
     }
     if (o.belief && z > 1.2) for (const c of seen) { const q = S.cities[c].b[0]; shrine(g, ox(c) + q.c * CELL + 1.6, oy(c) + q.r * CELL + 2.2, o.belief[c]); }
 
@@ -188,10 +188,11 @@ const Draw = (() => {
     const mid = (((-t / 1440 + 0.5) % 1) + 1) % 1 * 3600; g.drawImage(dark, mid, 0, 3600, 1800); g.drawImage(dark, mid - 3600, 0, 3600, 1800);
 
     if (o.map && o.belief && z < 3) CITIES.forEach((c, i) => { g.globalAlpha = 0.55; g.fillStyle = beliefColour(o.belief[i]); g.beginPath(); g.arc(c.x, c.y, Math.max(42, 15 / z) * (0.7 + o.belief[i] / 160), 0, 7); g.fill(); g.globalAlpha = 1; });
+    if (z <= FAR && !(o.map && o.belief)) for (const c of seen) { g.fillStyle = S.cities[c].fear > 40 ? '#d02622' : '#ffd23f'; g.strokeStyle = INK; g.lineWidth = 2.5 / z; g.beginPath(); g.arc(CITIES[c].x, CITIES[c].y, MARK / z, 0, 7); g.fill(); g.stroke(); }
     stair(g, z, now);
 
     const fighting = new Set(); for (const b of S.battles) for (const f of b.f) if (f.pid != null) fighting.add(f.pid);
-    const near = new Set(seen), px = Math.max(1.3 / z, 0.42), k = 2 / z;
+    const far = z <= FAR, near = new Set(far ? [] : seen), px = Math.max(1.3 / z, 0.42), k = 2 / z;
     for (const p of S.people) {
       if (p.dead || p.away || (!near.has(p.city) && !p.fly) || fighting.has(p.id)) continue;
       const a = Sim.pos(p, t), x = a.x, y = a.y; if (x < L - 1 || x > Rr + 1 || y < T - 1 || y > B + 2) continue;
@@ -221,7 +222,7 @@ const Draw = (() => {
       g.fillStyle = INK; lines.forEach((l, i) => g.fillText(l, x, y - bh + 10 + i * 18));
     }
     const busy = c => S.battles.some(b => b.city === c) ? 0 : 1;
-    for (const c of [...seen].sort((m, n) => busy(m) - busy(n))) { const under = !busy(c); label(CITIES[c].name + (o.map && o.belief ? ' ' + Math.round(o.belief[c]) : '') + (under ? ' under attack' : ''), (CITIES[c].x - L) * z, Math.max(z > 1.2 ? -20 : 0, (oy(c) - 1.5 - T) * z - 5), (z < 0.6 ? 14 : 20) + 'px "Lilita One",sans-serif'); }
+    for (const c of [...seen].sort((m, n) => busy(m) - busy(n))) { const under = !busy(c); label(CITIES[c].name + (o.map && o.belief ? ' ' + Math.round(o.belief[c]) : '') + (under ? ' under attack' : ''), (CITIES[c].x - L) * z, far ? (CITIES[c].y - T) * z - MARK - 6 : Math.max(-20, (oy(c) - 1.5 - T) * z - 5), (z < 0.6 ? 14 : 20) + 'px "Lilita One",sans-serif'); }
     if (sel && z > 5) { let x, y, s; if (sel.type === 'p') { const p = S.people[sel.id]; if (!p.dead && !p.away) { const a = Sim.pos(p, t); x = a.x; y = a.y - 1.15; s = p.name; } } else if (S.roster[sel.id]?.st === 'earth' && !S.roster[sel.id].battle) { const a = Sim.charPos(S.roster[sel.id], t); x = a.x; y = a.y - size * 1.1; s = CHAR[sel.id].name; } if (s) label(s, (x - L) * z, (y - T) * z, '16px "Lilita One",sans-serif'); }
   }
   return { world, hero, bust, STAIR, stairWidth };

@@ -213,7 +213,7 @@ const Under = (() => {
   function fight() {
     const r = run(), node = r && !r.over && !r.cleared && nodeOf(r, r.at);
     if (!node || !['fight', 'elite', 'boss'].includes(node.kind)) return null;
-    const T = globalThis.TowerData, t = toll(r), U = B().under, act = T.ACTS[r.act - 1], lvl = level(r, node.step);
+    const T = globalThis.TowerData, t = toll(r), U = B().under, act = T.ACTS[r.act - 1], lvl = level(r, node.step), own = B().underFoe(lvl);
     const seed = (r.seed + node.step * 7919 + 13) >>> 0, roll = { rs: seed | 0 };
     const pack = n => Array.from({ length: n + t.extra }, () => pick(roll, act.enemies));
     const size = U.foes + Math.floor(node.step / 3);
@@ -227,7 +227,7 @@ const Under = (() => {
       party, floor: lvl, seed, powers: Object.entries(T.POWERS).filter(([, p]) => p.floor <= G().floor.best).map(([id]) => id),
       custom: {
         name: `The Undercroft, room ${node.step + 1}`, kind: node.kind === 'fight' ? 'normal' : node.kind, objective: node.kind === 'boss' ? 'boss' : 'slay', act: r.act, waves, time: U.time,
-        intro: node.label, triggers, hp: r.hp, ally: t.ally, foe: { ...t.foe, hp: (t.foe.hp || 1) * U.hp * (node.kind === 'boss' ? U.bossHp * t.boss : 1), atk: (t.foe.atk || 1) * U.atk * (node.kind === 'boss' ? U.bossAtk : 1) },
+        intro: node.label, triggers, hp: r.hp, ally: t.ally, foe: { ...t.foe, hp: (t.foe.hp || 1) * own.hp * U.hp * (node.kind === 'boss' ? U.bossHp * t.boss : 1), atk: (t.foe.atk || 1) * own.atk * U.atk * (node.kind === 'boss' ? U.bossAtk : 1) },
         heal: t.heal, energy: t.energy, bleed: t.bleed,
       },
     });

@@ -6,7 +6,8 @@ const ArenaView = (() => {
   function create(canvas) {
     const g = canvas.getContext('2d'), back = document.createElement('canvas'), bg = back.getContext('2d');
     let W = 0, H = 0, dpr = 1, ox = 0, oy = 0, sx = 1, sy = 1, size = 80, backAt = -1, safe = false, shake = 0, clock = 0, top = 0, bottom = 0, slide = 0;
-    const prev = new Map(), kick = new Map(), flash = new Map(), gone = new Map(), bubbles = new Map(), bleedMax = new Map(), bits = [];
+    const prev = new Map(), kick = new Map(), flash = new Map(), gone = new Map(), bubbles = new Map(), bleedMax = new Map(), aside = new Map(), bits = [];
+    let shown = [];
 
     function resize(t = top, b = bottom) {
       top = t; bottom = b; dpr = Math.min(2, globalThis.devicePixelRatio || 1);
@@ -21,9 +22,31 @@ const ArenaView = (() => {
       slide = clamp((H - FH * k) * 0.65 + 232 * k - horizon, 0, bottom); // scenery moves up behind the controls to meet it
     }
     const X = x => ox + x * sx, Y = y => oy + y * sy;
-    const toField = (px, py) => [clamp((px - ox) / sx, 0, FW), clamp((py - oy) / sy, 0, FH)];
+    // a tap on a body means that body, also when it is drawn a little aside from where it stands
+    const toField = (px, py) => {
+      let best = size * 0.4, o = [0, 0];
+      for (const u of shown) { if (u.state === 'dead' || u.state === 'gone') continue; const [x, y] = at(u, 1), d = Math.hypot(px - x, py - clamp(py, y - height(u), y)); if (d < best) { best = d; o = aside.get(u.uid) || o; } }
+      return [clamp((px - o[0] - ox) / sx, 0, FW), clamp((py - o[1] - oy) / sy, 0, FH)];
+    };
     const snapshot = b => { for (const u of b.units) { const p = prev.get(u.uid); if (p) { p[0] = u.x; p[1] = u.y; } else prev.set(u.uid, [u.x, u.y]); } };
-    const at = (u, a) => { const p = prev.get(u.uid); return !p || Math.abs(p[0] - u.x) > 200 ? [X(u.x), Y(u.y)] : [X(p[0] + (u.x - p[0]) * a), Y(p[1] + (u.y - p[1]) * a)]; };
+    const at = (u, a) => { const p = prev.get(u.uid); const o = aside.get(u.uid) || [0, 0];
+      return !p || Math.abs(p[0] - u.x) > 200 ? [X(u.x) + o[0], Y(u.y) + o[1]] : [X(p[0] + (u.x - p[0]) * a) + o[0], Y(p[1] + (u.y - p[1]) * a) + o[1]]; };
+    // bodies that share a spot are eased apart on screen, mostly up and down; the fight itself never hears of it
+    function apart(units, a, dt) {
+      const l = units.filter(u => u.state !== 'dead' && u.state !== 'gone'), at0 = l.map(u => at(u, a)), k = Math.min(1, dt * 6), max = size * 0.65;
+      const push = l.map(() => [0, 0]);
+      for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) {
+        const dx = at0[j][0] - at0[i][0], dy = at0[j][1] - at0[i][1], near = 1 - Math.hypot(dx / (size * 0.62), dy / (size * 0.6)); if (near <= 0) continue;
+        const up = (dy || l[j].uid - l[i].uid) < 0 ? -1 : 1, side = l[i].side === l[j].side ? (dx < 0 ? -1 : 1) : l[i].side === 'us' ? -1 : 1; // ours lean left, theirs right
+        const py = near * size * 0.45 * up, px = near * size * 0.22 * (l[i].side === l[j].side ? side : -side);
+        push[i][0] -= px; push[i][1] -= py; push[j][0] += px; push[j][1] += py;
+      }
+      l.forEach((u, i) => {
+        const o = aside.get(u.uid) || [0, 0], y = at0[i][1] - o[1];
+        o[0] = clamp(o[0] + (push[i][0] - o[0] * 0.35) * k, -max, max); o[1] = clamp(clamp(o[1] + (push[i][1] - o[1] * 0.35) * k, -max, max), Math.min(0, Y(70) - y), Math.max(0, Y(395) - y));
+        aside.set(u.uid, o);
+      });
+    }
     const depth = y => 0.86 + 0.28 * clamp((y - 70) / 325, 0, 1);
     const height = u => { const k = u.scale || (u.boss ? 1.9 : 1); return Math.min(H * 0.36, size * (k > 1 ? 1 + (k - 1) * 0.7 : k)) * depth(u.y); };
 
@@ -38,7 +61,7 @@ const ArenaView = (() => {
     // one event from the engine becomes what you see; returns how long the fight should freeze for
     function event(e, b) {
       const u = b.units.find(v => v.uid === e.uid), by = b.units.find(v => v.uid === e.by);
-      const x = u ? X(u.x) : X(e.x ?? 500), y = u ? Y(u.y) - height(u) * 0.55 : Y(e.y ?? 210);
+      const p = u && at(u, 1), x = u ? p[0] : X(e.x ?? 500), y = u ? p[1] - height(u) * 0.55 : Y(e.y ?? 210);
       const n = Math.round(e.n || 0);
       if (e.k === 'hit' || e.k === 'crit') {
         const crit = e.k === 'crit';
@@ -162,6 +185,7 @@ const ArenaView = (() => {
       if (shake > 0.3 && o.shake && !still()) g.translate(Math.sin(clock * 91) * shake, Math.cos(clock * 77) * shake * 0.7);
       shake *= Math.pow(0.002, dt);
       g.drawImage(back, 0, 0, W, H);
+      shown = b.units; apart(shown, a, dt);
       const bleeding = b.units.filter(u => u.side === 'us' && u.state === 'down');
       if (bleeding.length) {
         g.fillStyle = 'rgba(8,10,20,.35)'; g.fillRect(-20, -20, W + 40, H + 40);
@@ -179,9 +203,9 @@ const ArenaView = (() => {
         g.beginPath(); if (z.kind === 'flood') g.rect(-20, y - z.r * sy, W + 40, z.r * sy * 2); else g.ellipse(x, y, z.r * sx, z.r * sx * 0.45, 0, 0, 7);
         g.fill(); g.globalAlpha = 1; g.lineWidth = warn ? 4 : 2.5; g.strokeStyle = '#15212b'; if (warn) g.setLineDash([14, 9]); g.stroke(); g.setLineDash([]);
       }
-      const fallen = u => u.side === 'us' && u.state === 'down', order = b.units.slice().sort((p, q) => fallen(p) - fallen(q) || p.y - q.y); // the fallen stay in sight
+      const fallen = u => u.side === 'us' && u.state === 'down', feet = new Map(b.units.map(u => [u, at(u, a)[1]])), order = b.units.slice().sort((p, q) => fallen(p) - fallen(q) || feet.get(p) - feet.get(q)); // the fallen stay in sight
       let propDone = !b.prop;
-      for (const u of order) { if (!propDone && u.y > b.prop.y) { prop(b.prop); propDone = true; } lift(u, a); }
+      for (const u of order) { if (!propDone && feet.get(u) > Y(b.prop.y)) { prop(b.prop); propDone = true; } lift(u, a); }
       if (!propDone) prop(b.prop);
       hurtBars(order, a);
       for (const s of b.shots || []) {

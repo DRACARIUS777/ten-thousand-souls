@@ -24,6 +24,9 @@ Free first Call can be declined and taken later; favour scene gone; x1 while som
 tools/natural.js plays a new game by taps alone. Twelve staff posts (Sanctum, Staff). Potential shown on every pull, F to S. Foes on floors 7-14 tougher to balance the posts. "Send them home" in a letter works for somebody on a post and is greyed out during an errand. First floors no longer say "Risky". The floor sheet says so when everybody left is on a post.
 A careful tapped game reaches floor 10 in 25-30 fights, about 17 minutes of play and an hour of resting. Climbing at "Risky" or worse wiped the party both times.
 
+## Done 2026-12-27, fourth session
+Letters name the champion and what became of them; 5 unread at most; Goals badge is "!". City markers at world zoom. Fighters drawn apart in a melee (view only). Floors 12-30 tougher, modifiers from floor 15, risk labels measured again, The Undercroft has its own foe curve now, so it did not change. Fixed: helpers summoned in a fight had no face and broke the drawing. `tools/balance.js` prints win rates for each risk label.
+
 ## Next (nothing below has been started in the code)
-1. Letters that name who climbed or died; city markers at world zoom; spread units in melee in the view only; badges.
-2. Balance: floors 11-14 are still won first try once legends join at floor 10, Undercroft depth 20.
+1. A tapped game from floor 10 to 20 with `tools/natural.js` (it stops at 10 today), to check the tougher floors by hand and not only with the bot.
+2. Floors 31-60: in the long bot run (`--deep`, 3 worlds) nearly all are won first try, and "Risky" wins 96% there.

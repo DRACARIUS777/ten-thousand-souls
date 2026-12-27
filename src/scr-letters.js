@@ -28,7 +28,7 @@
     root.classList.toggle('ea-reading', !!l);
     if (!l) { box.innerHTML = post().length ? '<p class="ea-blank">Pick a letter. They have been waiting politely.</p>' : ''; return; }
     box.innerHTML = `<button class="btn sm ea-back" data-do="ea-back">All letters</button><article class="ea-sheetpaper">
-      <header>${face(l)}<div><h2 class="h2">${esc(l.title)}</h2><small>From ${esc(l.from.name)}${l.city != null && !l.from.name.includes(Sim.CITIES[l.city].name) ? ', ' + Sim.CITIES[l.city].name : ''}, ${ago(l.at)}</small></div></header>
+      <header>${face(l)}<div><h2 class="h2">${esc(l.title)}</h2><small>From ${esc(l.from.name)}${l.city != null && !l.from.name.includes(Sim.CITIES[l.city].name) ? ', ' + Sim.CITIES[l.city].name : ''}, ${ago(l.at)}</small>${l.about ? `<small class="ea-about">${esc(l.about)}</small>` : ''}</div></header>
       <div class="ea-body">${l.body.split('\n\n').map(t => `<p>${esc(t)}</p>`).join('')}</div>
       <p class="ea-sign">${esc(l.from.name)}</p></article>
       ${l.chosen == null ? `<div class="ea-answers">${l.choices.map((c, i) => `<button class="btn" data-do="ea-answer" data-id="${i}" ${blocked(l, c.fx) ? 'disabled' : ''}><span>${esc(c.label)}</span>${costs(c.fx)}</button>`).join('')}</div>`
@@ -39,7 +39,7 @@
     const box = q('.ea-inbox');
     const letters = post().slice().reverse();
     box.innerHTML = letters.length ? '<h2 class="h2">Letters</h2>' + letters.map(l => `<button class="ea-env${l.read ? '' : ' unread'}${shown.has(l.id) ? '' : ' arrive'}" data-do="ea-open" data-id="${l.id}"${l.id === open ? ' aria-current="true"' : ''}>
-      ${face(l)}<span><b>${esc(l.from.name)}</b><strong>${esc(l.title)}</strong><small>${esc(firstWords(l))}…</small></span>${l.read ? '' : '<i class="tag">New</i>'}</button>`).join('')
+      ${face(l)}<span><b>${esc(l.from.name)}</b><strong>${esc(l.title)}</strong><small${l.about ? ' class="ea-about"' : ''}>${l.about ? esc(l.about) : esc(firstWords(l)) + '…'}</small></span>${l.read ? '' : '<i class="tag">New</i>'}</button>`).join('')
       : '<div class="ea-none"><h2 class="h2">No post yet</h2><p>They have not worked out where you live. Climb a little, Call somebody, and give it a few minutes. Somebody always has a husband, a mother, or a complaint.</p><button class="btn go" data-do="ui-go" data-id="stair">To the Stair</button></div>';
     letters.forEach(l => shown.add(l.id));
     UI.paint(box); busts(box);
