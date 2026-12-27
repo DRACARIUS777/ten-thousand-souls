@@ -1,6 +1,7 @@
 // A sensible casual player on the real engine modules, to see how fast and how hard the climb is.
-// node tools/balance.js [patch.js] [--nolegends] [--dust=N]   (patch.js: module.exports = Balance => { ...overrides })
+// node tools/balance.js [patch.js] [--nolegends] [--nights] [--dust=N]   (patch.js: module.exports = Balance => { ...overrides })
 const path = require('path'), { spawn } = require('child_process');
+// --nights: the breaks are 8 hours long, as for somebody who plays once a day
 // --deep: 3 seeds to floor 60 or 20 hours, to see where the climb stalls
 const args = process.argv.slice(2), opt = k => args.find(a => a.startsWith('--' + k));
 const deep = !!opt('deep'), TOP = deep ? 60 : 30, HOURS = deep ? 20 : 6;
@@ -138,7 +139,7 @@ function play(seed) {
       Object.assign(f, { min: played, lvl: avg('lvl'), star: avg('star'), size: party.length, deaths, faith: income.faith, essence: income.essence, ore: income.ore,
         idle: { faith: G.res.faith, essence: G.res.essence, ore: G.res.ore } });
     } else streak++;
-    if ((sinceBreak += 1) >= 25) { sinceBreak = 0; now += 20 * 60000; track(() => Meta.offline(now)); } // a short break
+    if ((sinceBreak += 1) >= 25) { sinceBreak = 0; now += (opt('nights') ? 480 : 20) * 60000; track(() => Meta.offline(now)); } // a short break
   }
   return { seed, fights, floors, boughtTen, best: G.floor.best, played, deaths, income, spent, held: G.res, champs: roster().length };
 }

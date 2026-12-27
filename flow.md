@@ -23,7 +23,7 @@ flowchart LR
 ## Every frame (`main.js:frame`)
 1. On the Earth screen, elapsed time times the speed becomes Earth minutes: `Sim.step` once per minute.
 2. `UI.tick` lets the open screen draw. Four times a second `UI.pulse` refreshes text.
-3. Once a second `second` calls `Meta.tick` (income, rest, breaches, expeditions) and `Story.tick` (letters), then plays a waiting scene.
+3. Once a second `second` calls `Meta.tick` (income, rest and practice alone through `Champs.trainAlone`, breaches, expeditions) and `Story.tick` (letters), then plays a waiting scene.
 4. Every 30 seconds outside a fight, and whenever the page is hidden, `save` writes `Sim.S`.
 
 ## A click
@@ -36,7 +36,7 @@ A button carries `data-do` and `data-id`. `ui.js` finds the handler of the open 
 1. `scr-stair` picks floor and party → `UI.go('battle')` → `arena-view` → `Arena.make`.
 2. Each frame `Arena.step` runs in fixed tenths of a second. The view draws units (`apart` eases bodies off each other on screen only) and plays `b.events`. God powers go through `Arena.cast`.
 3. A fall starts the 12 second bleed. The view notes it in localStorage (`tts-battle`).
-4. During the fight `hurt` and `heal` in `arena.js` count what each unit dealt, took, healed and killed. At the end `Arena.settle` pays, gives XP and bonds, turns those counts into shares of the party's total and hands them to `Champs.practise` (stat training, wins, maybe a new skill; shown on the result page from `out.grown`), and calls `Champs.kill` for the dead. `Sim` updates the family. The game saves at once and the note is removed.
+4. During the fight `hurt` and `heal` in `arena.js` count what each unit dealt, took, healed and killed. At the end `Arena.settle` pays, gives XP and bonds, turns those counts into shares of the party's total and hands them to `Champs.practise` (stat training, wins, maybe a new skill; shown on the result page from `out.grown`). On a win `pays` gives the average reward (the floor page shows the same), and `settle` moves it a little up or down and asks `Meta.fortune` whether the secret heart adds something. `Arena.make` asked `Meta.grudge` whether the boss is stronger. It calls `Champs.kill` for the dead. `Sim` updates the family. The game saves at once and the note is removed.
 5. The result page, then `Story.onFloor` may play a scene. A dead champion's family may write later: `Champs.kill` emits `death` → `Story.on` queues it → `Story.tick` → `send`, which also stores the `about` line that `scr-letters` shows.
 
 ## Staff

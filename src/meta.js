@@ -75,6 +75,21 @@ const Meta = (() => {
     return v;
   }
 
+  // ---- the secret heart: -1 cruel .. 1 kind, worked out from what was done, never stored or shown ----
+  function heart(lost) {
+    const H = D().HEART, G = g(), sum = o => Object.keys(o).reduce((s, k) => s + num(G.stats[k]) * o[k], 0), dark = sum(H.cruel) - sum(H.atone);
+    return dark > 0 ? -Math.min(1, dark / H.full) : H.kind.reduce((s, d) => s + (d.held(G, lost) ? d.w : 0), 0);
+  }
+  // both answer a factor, 1 when nothing happens; roll gives 0..1
+  function fortune(n, lost, roll) { // a kind god is sometimes paid more
+    const H = D().HEART, h = g() && n >= H.from ? heart(lost) : 0;
+    return h > 0 && roll() < H.gift(h) ? H.giftSize(roll()) : 1;
+  }
+  function grudge(n, roll) { // a cruel one sometimes meets a stronger boss
+    const H = D().HEART, h = g() && n >= H.from ? heart() : 0;
+    return h < 0 && roll() < H.foe(-h) ? H.foeSize(roll()) : 1;
+  }
+
   // ---- staff: a champion on a post stays off the Stair and works in the Sanctum instead ----
   const postOf = id => D().POSTS.find(p => p.id === id);
   // posts somebody is good at: their old job on Earth, and one talent they were born with
@@ -111,10 +126,14 @@ const Meta = (() => {
 
   // ---- idle time ----
   const resting = now => Object.values(g().champs).filter(c => c.busy !== 'exped' && !(c.away > now) && !(c.wound > now));
-  function rest(minutes, now, share) { // yard XP and morale in whole minutes only, so nothing is lost to rounding
+  function rest(minutes, now, share, battle) { // yard XP and morale in whole minutes only, so nothing is lost to rounding
     const Ch = C(); if (!Ch || minutes <= 0) return [];
     const xp = Math.round(effect('yardXp') * minutes * share); // Champs applies xpMul and moraleRest itself
-    return resting(now).map(c => { const n = c.busy ? 0 : xp; if (n > 0) Ch.giveXp?.(c.id, n); Ch.morale?.(c.id, REST * minutes); return { id: c.id, n }; }).filter(x => x.n > 0);
+    return resting(now).map(c => {
+      const n = c.busy ? 0 : xp, alone = !c.busy && !(battle && g().party.includes(c.id)) && !!Ch.trainAlone?.(c.id, minutes * share);
+      if (n > 0) Ch.giveXp?.(c.id, n);
+      Ch.morale?.(c.id, REST * minutes); return { id: c.id, n, alone };
+    }).filter(x => x.n > 0 || x.alone);
   }
   // ---- breaches: counted in real open play, never during a floor ----
   function breachCity() { // the louder a city believes, the likelier the rift opens over it
@@ -141,7 +160,7 @@ const Meta = (() => {
     G.tick = now; G.seen = Math.max(G.seen, now);
     add('faith', faithRate() * m); G.stats.playMs += m * MIN;
     G.acc += m;
-    if (G.acc >= 1) { const whole = Math.floor(G.acc); G.acc -= whole; rest(whole, now, 1); }
+    if (G.acc >= 1) { const whole = Math.floor(G.acc); G.acc -= whole; rest(whole, now, 1, opts?.battle); }
     roll(now);
     if (!opts?.battle) breachClock(m);
   }
@@ -309,7 +328,7 @@ const Meta = (() => {
     },
     kill(d) { const n = d.n || 1; bump('kills', n); progress('kill', n); const e = g().codex.enemies; e[d.enemy] = num(e[d.enemy]) + n; },
     offer(d) { bump('offered', d.n || 1); },
-    release() { bump('released'); progress('release', 1); },
+    release(d) { if (d.unwilling) return bump('unwilling'); bump('released'); progress('release', 1); }, // no reward for sending back somebody who begged to stay
     gear(d) { bump('gear'); peak('topRar', d.rar); progress('gear', 1); },
     forge() { bump('forges'); progress('forge', 1); },
     build() { bump('builds'); progress('build', 1); },
@@ -454,7 +473,7 @@ const Meta = (() => {
     };
   }
 
-  return { fresh, attach, emit, listeners, can, pay, gain, belief, align, alignTier, avgBelief, faithRate, tick, offline, buildCost, canBuild, build, effect, posts, postHeld, postPower, suits, appoint,
+  return { fresh, attach, emit, listeners, can, pay, gain, belief, align, alignTier, avgBelief, faithRate, tick, offline, buildCost, canBuild, build, effect, heart, fortune, grudge, posts, postHeld, postPower, suits, appoint,
     expedKinds, sendExped, claimExped, maxExped, nextGoal, claimMain, daily, claimDaily, claimChest, achievements, claimAch, gift, claimGift,
     titan, titanScore, claimTitan, laws, setLaw, perkList, buyPerk, canGenesis, genesisEcho, genesis, badges, dayKey, weekKey };
 })();

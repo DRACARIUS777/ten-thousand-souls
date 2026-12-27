@@ -18,7 +18,8 @@ function fighters(n, seed) {
   const t = Balance.target(n), comp = COMPS[seed % COMPS.length];
   return comp.slice(0, t.party).map((cls, i) => {
     // gear, legends and perks are worth about this much on top of the bare curve by floor n
-    const kit = 1 + Math.min(1, n / 30) * 0.8;
+    // legends arrive after 10 all at once: measured, the bot's party on 15 and 20 is that much stronger than the straight line
+    const kit = 1 + Math.min(1, n / 30) * 0.8 + (n > 10 && n <= 20 ? 0.25 : 0);
     const s = Balance.champ(t.lvl, t.star), c = H.CLASSES[cls], star = Math.floor(t.star) + (i / t.party < t.star % 1 ? 1 : 0);
     const skills = [own(cls, 'class')];
     // the third star teaches one; assume battles have taught a first by floor 20 and a second by 40
@@ -160,6 +161,24 @@ assert.strictEqual(sig(play(15, 3)), sig(play(15, 3)));
   assert(w.win && out.rewards.faith > 0 && g.res.faith >= faith + out.rewards.faith && Sim.S.dust === dust + out.rewards.dust && g.floor.best === 1);
   fight(true);
   assert(g.dead.length === 3 && g.floor.best === 1);
+}
+
+// the secret heart only tilts chances: kind is sometimes paid more, cruel sometimes meets a stronger boss, and nothing shows it
+{
+  const Meta = globalThis.Meta, H = globalThis.MetaData.HEART; Sim.create(12); Sim.S.g = Meta.fresh(0);
+  const g = Sim.S.g, party = C.callFree(3, 0).map(r => C.fighter(r.id)), many = 1500; g.floor.best = 40;
+  const ratios = floor => Array.from({ length: many }, (_, i) => { const b = A.make({ floor, party, seed: i * 7919 + 1 }); b.over = b.win = true; const s = b.grudge; return { s, k: A.settle(b, 0).rewards.essence / A.pays(floor, false).essence }; });
+  const top = 1 + H.sway + 0.02, mean = l => l.reduce((a, x) => a + x.k, 0) / l.length, set = o => Object.assign(g.stats, { offered: 0, deaths: 0, released: 0, unwilling: 0, saved: 0 }, o);
+  set({ released: 5, saved: 20 }); const kind = Meta.heart(); assert(kind >= 0.7 && Meta.heart(true) < kind, 'a death in the fight itself counts');
+  const low = ratios(19), good = ratios(20), lucky = good.filter(x => x.k > top).length / many;
+  assert(low.every(x => x.k <= top && x.k >= 1 - H.sway - 0.02 && x.s === 1) && Math.abs(mean(low) - 1) < 0.02, 'nothing before floor 20');
+  assert(lucky > 0.02 && lucky < 0.12 && good.every(x => x.s === 1 && x.k > 0.8) && new Set(good.map(x => x.k)).size > 20, 'a chance, never a fixed share: ' + lucky);
+  set({ offered: 1 }); const one = Meta.heart(); set({ offered: 10 }); assert(Meta.heart() === -1 && one < 0 && one > -0.2, 'it darkens little by little');
+  const bad = ratios(20), hard = bad.filter(x => x.s > 1); assert(hard.length > many * 0.13 && hard.length < many * 0.23 && hard.every(x => x.s <= 1.21));
+  assert(mean(hard) > 1.15 && Math.abs(mean(bad.filter(x => x.s === 1)) - 1) < 0.03, 'a stronger boss pays more, and nothing is taken away');
+  assert(ratios(21).every(x => x.s === 1), 'only bosses');
+  set({ offered: 1, released: 3 }); assert(Meta.heart() >= 0, 'it can be made good again');
+  const seen = A.make({ floor: 20, party, seed: 3 }); seen.over = seen.win = true; assert(!/grudge|fortune|heart|cruel/i.test(JSON.stringify([A.settle(seen, 0).rewards, Object.keys(g), Object.keys(g.stats)])), 'nothing gives it away');
 }
 
 // every boss can be beaten at target strength, and endless floors end

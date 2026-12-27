@@ -64,6 +64,26 @@ const MetaData = (() => {
       (l, f) => 'Gathers faith for ' + (8 + l) + ' hours away.' + (f.faithMul ? ' Faith +' + pct(f.faithMul) + '.' : '')),
   };
 
+  // ---- the secret heart: what somebody's acts have made them. It only tilts chances, and only from floor `from` up.
+  // The player is never told, not even at the end: no screen, message or save field may show it. (Grace and Dread are the public side.)
+  const HEART = {
+    from: 20,
+    cruel: { offered: 3, unwilling: 1 }, atone: { released: 1 }, full: 30, // counts in G.stats; `full` points of cruelty is as dark as it gets
+    kind: [ // each deed that holds adds its weight; all together make 1. lost: somebody died in the fight being paid for
+      { w: 0.3, held: G => !G.stats.offered }, // nobody was ever offered up
+      { w: 0.2, held: (G, lost) => !G.stats.deaths && !lost }, // nobody has ever died
+      { w: 0.15, held: G => !G.stats.unwilling && souls(G).filter(c => globalThis.Champs.stays(c)).length >= 3 }, // three who chose to stay, and none ever sent away
+      { w: 0.15, held: G => souls(G).length >= 5 && souls(G).reduce((s, c) => s + c.morale, 0) >= 70 * souls(G).length }, // they are happy here
+      { w: 0.1, held: G => G.stats.released >= 5 }, // let people go home
+      { w: 0.1, held: G => G.stats.saved >= 20 }, // pulled people back from the brink
+    ],
+    // Rare and small on purpose: nobody should be able to feel a pattern.
+    gift: h => 0.02 + 0.1 * h, giftSize: r => 1.15 + 0.45 * r * r, // chance that a win pays more, and how much (r is 0..1)
+    foe: h => 0.03 + 0.15 * h, foeSize: r => 1.05 + 0.15 * r, foePay: 2, // chance of a stronger boss, how strong, and how much more it pays for each extra bit of strength
+    sway: 0.15, // any reward lands within this much of what the floor page says, for everybody, so a gift does not stand out
+  };
+  const souls = G => Object.values(G.champs).filter(c => c.kind === 'soul');
+
   // ---- staff. One person per post; `v` is what an unsuited one-star brings, Meta.postPower scales it ----
   const Post = (id, name, at, fx, v, jobs, blurb, say) => ({ id, name, at, fx, v, jobs, blurb, say });
   const POSTS = [
@@ -353,7 +373,7 @@ const MetaData = (() => {
     ],
   };
 
-  return { EFFECTS, BUILDINGS, POSTS, MAIN, DAILY, decreeReward, chestReward, ACH, EXPEDS, GIFTS, TITANS, TITAN_TIERS, LAWS, MAX_LAWS, PERKS, echoFor, ALIGN };
+  return { EFFECTS, BUILDINGS, HEART, POSTS, MAIN, DAILY, decreeReward, chestReward, ACH, EXPEDS, GIFTS, TITANS, TITAN_TIERS, LAWS, MAX_LAWS, PERKS, echoFor, ALIGN };
 })();
 globalThis.MetaData = MetaData;
 if (typeof module !== 'undefined') module.exports = MetaData;

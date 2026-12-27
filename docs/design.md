@@ -23,6 +23,9 @@ Tone: warm, dry, a little cruel, never edgy. Everything is original: no names, c
 - 8 classes: `warden` (tank), `blade` (melee), `lancer` (reach, pierces), `hunter` (ranged), `ember` (area magic), `shade` (assassin), `mender` (healer), `oracle` (buffs, slows). A person's Earth job weights their class (doctor → mender, police officer → warden...).
 - Each has 1 class skill, 1 ultimate at 5★ and up to 3 others: one on reaching 3★, one after 10 wins, one after 30 (only wins within 5 floors of the best count). Each extra active skill brings 60% more energy, or it would only crowd out the class skill.
 - **Training.** Every floor raises hp/atk/def/crit by what they did there, up to a limit per level (`Balance.train`). One in three is **adept** (`HeroData.ADEPT`, from the seed): that stat trains faster and further, or skills come in half the wins. `Balance.champ` means somebody with half the training for their level.
+- **Practice alone.** `Champs.drives(c)` (ambitious or brave, not lazy; or staying) train by themselves in `Meta.rest` through `Champs.trainAlone`, online and offline, up to half the training limit.
+- **Staying.** `c.from.stays` is '' or a key of `HeroData.STAYS`, fixed at the Call (unhappy on Earth and no living child). From floor 10 (`Balance.train.stayFloor`) their training limit doubles and they practise `stayPace` times as fast. `Champs.release` still works on them, at a price; screens ask first.
+- **The secret heart.** `Meta.heart()` (-1 cruel to 1 kind) comes from `G.stats` and the roster through `MetaData.HEART`; from floor 20 it tilts `Meta.fortune` (a win sometimes pays more) and `Meta.grudge` (a boss is sometimes stronger, and pays more). Never show, name or hint at it in the game, not even at the end.
 - 12 Earth traits matter in battle (brave, anxious, loyal...).
 - **Morale** 0-100: falls with deaths, wounds, overuse; rises with rest, tavern, victories, letters answered. Under 25 they may refuse to go. **Loyalty** 0-100: how they feel about you. Low loyalty can mean panic in battle.
 - **Bonds**: champions who fight together grow close (0-100): stat bonus when together, rage and grief when one dies.
@@ -103,7 +106,7 @@ S.g = {
 }
 Champion = { id, kind:'soul'|'legend', pid, key, name, cls, star, pot, lvl, xp, seed, traits:[2], skills:[skillId], train:{hp,atk,def,crit} (% gained; missing in old saves, use `Champs.trained(c)`), wins, taught (skills learned in battle),
   morale, loyalty, bonds:{[id]:0-100}, gear:{weapon:gid|null,armor,charm}, wound:0|ts, away:0|ts, busy:null|'exped',
-  trial:false, kills:0, climbs:0, joined:now, look:{skin,hair,sex}, from:{city,job,age}, log:[[now,text]], died:null|{now,floor,how} }
+  trial:false, kills:0, climbs:0, joined:now, look:{skin,hair,sex}, from:{city,job,age,stays}, log:[[now,text]], died:null|{now,floor,how} }
 Gear = { id, slot:'weapon'|'armor'|'charm', base, name, rar:0-4, lvl:0, affix:[{k,v}], unique:null|id, who:null|champId, lock:false }
 Letter = { id, from:{name,pid,cid}, title, body, choices:[{label,fx}], at:now, read:false, chosen:null }
 ```

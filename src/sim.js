@@ -300,14 +300,14 @@ const Sim = (() => {
     for (const k of p.kids) takeIn(P(k));
     return true;
   }
-  function comeHome(pid) {
+  function comeHome(pid, unwilling) {
     const p = P(pid); if (!p || p.dead || !p.away) return false;
     p.away = 0; p.sick = 0;
     if (p.partner != null && !P(p.partner).away) { p.city = P(p.partner).city; p.home = P(p.partner).home; } // the family may have moved
     if (age(p) < 18) p.work = pick(ofKind(p.city, 'school')); else setJob(p, age(p) < 68 ? p.job : -1);
     p.b = p.home; p.act = 'relax'; p.fx = spotX(p.city, p.b, p.id); p.fy = spotY(p.city, p.b, p.id); p.t0 = p.t1 = S.t; wake(p, S.t + 30);
     for (const k of p.kids) { const c = P(k); if (!c.dead && !c.away && c.city === p.city && age(c) < 18) c.home = p.home; }
-    mood(p, 20); note(p, 'Came home from the Stair.');
+    mood(p, unwilling ? -15 : 20); note(p, unwilling ? 'Was sent home from the Stair. Had asked to stay.' : 'Came home from the Stair.');
     tell(p, 0.6, rel => 'Their ' + rel + ', ' + p.name + ', came home from the Stair.');
     return true;
   }

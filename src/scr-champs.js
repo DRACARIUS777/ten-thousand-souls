@@ -12,12 +12,12 @@
   const reason = id => Champs.ready(id, Date.now());
   // who is waiting for this soul, in words
   function waiting(c) {
-    const p = person(c); if (!p) return 'Nobody waits for them on Earth.';
+    const p = person(c); if (!p) return 'Nobody waits for them on Earth.'; const why = Champs.stays(c);
     const P = S().people, out = [], name = i => first(P[i].name);
     if (p.partner != null) out.push(`${name(p.partner)}, their ${p.married ? 'spouse' : 'partner'}`);
     const kids = p.kids.filter(k => !P[k].dead); if (kids.length) out.push(`${kids.map(name).join(', ')}, their ${kids.length > 1 ? 'children' : 'child'}`);
     const folks = p.parents.filter(k => !P[k].dead); if (folks.length) out.push(`${folks.map(name).join(' and ')}, their ${folks.length > 1 ? 'parents' : 'parent'}`);
-    return out.length ? `Waiting at home: ${out.join('; ')}.` : 'Nobody waits for them at home.';
+    return (out.length ? `Waiting at home: ${out.join('; ')}.` : 'Nobody waits for them at home.') + (why ? ` They do not want to go back. ${D().STAYS[why][0]}` : '');
   }
   const epitaph = d => `${d.from?.job ? d.from.job + ' from ' : 'From '}${Sim.CITIES[d.from?.city || 0].name}. ${d.died.how === 'an offering' ? 'Given up so another could be stronger' : `Fell on floor ${d.died.floor}`}. ${d.climbs || 0} climb${d.climbs === 1 ? '' : 's'}, ${d.kills || 0} foe${d.kills === 1 ? '' : 's'} put down.`;
 
@@ -113,10 +113,15 @@
     });
   }
   async function release(c) {
-    if (!await UI.confirm({ title: `Send ${first(c.name)} home?`, text: `${waiting(c)} They go back to their life and you lose a champion. Grace rises.`, yes: 'Send them home' })) return;
+    const why = Champs.stays(c);
+    if (why) {
+      await UI.scene([{ who: c.name, text: D().STAYS[why][1] }]);
+      if (!await UI.confirm({ title: `${first(c.name)} does not want to go`, text: 'Send them back anyway? Grace falls, and the others will not like it.', yes: 'Send them anyway', danger: true })) return;
+    } else if (!await UI.confirm({ title: `Send ${first(c.name)} home?`, text: `${waiting(c)} They go back to their life and you lose a champion. Grace rises.`, yes: 'Send them home' })) return;
     const bye = Champs.line(c.id, 'idle'), home = Sim.CITIES[c.from.city].name, name = c.name;
     if (!Champs.release(c.id, Date.now())) return UI.toast('They are away on an errand.');
     sound('page'); UI.save(); UI.go('champs');
+    if (why) return UI.scene([{ who: 'Ledger', text: `${name} is back in ${home}, against their stated wishes. I have not filed it under good news.` }]);
     UI.scene([{ who: name, text: bye || 'Is that it? Right. Thank you.' }, { who: 'Ledger', text: `Returned to ${home}, in working order. I have filed it under good news. It is a thin file.`, mood: 'warm' }]);
   }
 
@@ -125,7 +130,7 @@
     const t = Champs.trained(c), a = Champs.adept(c), how = { hp: 'every floor survived', atk: 'damage and healing', def: 'blows taken', crit: 'last blows' };
     return `<section class="panel"><h3 class="h3">Training</h3>${a ? `<p><b>Adept at ${D().ADEPT[a][0]}.</b> ${D().ADEPT[a][1]}</p>` : ''}
       <dl class="sc-stats">${Object.keys(how).map(k => `<dt>${a === k ? `<b>${STATS[k]}</b>` : STATS[k]} <small class="dim">${how[k]}</small></dt><dd>+${t[k].toFixed(1)}% <small class="dim">of ${Champs.limit(c, k).toFixed(1)}</small></dd>`).join('')}</dl>
-      <small class="dim">Only the Stair teaches. Each level raises the limit, and harder floors teach faster.</small></section>`;
+      <small class="dim">Each level raises the limit, and harder floors teach faster.</small>${Champs.drives(c) ? `<p>${Champs.settled(c) ? 'They chose to stay, so they can train twice as far, and get there alone in the arena.' : `They practise alone in the arena whenever they are free, up to about half of this. ${Champs.stays(c) ? `Clear floor ${Balance.train.stayFloor} and they will go much further: this is their home now.` : 'The rest takes real floors.'}`}</p>` : ''}</section>`;
   }
 
   function detail() {
@@ -148,7 +153,7 @@
     return `<div class="row"><button class="btn sm" data-do="ch-back">All champions</button><span class="sc-grow"></span><button class="btn sm${inParty(c.id) ? ' on' : ''}" data-do="ch-join">${inParty(c.id) ? 'In the party' : 'Join the party'}</button></div>
     <div class="sc-cols">
     <section class="panel sc-id r${Math.min(4, c.star - 1)}"><canvas class="sc-face" width="240" height="270" data-art="champ:${c.id}"></canvas><h2 class="h1">${esc(c.name)}</h2>${UI.stars(c.star, c.pot)}
-      <p><span class="tag">${cl.name}</span>${UI.adept(c)} <span class="tag">Power ${UI.num(st.power)}</span></p><p>${esc(soul ? `${c.from.job} from ${Sim.CITIES[c.from.city].name}, called at ${c.from.age}.` : Sim.CHAR[c.key].line)}</p>
+      <p><span class="tag">${cl.name}</span>${UI.marks(c)} <span class="tag">Power ${UI.num(st.power)}</span></p><p>${esc(soul ? `${c.from.job} from ${Sim.CITIES[c.from.city].name}, called at ${c.from.age}.` : Sim.CHAR[c.key].line)}</p>
       ${said ? `<p class="sc-line">“${esc(said)}”</p>` : ''}${soul ? `<p>Good at: ${Meta.suits(c).map(k => MetaData.POSTS.find(p => p.id === k).name.toLowerCase()).join(', ')}.</p>` : ''}<button class="btn" data-do="ch-talk">Talk</button>${soul && c.busy !== 'exped' && G().floor.best >= 1 ? ` <button class="btn" data-do="ch-post">${c.busy === 'post' ? 'Take off the post' : 'Give a post'}</button>` : ''}${no ? `<p class="sc-no">${esc(no)}</p>` : ''}</section>
     <section class="panel"><h3 class="h3">Level ${c.lvl} of ${cap}</h3>${meter('XP', capped ? 1 : c.xp, capped ? 1 : Champs.xpNeed(c.lvl))}
       <div class="row">${lvlBtn(1, 'Level up')}${lvlBtn(10, 'Ten levels')}${lvlBtn(999, 'Max')}</div>

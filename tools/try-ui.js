@@ -17,7 +17,7 @@ module.exports = async ({ page }) => {
   // the real opening is showing on a new world: walk away from it, as a player may
   await page.click('dialog [data-skip]'); await page.wait(200); await page.click('dialog [data-no]'); await page.wait(200);
   await page.eval(`
-    const champ = (id, name, star, cls) => ({ id, name, star, cls, lvl: 4, kind: 'soul', seed: 9, look: { skin: '#c98d62', hair: '#2b1d14', sex: 'f' }, traits: [], morale: 80 });
+    const champ = (id, name, star, cls) => ({ id, name, star, cls, lvl: 4, kind: 'soul', seed: 9, look: { skin: '#c98d62', hair: '#2b1d14', sex: 'f' }, from: { city: 0, job: '', age: 30, stays: '' }, traits: [], morale: 80 });
     const list = [champ(1, 'Ines Moreau', 1, 'blade'), champ(2, 'Tunde Bello', 3, 'warden'), champ(3, 'Mei <Chen>', 5, 'ember')];
     list.forEach(c => Sim.S.g.champs[c.id] = c);
     for (const n of ['earth', 'sanctum', 'stair', 'champs', 'summon', 'goals', 'letters']) UI.screen(n, { title: n === 'champs' ? 'Champions' : null, mount(el) { el.innerHTML = '<div class="col" style="padding:16px"><h2 class="h2">Champions</h2><div class="tabs"><button class="on">All</button><button>Resting</button></div><div class="grid">' + Object.values(Sim.S.g.champs).map(c => UI.champCard(c)).join('') + '</div><div class="row"><button class="btn go">Climb</button><button class="btn">Rest</button><button class="btn ghost">Later</button><button class="btn sm">Sort</button><button class="btn" disabled>Locked</button></div><div class="panel"><b>Morale</b><span class="bar"><i style="width:60%"></i></span></div><div class="list"><button class="item"><span class="tag">New</span> A letter from home</button></div></div>'; } });

@@ -15,13 +15,14 @@
   const busts = el => el.querySelectorAll('canvas[data-bust]').forEach(c => Draw.bust(c, Sim.S.people[c.dataset.bust]));
 
   // what a choice takes from you, said before you take it
-  function costs(fx) {
+  const stays = (l, fx) => fx.home && G().champs[l.from.cid] && Champs.stays(G().champs[l.from.cid]);
+  function costs(fx, l) {
     const out = [];
     for (const k of ['faith', 'essence']) if (fx[k] < 0) out.push(`${UI.icon(k)}${-fx[k]} ${k}`);
-    if (fx.home) out.push('sends them home');
+    if (fx.home) out.push(stays(l, fx) ? 'they do not want to go' : 'sends them home');
     return out.length ? `<span class="ea-cost">${out.join(' ')}</span>` : '';
   }
-  const blocked = (l, fx) => ['faith', 'essence'].some(k => fx[k] < 0 && (G().res[k] || 0) < -fx[k]) || fx.home && (!G().champs[l.from.cid] || G().champs[l.from.cid].busy === 'exped');
+  const blocked = (l, fx) => ['faith', 'essence'].some(k => fx[k] < 0 && (G().res[k] || 0) < -fx[k]) || fx.home && (!G().champs[l.from.cid] || G().champs[l.from.cid].busy === 'exped' || stays(l, fx));
 
   function paper() {
     const l = post().find(x => x.id === open), box = q('.ea-paper');
@@ -31,7 +32,7 @@
       <header>${face(l)}<div><h2 class="h2">${esc(l.title)}</h2><small>From ${esc(l.from.name)}${l.city != null && !l.from.name.includes(Sim.CITIES[l.city].name) ? ', ' + Sim.CITIES[l.city].name : ''}, ${ago(l.at)}</small>${l.about ? `<small class="ea-about">${esc(l.about)}</small>` : ''}</div></header>
       <div class="ea-body">${l.body.split('\n\n').map(t => `<p>${esc(t)}</p>`).join('')}</div>
       <p class="ea-sign">${esc(l.from.name)}</p></article>
-      ${l.chosen == null ? `<div class="ea-answers">${l.choices.map((c, i) => `<button class="btn" data-do="ea-answer" data-id="${i}" ${blocked(l, c.fx) ? 'disabled' : ''}><span>${esc(c.label)}</span>${costs(c.fx)}</button>`).join('')}</div>`
+      ${l.chosen == null ? `<div class="ea-answers">${l.choices.map((c, i) => `<button class="btn" data-do="ea-answer" data-id="${i}" ${blocked(l, c.fx) ? 'disabled' : ''}><span>${esc(c.label)}</span>${costs(c.fx, l)}</button>`).join('')}</div>`
         : `<p class="ea-answered">You answered: <b>${esc(l.choices[l.chosen].label)}</b></p>`}`;
     UI.paint(box); busts(box);
   }

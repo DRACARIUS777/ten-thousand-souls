@@ -84,7 +84,8 @@ const Story = (() => {
     if (fam.who === 'city') { if (city == null) return false; name = pick(['City hall, ', 'The evening paper, ']) + W().CITIES[city].name; }
     else if (!w) return false; else name = w.name;
     const t = facts(fam.who, h, w, rel, city, sub?.cid);
-    const can = fam.list.map((tpl, i) => [i, render(tpl, t)]).filter(x => x[1]);
+    const asks = sub?.cid != null && family === 'request' && C()?.stays?.(champ(sub.cid)); // somebody who wants to stay does not ask to go home
+    const can = fam.list.map((tpl, i) => [i, render(tpl, t)]).filter(x => x[1] && !(asks && x[1].choices.some(o => o.fx.home)));
     let used = s.used[family] || [], fresh = can.filter(x => !used.includes(x[0]));
     if (family === 'weather') fresh = fresh.slice(0, 1); // told in order, and only once
     else if (!fresh.length && can.length) { const prev = used[used.length - 1]; used = []; fresh = can.filter(x => can.length < 2 || x[0] !== prev); }
@@ -121,7 +122,7 @@ const Story = (() => {
     else if (type === 'saved') pend('first-rescue');
     else if (type === 'death') { pend('first-death'); queue('fallen', who(d.pid, d.id)); }
     else if (type === 'offer') { pend('first-offering'); queue('offered', who(d.pids?.[0])); }
-    else if (type === 'release') queue('released', who(d.pid, d.id));
+    else if (type === 'release' && !d.unwilling) queue('released', who(d.pid, d.id));
     else if (type === 'promote') { pend('first-promotion'); queue('promoted', snap(d.id)); }
     else if (type === 'breach') queue(d.win ? 'breachWon' : 'breachLost', { city: d.city });
     else if (type === 'genesis') { const s = state(); s.queue = []; delete s.weather; pend('first-genesis'); } // old ids point at the old Earth
@@ -150,6 +151,7 @@ const Story = (() => {
     const l = G()?.letters.find(q => q.id === letterId), c = l?.choices[i];
     if (!c || l.chosen != null) return false;
     const fx = c.fx, cost = {}, gain = {};
+    if (fx.home && l.from.cid != null && G().champs?.[l.from.cid] && C()?.stays?.(G().champs[l.from.cid])) return false; // they will not go; the screen greys this out
     for (const k of ['faith', 'essence']) if (fx[k] < 0) cost[k] = -fx[k]; else if (fx[k] > 0) gain[k] = fx[k];
     if (Object.keys(cost).length && M()) { if (M().can?.(cost) === false) return false; M().pay?.(cost); }
     if (Object.keys(gain).length) M()?.gain?.(gain);

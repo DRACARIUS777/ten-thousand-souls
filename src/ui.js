@@ -20,10 +20,10 @@ const UI = (() => {
   const grade = c => c.pot ? `<span class="pot p${c.pot}" role="img" aria-label="Potential ${'FEDCBAS'[c.pot - 1]}" title="Potential: can reach ${c.pot} stars">${'FEDCBAS'[c.pot - 1]}</span>` : '';
   const stars = (n, max = n) => `<span class="stars s${n}" role="img" aria-label="${n} of ${max} stars">${'★'.repeat(n)}<i>${'★'.repeat(Math.max(0, max - n))}</i></span>`;
 
-  const adept = c => { const a = globalThis.HeroData.ADEPT[globalThis.Champs.adept(c)]; return a ? ` <span class="tag">Adept at ${a[0]}</span>` : ''; };
+  const marks = c => { const a = globalThis.HeroData.ADEPT[globalThis.Champs.adept(c)]; return (a ? ` <span class="tag">Adept at ${a[0]}</span>` : '') + (globalThis.Champs.stays(c) ? ' <span class="tag">Here to stay</span>' : ''); };
 
   function champCard(c, o = {}) {
-    const cls = globalThis.HeroData?.CLASSES?.[c.cls]?.name || c.cls || '', state = c.died ? 'Fallen' : c.busy === 'exped' ? 'Away' : c.busy === 'post' ? Meta().postHeld(c.id)?.name || '' : c.wound > Date.now() ? 'Wounded' : c.away > Date.now() ? 'Away' : '';
+    const cls = globalThis.HeroData?.CLASSES?.[c.cls]?.name || c.cls || '', state = c.died ? 'Fallen' : c.busy === 'exped' ? 'Away' : c.busy === 'post' ? Meta().postHeld(c.id)?.name || '' : c.wound > Date.now() ? 'Wounded' : c.away > Date.now() ? 'Away' : !G()?.party?.includes(c.id) && globalThis.Champs?.training?.(c) ? 'Arena' : '';
     return `<button type="button" class="card champ r${Math.max(0, Math.min(4, c.star - 1))}${o.small ? ' small' : ''}${c.died ? ' gone' : ''}" data-do="${esc(o.do || 'ui-champ')}" data-id="${esc(c.id)}"${o.sel === undefined ? '' : ` aria-pressed="${!!o.sel}"`}>
       <canvas width="160" height="180" data-art="champ:${esc(c.id)}"></canvas>${c.died ? '' : grade(c)}<b>${esc(c.name)}</b>${stars(c.star)}${o.small ? '' : `<small>Level ${c.lvl} ${esc(cls)}${!c.died && globalThis.Champs?.adept?.(c) ? ', adept' : ''}</small>`}${state ? `<em class="tag">${state}</em>` : ''}</button>`;
   }
@@ -224,7 +224,7 @@ const UI = (() => {
     earthOn: true, busy: false, play, frac: 0, current: null, track: 'earth',
     screen: (name, def) => { screens[name] = def; }, on: (name, fn) => { actions[name] = fn; },
     tick: (dt, now) => cur?.tick?.(dt, now), go, refresh, pulse, start, unlocked,
-    esc, num, stars, grade, adept, icon, champCard, paint, html, toast, modal, confirm, scene, reward, fly,
+    esc, num, stars, grade, marks, icon, champCard, paint, html, toast, modal, confirm, scene, reward, fly,
     save: () => {}, newWorld: () => {}, adopt: () => {}, // filled in by main.js, which owns storage
   };
   return api;

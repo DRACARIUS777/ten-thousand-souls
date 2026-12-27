@@ -24,7 +24,8 @@ const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
     await cdp('Runtime.enable'); await cdp('Page.enable');
     const page = {
       errors, logs, wait, cdp,
-      goto: async (p = start) => { await cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/${p}` }); await wait(1500); },
+      goto: async (p = start) => { await cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/${p}` }); await wait(1500);
+        for (let i = 0; i < 150 && !await page.eval('return document.readyState === "complete" && !document.getElementById("loading")').catch(() => false); i++) await wait(200); }, // a busy computer can need far longer than a fixed wait
       size: (W, H, mobile = false) => cdp('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile }),
       eval: async js => { const r = await cdp('Runtime.evaluate', { expression: `(async()=>{${/\breturn\b|;/.test(js) ? js : 'return ' + js}})()`, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text); return r.result.value; },
       click: async sel => { const r = await page.eval(`const e=document.querySelector(${JSON.stringify(sel)}); if(!e) return null; e.scrollIntoView({block:'center'}); const b=e.getBoundingClientRect(); return [b.x+b.width/2,b.y+b.height/2]`); if (!r) throw new Error('nothing matches ' + sel); await page.tap(...r); },

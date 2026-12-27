@@ -97,6 +97,14 @@ const HeroData = (() => {
     skill: ['learning', 'Picks up new skills in half the wins.'],
   };
 
+  // why somebody does not want to go home: what they say about it
+  const STAYS = {
+    work: ['There was no work for them there.', 'Back to what? I sent out ninety applications. You are the only one who called.'],
+    alone: ['They lived alone, and it did not suit them.', 'Nobody has asked where I am. I checked. I would like to stay where people ask.'],
+    fear: ['They no longer felt safe there.', 'At least up here the monsters are on a numbered floor. I am staying.'],
+    low: ['They were not happy there.', 'I was not happy down there. I am not sure I am happy here, but I am good at it. I will stay.'],
+  };
+
   const JOB_CLASS = Object.fromEntries(Object.entries({
     'Teacher': 'oracle5 mender2 warden2 ember1', 'Nurse': 'mender6 shade1 warden2 oracle1', 'Doctor': 'mender6 oracle2 shade2',
     'Shopkeeper': 'warden3 oracle2 hunter2 blade2 lancer1', 'Barista': 'shade3 ember3 mender2 blade2', 'Chef': 'ember4 blade5 mender1',
@@ -215,7 +223,7 @@ const HeroData = (() => {
     }),
   };
 
-  return { CLASSES, SKILLS, TRAITS, ADEPT, JOB_CLASS, LEGEND_CLASS, GEAR, gearName, AFFIX, UNIQUES, LINES };
+  return { CLASSES, SKILLS, TRAITS, ADEPT, STAYS, JOB_CLASS, LEGEND_CLASS, GEAR, gearName, AFFIX, UNIQUES, LINES };
 })();
 globalThis.HeroData = HeroData;
 if (typeof module !== 'undefined') module.exports = HeroData;

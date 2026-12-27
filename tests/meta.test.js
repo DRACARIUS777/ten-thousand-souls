@@ -125,10 +125,19 @@ assert(haul.reward.faith > 0 && !haul.story.includes('{') && !Champs.get(p).busy
   assert.equal(Meta.appoint('cook', p), ''); assert(Math.abs(Meta.effect('moraleRest') / plain - (1 + 0.12 * 1.2 * 1.5)) < 1e-9);
   assert(!G.party.includes(p) && /cook/.test(Champs.ready(p, now)) && Meta.sendExped('orchard', [p], now), 'a cook cannot be elsewhere');
   const xp = a.xp + a.lvl * 1e6; a.morale = 50; Meta.tick(now += MIN, 1); assert(a.xp + a.lvl * 1e6 === xp && a.morale > 50, 'staff rest but do not train');
+  { // practice alone: not on a post, not while the party fights
+    const had = [a.traits, a.train, b.traits, b.train, G.build.yard]; a.traits = b.traits = ['brave', 'shy']; a.lvl = Math.max(a.lvl, 5); b.lvl = Math.max(b.lvl, 5); a.train = { hp: 0, atk: 0, def: 0, crit: 0 }; b.train = { ...a.train };
+    Meta.tick(now += MIN, 1, { battle: true }); assert(!a.train.atk && !b.train.atk);
+    Meta.tick(now += MIN, 1); assert(!a.train.atk && b.train.atk > 0); [a.traits, a.train, b.traits, b.train, G.build.yard] = had;
+  }
   assert.equal(Meta.appoint('nurse', p), ''); assert(!G.staff.cook && G.staff.nurse === p && Meta.effect('moraleRest') === plain, 'one post each');
   assert.equal(Meta.appoint('nurse', q), ''); assert(!a.busy && b.busy === 'post', 'the old nurse is free');
   const had = G.build.library; G.build.library = 0; assert(Meta.appoint('librarian', p)); G.build.library = had;
   { const id = Champs.callFree(1, now)[0].id; Meta.appoint('mason', id); assert(Champs.release(id, now) && !('mason' in G.staff), 'going home empties the post'); }
+  { // sent back against their will: no decree, no deed, only the count that ends the perk
+    const id = Champs.callFree(1, now)[0].id, day = () => JSON.stringify(G.quests.daily), was = [day(), G.stats.released], n = G.stats.unwilling || 0; Champs.get(id).from.stays = 'low';
+    assert(Champs.release(id, now)); assert.deepStrictEqual([day(), G.stats.released], was); assert.equal(G.stats.unwilling, n + 1);
+  }
   assert.equal(Meta.appoint('nurse', null), ''); assert(!b.busy && !G.staff.nurse && !Champs.ready(q, now).includes('Works'));
 }
 

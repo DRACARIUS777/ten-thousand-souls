@@ -41,6 +41,14 @@ const home = S.g.champs[5].pid; delete S.g.champs[5]; fire('release', { id: 5, p
 fire('breach', { city: 2, win: true }, 'breachWon');
 fire('breach', { city: 2, win: false }, 'breachLost');
 
+// somebody who wants to stay is not sent home by a letter, and nothing is paid for trying
+{
+  const had = globalThis.Champs.stays, cid = +Object.keys(S.g.champs)[0]; globalThis.Champs.stays = () => 'alone';
+  S.g.letters.push({ id: 'zz', from: { cid }, choices: [{ label: 'x', fx: { home: true, faith: 5 } }], chosen: null, read: false }); const was = JSON.stringify(got);
+  assert(!Story.choose('zz', 0, now) && JSON.stringify(got) === was); S.g.letters.pop();
+  globalThis.Champs.stays = had;
+}
+
 // every template can be filled, and choosing applies its effects
 for (let i = 0; i < 1500; i++) {
   const l = S.g.letters.at(-1);

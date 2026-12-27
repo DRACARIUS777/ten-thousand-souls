@@ -56,7 +56,7 @@ assert(C.unequip(a.id, 'charm') && C.salvage([uid]) > 0);
 
 // some are born adept; fighting trains what was used, up to a limit that grows with the level
 {
-  const born = Object.keys(H.ADEPT).indexOf('atk') * 997, mk = (seed, o = {}) => { const [r] = C.callFree(1, 0), x = C.get(r.id); return Object.assign(x, { seed, star: 2, pot: 4, lvl: 20, skills: x.skills.slice(0, 1), traits: [], morale: 60 }, o); };
+  const born = Object.keys(H.ADEPT).indexOf('atk') * 997, mk = (seed, o = {}) => { const [r] = C.callFree(1, 0), x = C.get(r.id); return Object.assign(x, { seed, star: 2, pot: 4, lvl: 20, skills: x.skills.slice(0, 1), traits: [], morale: 60, from: { ...x.from, stays: '' } }, o); };
   const n = mk(14 * 997), ad = mk(born), many = Array.from({ length: 3000 }, (_, i) => C.adept({ seed: i * 7919 })).filter(Boolean).length;
   assert(!C.adept(n) && C.adept(ad) === 'atk' && many > 800 && many < 1200, 'about a third');
   const was = C.stats(n.id), one = C.practise(n.id, { hp: 0, atk: 1, def: 0, crit: 0 }, 1, 20, false, 0), two = C.practise(ad.id, { atk: 1 }, 1, 20, false, 0);
@@ -80,6 +80,27 @@ assert(C.unequip(a.id, 'charm') && C.salvage([uid]) > 0);
   w.lvl = 20; assert(C.promote(w.id) && w.star === 3 && w.skills.length === 4);
   for (const x of [n, ad, old, w, quick]) C.release(x.id, 0);
   for (const x of C.list()) x.morale = 60; // they watched the offerings
+}
+
+// some would rather not go home; some practise without being told
+{
+  const mk = (stays, traits, o = {}) => { const x = C.get(C.callFree(1, 0)[0].id); return Object.assign(x, { seed: 14 * 997, star: 3, pot: 4, lvl: 5, xp: 0, traits, train: { hp: 0, atk: 0, def: 0, crit: 0 }, from: { ...x.from, stays } }, o); };
+  g.floor.best = 9;
+  const stay = mk('alone', ['lazy', 'shy']), keen = mk('', ['brave', 'shy']), calm = mk('', ['shy', 'chatty']), idle = mk('', ['brave', 'lazy']), split = mk('', ['brave', 'shy']);
+  const before = C.limit(stay, 'atk'), top = C.ceiling(stay.id);
+  assert(!C.settled(stay) && C.drives(stay) && C.drives(keen) && !C.drives(calm) && !C.drives(idle) && !C.trainAlone(calm.id, 60));
+  C.trainAlone(keen.id, 60); for (let i = 0; i < 60; i++) C.trainAlone(split.id, 1);
+  assert(keen.train.atk > 0 && Math.abs(keen.train.atk - split.train.atk) < 0.1 && keen.lvl === split.lvl && Math.abs(keen.xp - split.xp) < 30, 'one long rest is many short ones');
+  C.trainAlone(keen.id, 1e6); assert.equal(keen.lvl, Balance.target(9).lvl, 'practice alone stops at the usual level'); C.trainAlone(keen.id, 1e6);
+  assert(keen.train.atk < C.limit(keen, 'atk') * 0.6 && !C.training(keen), 'the rest has to be fought for');
+  g.floor.best = 10; assert(C.settled(stay) && C.limit(stay, 'atk') === before * 2 && C.ceiling(stay.id) > top);
+  C.trainAlone(stay.id, 1e6); C.trainAlone(stay.id, 1e6); assert(Math.abs(stay.train.atk - C.limit(stay, 'atk')) < 1e-9);
+  // decided by the life they had; a child settles it, and an old save is asked once
+  const o = mk('', []), p = Sim.S.people[o.pid], ask = () => { delete o.from.stays; return C.stays(o); };
+  Object.assign(p, { mood: 40, kids: [], partner: null, job: 1 }); assert.equal(ask(), 'alone'); p.mood = 90; assert.equal(C.stays(o), 'alone'); assert.equal(ask(), '');
+  p.mood = 40; p.kids = [Sim.candidates().id]; assert.equal(ask(), '');
+  const loyal = calm.loyalty, moodWas = Sim.S.people[stay.pid].mood; assert(C.release(stay.id, 0) && calm.loyalty < loyal && Sim.S.people[stay.pid].mood < Math.max(1, moodWas));
+  for (const x of [keen, calm, idle, split, o]) C.release(x.id, 0);
 }
 
 // party

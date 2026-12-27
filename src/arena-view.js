@@ -568,6 +568,7 @@ if (globalThis.UI) {
     const speaker = alive[(b.tick || 0) % (alive.length || 1)];
     const given = out.lines?.[0], line = (typeof given === 'string' ? given : given?.text) || (speaker != null && (win || lost(s).length) ? C().line(speaker, win ? 'win' : 'allydeath') : '');
     const who = typeof given === 'string' || given?.text ? given.who || '' : speaker != null ? C().get(speaker).name : '';
+    const settled = C().list(c => C().settled(c));
     const learned = id => { // what this floor taught them
       const g = out.grown?.[id], up = Object.entries(g?.up || {}).filter(([, v]) => v >= 0.05).map(([k, v]) => `${{ hp: 'Health', atk: 'Attack', def: 'Defence', crit: 'Crit' }[k]} +${v.toFixed(1)}%`);
       return `${up.length ? `<small class="st-up">${up.join(', ')}</small>` : ''}${g?.skill ? `<small class="st-up"><b>Learned ${esc(HeroData.SKILLS[g.skill].name)}</b></small>` : ''}`;
@@ -595,6 +596,7 @@ if (globalThis.UI) {
     }
     box.innerHTML = `<div class="st-summary ${win ? 'st-won' : 'st-lost'}">${head}
       ${out.first && win ? '<p><em class="tag">First clear</em></p>' : ''}${res.length ? `<div class="st-loot">${res.map(([k, v]) => `<div>${UI.icon(k)}<b class="num" data-count="${v}">+0</b><small>${k === 'dust' ? 'Stardust' : k[0].toUpperCase() + k.slice(1)}</small></div>`).join('')}</div>` : ''}
+      ${win && out.first && n === Balance.train.stayFloor && settled.length ? `<p class="panel"><b>${esc(settled.map(c => first(c.name)).join(', '))} ${settled.length > 1 ? 'have' : 'has'} chosen to stay.</b> From here on, everybody who does not want to go home can train twice as far, and does it alone.</p>` : ''}
       ${loot ? `<div class="st-gear">${loot}</div>` : ''}${body}${rows ? `<ul class="st-xp">${rows}</ul>` : ''}${quote}<div class="st-buttons">${buttons}</div></div>`;
     UI.paint(box); box.scrollTop = 0;
     box.querySelector('.go')?.focus({ preventScroll: true });

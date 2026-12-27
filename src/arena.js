@@ -133,7 +133,7 @@ const Arena = (() => {
     const b = {
       t: 0, tick: 0, seed, rs: seed || 1, floor: n, info, energy: 30 + (o.perks?.energyStart || 0), powers: (o.powers || []).filter(id => T().POWERS[id]).map(id => ({ id, cd: 0 })),
       units: [], shots: [], zones: [], wave: 0, waves: info.waves.length, timeLeft: titan ? 60 : info.objective === 'hold' ? (n < 6 ? 22 : 32) : B().floorTime, prop: null, ev: [], q: [], over: false,
-      uid: 0, titan, perks: o.perks || {}, energyRate: effect('energyRate', 1), bleed: B().bleedTicks + effect('bleedTicks', 0), party: party.map(f => f.id), downed: [], dead: [], kills: {}, damage: 0, auto: false, win: false, withdrew: false, settled: false,
+      uid: 0, titan, perks: o.perks || {}, energyRate: effect('energyRate', 1), bleed: B().bleedTicks + effect('bleedTicks', 0), party: party.map(f => f.id), downed: [], dead: [], kills: {}, damage: 0, auto: false, win: false, withdrew: false, settled: false, grudge: 1,
     };
     if (c) setup(b, c);
     party.forEach((f, i) => champion(b, f, i));
@@ -142,6 +142,10 @@ const Arena = (() => {
     if (info.objective === 'escort') { const hp = Math.round(B().foe(n).atk * 55); b.prop = { kind: 'cart', x: 120, y: 240, hp, max: hp }; }
     spawnWave(b);
     fire(b, 'start');
+    if (info.kind === 'boss' && !titan && !c) {
+      const u = b.units.find(x => x.boss), k = b.grudge = globalThis.Meta?.grudge?.(n, () => rnd(b)) || 1;
+      if (k > 1) { u.hp = u.max = Math.round(u.max * k); u.stats = { ...u.stats, atk: u.stats.atk * k }; }
+    }
     if (titan) { const u = b.units.find(x => x.boss); u.hp = u.max = 1e9; u.mech = u.mech.filter(m => m.type !== 'enrage' && m.type !== 'devour'); u.stats.atk *= 0.7; }
     b.ev = b.q; b.q = [];
     return b;
@@ -712,6 +716,14 @@ const Arena = (() => {
     };
   }
 
+  // what winning floor n pays on average, buildings and laws counted. The floor page shows this; settle lets it land a little above or below
+  function pays(n, first) {
+    const base = B().reward(n), k = first ? 1 : B().repeat, out = {};
+    for (const key of ['faith', 'essence', 'ore']) out[key] = Math.round(base[key] * k * effect(`${key}Mul`, 1));
+    if (first) out.dust = base.dust;
+    return out;
+  }
+
   function settle(b, now) {
     if (!b.over) return null;
     if (b.settled) return b.result;
@@ -725,12 +737,12 @@ const Arena = (() => {
     if (g) { const fails = g.floor.fails ||= {}; if (r.win) delete fails[n]; else fails[n] = (fails[n] || 0) + 1; }
     const heart = Object.values(g?.champs || {}).map(c => [c, c.morale]);
     if (r.win) {
-      const base = bal.reward(n), k = out.first ? 1 : bal.repeat;
-      for (const key of ['faith', 'essence', 'ore']) out.rewards[key] = Math.round(base[key] * k * effect(`${key}Mul`, 1));
-      if (out.first) out.rewards.dust = base.dust;
+      const lost = r.dead.some(id => champ(id)?.kind === 'soul'), H = globalThis.MetaData?.HEART, sway = H?.sway || 0;
+      const extra = (M?.fortune?.(n, lost, () => rnd(b)) || 1) * (1 + (b.grudge - 1) * (H?.foePay || 0)); // never shown
+      for (const [k, v] of Object.entries(pays(n, out.first))) out.rewards[k] = k === 'dust' ? v : Math.round(v * extra * (1 - sway + 2 * sway * rnd(b)));
       if (M?.gain) M.gain(out.rewards);
       else if (g) for (const [key, v] of Object.entries(out.rewards)) { if (key === 'dust') S.dust = (S.dust || 0) + v; else g.res[key] = (g.res[key] || 0) + v; }
-      const luck = effect('gearLuck', 1);
+      const luck = effect('gearLuck', 1) * extra;
       if (C?.makeGear && rnd(b) < bal.gearChance(n, out.first) * luck) {
         const roll = rnd(b) * luck + Math.min(0.25, n / 400) + (b.info.kind === 'boss' ? 0.25 : b.info.kind === 'elite' ? 0.1 : 0);
         const rar = roll > 1.2 ? 4 : roll > 1.02 ? 3 : roll > 0.82 ? 2 : roll > 0.5 ? 1 : 0;
@@ -770,7 +782,7 @@ const Arena = (() => {
     return out;
   }
 
-  return { floorInfo, make, step, cast, withdraw, auto, done, settle };
+  return { floorInfo, make, step, cast, withdraw, auto, done, pays, settle };
 })();
 globalThis.Arena = Arena;
 if (typeof module !== 'undefined') module.exports = Arena;

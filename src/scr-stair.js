@@ -76,8 +76,7 @@
     const g = G(), info = A().floorInfo(n), now = Date.now(), first = n > g.floor.best;
     const party = g.party.map(id => C().get(id)).filter(Boolean), fit = party.filter(c => !C().ready(c.id, now)), mine = fit.reduce((s, c) => s + C().power(c.id), 0);
     const [vc, vt] = verdict(mine, info.power), max = C().partyMax();
-    const scale = first ? 1 : Balance.repeat;
-    const rewards = ['faith', 'essence', 'ore', 'dust'].map(k => [k, k === 'dust' ? (first ? info.rewards.dust : 0) : Math.round((info.rewards[k] || 0) * scale)]).filter(([, v]) => v > 0);
+    const rewards = Object.entries(A().pays(n, first)).filter(([, v]) => v > 0);
     const member = c => {
       const bad = C().ready(c.id, now), warn = bad || (c.morale < 45 ? 'Spirits are low.' : c.loyalty < 35 ? 'Not sure about you. May panic.' : '');
       const row = g.formation[c.id] ?? 1;
@@ -93,7 +92,7 @@
       <ul class="st-foes">${info.enemies.map(id => { const e = TD().ENEMIES?.[id] || TD().BOSSES?.[id]; return `<li title="${esc(e?.text || '')}"><canvas width="100" height="100" data-art="enemy:${esc(id)}"></canvas><span>${esc(e?.name || id)}</span></li>`; }).join('')}</ul>
       ${info.mods.length ? `<ul class="st-mods">${info.mods.map(m => `<li><b>${esc(TD().MODS[m]?.name || m)}.</b> ${esc(TD().MODS[m]?.text || '')}</li>`).join('')}</ul>` : ''}
       <div class="st-odds ${vc}"><span>Your party <b class="num">${UI.num(mine)}</b></span><span>Advised <b class="num">${UI.num(info.power)}</b></span><em>${vt}</em></div>
-      <div class="st-rewards">${rewards.map(([k, v]) => `<span>${UI.icon(k)}<b class="num">${UI.num(v)}</b><span class="sr">${k}</span></span>`).join('')}<small>${first ? 'First clear' + (info.rewards.gear >= 1 ? ', with gear' : '') : 'Replay rewards'}</small></div>
+      <div class="st-rewards">${rewards.map(([k, v]) => `<span>${UI.icon(k)}<b class="num">${UI.num(v)}</b><span class="sr">${k}</span></span>`).join('')}<small>${first ? 'About this much. First clear' + (info.rewards.gear >= 1 ? ', with gear' : '') : 'About this much, for a replay'}</small></div>
       <h3 class="h3">Party ${party.length} of ${max}</h3><ul class="st-team">${party.map(member).join('') || '<li class="empty">Nobody chosen yet.</li>'}</ul>
       ${party.length < max && bench.length ? `<div class="st-bench"><span class="dim">Add:</span>${bench.map(c => `<button class="btn sm" data-do="st-add" data-id="${esc(c.id)}"${C().ready(c.id, now) ? ' disabled' : ''}>${esc(c.name.split(' ')[0])} ${c.star}★</button>`).join('')}</div>` : ''}
       ${[...new Set(bench.filter(c => c.kind === 'legend').map(c => C().ready(c.id, now)).filter(Boolean))].map(t => `<p class="dim">${esc(t)}</p>`).join('')}

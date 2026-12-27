@@ -37,7 +37,7 @@
           ${rare ? `<p class="sc-shout">${c.star >= 4 ? 'Somebody extraordinary' : 'A rare gift'}</p>` : ''}
           <canvas class="sc-face" width="240" height="270" data-art="champ:${c.id}"></canvas>
           <div class="sc-about"><p>${cards.length > 1 ? `${i + 1} of ${cards.length}` : esc(title)}</p><h2 class="h1">${esc(c.name)}</h2>${UI.stars(c.star)}
-          <p><span class="tag">${esc(HeroData.CLASSES[c.cls].name)}</span>${UI.adept(c)}${isNew ? '' : ' <span class="tag">Seen before</span>'}</p>
+          <p><span class="tag">${esc(HeroData.CLASSES[c.cls].name)}</span>${UI.marks(c)}${isNew ? '' : ' <span class="tag">Seen before</span>'}</p>
           <p class="sc-pot">${UI.grade(c)}<span>Potential: up to <b class="num">${UI.num(Champs.ceiling(c.id))}</b> power at ${c.pot} star${c.pot > 1 ? 's' : ''}.<br><small>Now ${UI.num(Champs.power(c.id))}. ${suited(c)}</small></span></p>
           <p class="sc-who">${esc(who(c))}</p><p class="sc-line">“${esc(Champs.line(c.id, 'call'))}”</p></div></div>
           <div class="row end">${cards.length > 1 ? '<button class="btn" data-skip>Skip</button>' : ''}<button class="btn go big" data-next>${i < cards.length - 1 ? 'Next' : 'Continue'}</button></div>`;
