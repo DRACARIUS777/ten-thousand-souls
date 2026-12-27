@@ -31,16 +31,21 @@ const Champs = (() => {
   const rowOf = cls => cls === 'warden' || cls === 'blade' ? 0 : cls === 'lancer' || cls === 'shade' ? 1 : 2;
 
   // ---- making champions ----
-  function syncSkills(c) { // class skill always, a second at 3 stars, the ultimate at 5
+  function syncSkills(c) { // class skill always, the ultimate at 5 stars
     const all = H().SKILLS, mine = Object.entries(all).filter(([, s]) => s.cls === c.cls);
     const add = id => { if (!c.skills.includes(id)) c.skills.push(id); };
     add(mine.find(([, s]) => s.kind === 'class')[0]);
-    if (c.star >= 3 && !c.skills.some(id => all[id].kind === 'any')) learn(c);
     if (c.star >= 5) add(mine.find(([, s]) => s.kind === 'ult')[0]);
   }
+  const extras = c => c.skills.filter(id => H().SKILLS[id].kind === 'any').length;
+  const room = star => star < 3 ? 2 : 3; // a place is kept free for the one the third star teaches
+  function lessons(c) { // what they could still learn. Nobody reaches the back row, so what only helps yourself is wasted there
+    const all = H().SKILLS, back = rowOf(c.cls) === 2;
+    return Object.keys(all).filter(id => all[id].kind === 'any' && !all[id].gear && !c.skills.includes(id) && !(back && all[id].fx.target === 'self'));
+  }
   function learn(c) {
-    const all = H().SKILLS, pool = Object.keys(all).filter(id => all[id].kind === 'any' && !all[id].gear && !c.skills.includes(id));
-    if (!pool.length || c.skills.filter(id => all[id].kind === 'any').length >= 3) return null;
+    const pool = lessons(c);
+    if (!pool.length || extras(c) >= room(c.star)) return null;
     const id = pick(pool); c.skills.push(id); return id;
   }
   function weighted(w) {
@@ -51,8 +56,8 @@ const Champs = (() => {
   function blank(o, now) {
     const g = G(), c = { id: g.nextId++, kind: 'soul', pid: null, key: null, name: '', cls: 'blade', star: 1, pot: 1, lvl: 1, xp: 0, seed: Math.floor(R() * 1e9), traits: [], skills: [],
       morale: 70, loyalty: 50, bonds: {}, gear: { weapon: null, armor: null, charm: null }, wound: 0, away: 0, busy: null, trial: false, kills: 0, climbs: 0, joined: now,
-      look: { skin: 0, hair: 0, sex: 'f' }, from: { city: 0, job: '', age: 0 }, log: [], died: null, ...o };
-    syncSkills(c); g.champs[c.id] = c; g.order.push(c.id); return c;
+      look: { skin: 0, hair: 0, sex: 'f' }, from: { city: 0, job: '', age: 0 }, log: [], died: null, train: { hp: 0, atk: 0, def: 0, crit: 0 }, wins: 0, taught: 0, ...o };
+    syncSkills(c); if (c.star >= 3) learn(c); g.champs[c.id] = c; g.order.push(c.id); return c;
   }
   function rollStar() {
     const g = G(), odds = B().call.odds.slice(), circle = g.build.circle || 0, up = (circle >= 5) + (circle >= 10);
@@ -131,10 +136,39 @@ const Champs = (() => {
 
   const syncLegends = now => Object.keys(Si().S.roster || {}).filter(key => !list(c => c.key === key).length).map(key => addLegend(key, now)).filter(id => id != null);
 
-  // ---- numbers ----
-  function stats(id, peak) { // peak: at the top of their potential, on their own, with no gear, friends or mood
+  // ---- what fighting teaches ----
+  const adept = c => Object.keys(H().ADEPT)[Math.floor(c.seed / 997) % 15] || null; // from the seed, so it is born with them and old saves have it
+  const limit = (c, k, lvl = c.lvl) => B().train[k] * lvl * (adept(c) === k ? B().train.adept : 1);
+  const typical = (k, lvl) => B().train[k] * (lvl - 1) * B().train.typical;
+  const trained = c => c.train ||= { hp: typical('hp', c.lvl), atk: typical('atk', c.lvl), def: typical('def', c.lvl), crit: typical('crit', c.lvl) }; // called before training existed
+  // wins still to go before a fight teaches a skill; null when there is nothing more to learn that way
+  function nextSkill(c) {
+    const t = c.taught || 0, all = B().train.skills;
+    if (t >= all.length || extras(c) >= room(c.star)) return null;
+    return Math.max(1, Math.ceil(all[t] * (adept(c) === 'skill' ? 0.5 : 1)) - (c.wins || 0));
+  }
+  // after a floor. did: how much of each stat they used, 1 being an equal share of the party's; k: what the fight was worth
+  function practise(id, did, k, floor, won, now) {
     const c = get(id); if (!c) return null;
-    const g = G(), D = H(), cl = D.CLASSES[c.cls], base = peak ? B().champ(B().cap(c.pot), c.pot) : B().champ(c.lvl, c.star);
+    const T = B().train, t = trained(c), up = {}, hard = Math.min(1, (8 + floor) / c.lvl); // an easy floor has little to teach
+    for (const s in t) {
+      const d = Math.min(limit(c, s) - t[s], T[s] * T.gain * Math.min(2, did[s] || 0) * k * hard * (adept(c) === s ? T.fast : 1));
+      if (d > 0) { t[s] += d; up[s] = d; }
+    }
+    let skill = null;
+    if (won && floor >= G().floor.best - T.near) {
+      const due = nextSkill(c) === 1;
+      c.wins = (c.wins || 0) + 1;
+      if (due && (skill = learn(c))) { c.taught = (c.taught || 0) + 1; log(c, now, 'Learned ' + H().SKILLS[skill].name + ' on floor ' + floor + '.'); }
+    }
+    return { up, skill };
+  }
+
+  // ---- numbers ----
+  function stats(id, peak) { // peak: at the top of their potential, fully trained, on their own, with no gear, friends or mood
+    const c = get(id); if (!c) return null;
+    const g = G(), D = H(), cl = D.CLASSES[c.cls], lvl = peak ? B().cap(c.pot) : c.lvl, base = B().champ(lvl, peak ? c.pot : c.star);
+    const got = k => (peak ? limit(c, k, lvl) : trained(c)[k]) / 100, tr = k => (1 + got(k)) / (1 + typical(k, lvl) / 100);
     const pct = { hp: 0, atk: 0, def: 0, spd: 0, haste: 0 }, flat = { crit: 0, critDmg: 0 };
     const add = (k, v) => { if (k in pct) pct[k] += v; else if (k in flat) flat[k] += v; };
     if (!peak) for (const slot in c.gear) {
@@ -157,14 +191,14 @@ const Champs = (() => {
     pct.atk += close; pct.def += close;
     if (peak) ; else if (c.morale >= 75) pct.atk += 0.05; else if (c.morale < 25) { pct.atk -= 0.15; pct.def -= 0.1; }
     const s = {
-      hp: Math.round(base.hp * cl.hp * (1 + pct.hp) * mul('hpMul')),
-      atk: base.atk * cl.atk * (1 + pct.atk) * mul('atkMul'),
-      def: base.def * cl.def * (1 + pct.def) * mul('defMul'),
+      hp: Math.round(base.hp * cl.hp * tr('hp') * (1 + pct.hp) * mul('hpMul')),
+      atk: base.atk * cl.atk * tr('atk') * (1 + pct.atk) * mul('atkMul'),
+      def: base.def * cl.def * tr('def') * (1 + pct.def) * mul('defMul'),
       spd: base.spd * cl.spd * (1 + pct.spd),
-      crit: clamp(base.crit + flat.crit + signed('critAdd'), 0, 0.75), critDmg: base.critDmg + flat.critDmg,
+      crit: clamp(base.crit + got('crit') + flat.crit + signed('critAdd'), 0, 0.75), critDmg: base.critDmg + flat.critDmg,
       range: cl.range, haste: cl.haste * (1 + pct.haste),
     };
-    s.power = B().power(s);
+    s.power = Math.round(B().power(s) * (1 + B().skillPower * (peak ? room(c.pot) : extras(c))));
     return s;
   }
   const power = id => stats(id)?.power || 0, ceiling = id => stats(id, true)?.power || 0;
@@ -200,7 +234,7 @@ const Champs = (() => {
   }
   function promote(id) {
     if (canPromote(id) || !pay(promoteCost(id))) return false;
-    const c = get(id); c.star++; syncSkills(c); loyal(id, 8); morale(id, 10);
+    const c = get(id); c.star++; syncSkills(c); if (c.star === 3) learn(c); loyal(id, 8); morale(id, 10);
     emit('promote', { id, star: c.star });
     return true;
   }
@@ -410,7 +444,7 @@ const Champs = (() => {
     return pick(ok).replace(/\b([Aa]) \{job\}/g, (_, a) => a + (/^[aeiou]/.test(job) ? 'n ' : ' ') + job).replace(/\{(\w+)\}/g, (_, k) => fill[k]);
   }
 
-  return { call, callFree, callNamed, addLegend, syncLegends, get, list, cap, beds, stats, power, ceiling, partyPower, xpNeed, giveXp, feed, promoteCost, canPromote, promote, trial,
+  return { call, callFree, callNamed, addLegend, syncLegends, get, list, cap, beds, stats, power, ceiling, partyPower, xpNeed, giveXp, feed, promoteCost, canPromote, promote, trial, adept, limit, trained, nextSkill, lessons, practise, full: id => extras(get(id)) >= room(get(id).star),
     offer, release, kill, wound, morale, loyal, bond, equip, unequip, makeGear, upgradeGear, salvage, setParty, partyMax, autoParty, ready, fighter, line };
 })();
 globalThis.Champs = Champs;

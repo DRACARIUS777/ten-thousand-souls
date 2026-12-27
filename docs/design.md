@@ -21,7 +21,9 @@ Tone: warm, dry, a little cruel, never edgy. Everything is original: no names, c
 
 **Champions.** Stars 1-7. Level cap = star x 10. Potential (max star, shown as a grade F to S with the most power they can reach) is known from the pull. Promotion at level cap: essence + faith, needs potential > star; costs in `Champs.promoteCost`. A Named Trial (win any floor within 2 of your best with them in the party) raises potential by 1, once each.
 - 8 classes: `warden` (tank), `blade` (melee), `lancer` (reach, pierces), `hunter` (ranged), `ember` (area magic), `shade` (assassin), `mender` (healer), `oracle` (buffs, slows). A person's Earth job weights their class (doctor → mender, police officer → warden...).
-- Each has 1 class skill, 1 random skill at 3★, 1 ultimate at 5★. 12 Earth traits matter in battle (brave, anxious, loyal...).
+- Each has 1 class skill, 1 ultimate at 5★ and up to 3 others: one on reaching 3★, one after 10 wins, one after 30 (only wins within 5 floors of the best count). Each extra active skill brings 60% more energy, or it would only crowd out the class skill.
+- **Training.** Every floor raises hp/atk/def/crit by what they did there, up to a limit per level (`Balance.train`). One in three is **adept** (`HeroData.ADEPT`, from the seed): that stat trains faster and further, or skills come in half the wins. `Balance.champ` means somebody with half the training for their level.
+- 12 Earth traits matter in battle (brave, anxious, loyal...).
 - **Morale** 0-100: falls with deaths, wounds, overuse; rises with rest, tavern, victories, letters answered. Under 25 they may refuse to go. **Loyalty** 0-100: how they feel about you. Low loyalty can mean panic in battle.
 - **Bonds**: champions who fight together grow close (0-100): stat bonus when together, rage and grief when one dies.
 - **Offering**: dissolve a champion into another for XP and a chance at a skill. Powerful, and everybody remembers: loyalty drops, Dread rises. **Release**: send them home to their family instead: Grace rises, a letter arrives later.
@@ -99,7 +101,7 @@ S.g = {
   stats:{floors:0,kills:0,deaths:0,saved:0,calls:0,offered:0,released:0,damage:0,playMs:0},
   tick:now, set:{sfx:0.7,music:0.4,shake:true,speed:1,auto:false}
 }
-Champion = { id, kind:'soul'|'legend', pid, key, name, cls, star, pot, lvl, xp, seed, traits:[2], skills:[skillId],
+Champion = { id, kind:'soul'|'legend', pid, key, name, cls, star, pot, lvl, xp, seed, traits:[2], skills:[skillId], train:{hp,atk,def,crit} (% gained; missing in old saves, use `Champs.trained(c)`), wins, taught (skills learned in battle),
   morale, loyalty, bonds:{[id]:0-100}, gear:{weapon:gid|null,armor,charm}, wound:0|ts, away:0|ts, busy:null|'exped',
   trial:false, kills:0, climbs:0, joined:now, look:{skin,hair,sex}, from:{city,job,age}, log:[[now,text]], died:null|{now,floor,how} }
 Gear = { id, slot:'weapon'|'armor'|'charm', base, name, rar:0-4, lvl:0, affix:[{k,v}], unique:null|id, who:null|champId, lock:false }

@@ -49,7 +49,7 @@ const HeroData = (() => {
     shove: ['Shove', null, 'any', 30, 'A rude push that stuns.', also(hit(0.8), stun(10))],
     deepbreath: ['Deep Breath', null, 'any', 40, 'Recover a fair amount of health.', heal(2.2, 'self')],
     shout: ['Loud Voice', null, 'any', 50, 'The party hits harder for a while.', buff('atk', 0.2, 60, 'all')],
-    hustle: ['Running Late', null, 'any', 35, 'Move and strike faster.', also(buff('spd', 0.4, 50), buff('haste', 0.25, 50))],
+    hustle: ['Running Late', null, 'any', 35, 'Move and strike faster.', also(buff('spd', 0.4, 60), buff('haste', 0.4, 60))],
     brickbat: ['Thrown Brick', null, 'any', 30, 'Something heavy, at the furthest one.', hit(1.8, 'far')],
     finisher: ['Put It Down', null, 'any', 35, 'A hard blow to the weakest.', hit(2.2, 'low')],
     potlid: ['Pot Lid', null, 'any', 35, 'A quick shield for yourself.', shield(2.5, 'self')],
@@ -57,7 +57,7 @@ const HeroData = (() => {
     soup: ['Shared Lunch', null, 'any', 60, 'A little healing for everyone.', heal(1, 'all')],
     salt: ['Salt in the Eyes', null, 'any', 40, 'The target hits much softer.', also(hit(0.6), debuff('atk', 0.35, 50))],
     nettles: ['Nettles', null, 'any', 40, 'Stings for a long time.', dot(2.4, 60)],
-    mop: ['Wet Floor', null, 'any', 45, 'Slows everyone standing in it.', debuff('spd', 0.45, 60, 110)],
+    mop: ['Wet Floor', null, 'any', 45, 'Slows everyone standing in it, and nobody guards well while slipping.', also(debuff('spd', 0.45, 60, 110), debuff('def', 0.25, 60, 110))],
     stomp: ['Stamp', null, 'any', 55, 'Shakes the ground around you.', also(aoe(1, 80), stun(8, 80))],
     bite: ['Bite Back', null, 'any', 45, 'Hurts them, heals you.', { type: 'drain', mult: 1.7 }],
     charge: ['Head First', null, 'any', 40, 'Cross the field and hit on arrival.', { type: 'blink', mult: 1.8 }],
@@ -65,7 +65,7 @@ const HeroData = (() => {
     pigeons: ['Whistle for Help', null, 'any', 70, 'Two friends of a sort turn up.', { type: 'summon', n: 2 }],
     smelling: ['Smelling Salts', null, 'any', 80, 'Brings one ally back, barely.', { type: 'revive', hp: 0.2 }],
     thickskin: ['Thick Skin', null, 'any', 0, 'Always a little harder to hurt.', passive('def', 0.15)],
-    earlybird: ['Early Riser', null, 'any', 0, 'Always a step quicker.', passive('spd', 0.15)],
+    earlybird: ['Early Riser', null, 'any', 0, 'Always a step quicker.', also(passive('spd', 0.15), passive('haste', 0.06))],
     goodarm: ['Good Arm', null, 'any', 0, 'Always hits a bit harder.', passive('atk', 0.1)],
     keeneye: ['Keen Eye', null, 'any', 0, 'Finds the soft spot more often.', passive('crit', 0.08)],
     steady: ['Steady Hands', null, 'any', 0, 'Works faster without fuss.', passive('haste', 0.1)],
@@ -87,6 +87,15 @@ const HeroData = (() => {
     shy: ['Shy', 'Would rather not be looked at while doing this.', '+10% crit from the back row.', { when: 'back', stats: { crit: 0.1 } }],
     chatty: ['Chatty', 'Narrates. The enemy finds it off-putting too.', '+5% attack speed; friendships form faster.', { stats: { haste: 0.05 }, bond: 1.2 }],
   }).map(([k, [name, text, effect, o]]) => [k, { name, text, effect, stats: {}, ...o }]));
+
+  // about one in three is born adept at something: that stat trains faster and much further (Balance.train), or skills come sooner
+  const ADEPT = {
+    atk: ['striking', 'Attack trains faster and goes much further.'],
+    def: ['guarding', 'Defence trains faster and goes much further.'],
+    hp: ['enduring', 'Health trains faster and goes much further.'],
+    crit: ['aiming', 'Critical hits train faster and go much further.'],
+    skill: ['learning', 'Picks up new skills in half the wins.'],
+  };
 
   const JOB_CLASS = Object.fromEntries(Object.entries({
     'Teacher': 'oracle5 mender2 warden2 ember1', 'Nurse': 'mender6 shade1 warden2 oracle1', 'Doctor': 'mender6 oracle2 shade2',
@@ -206,7 +215,7 @@ const HeroData = (() => {
     }),
   };
 
-  return { CLASSES, SKILLS, TRAITS, JOB_CLASS, LEGEND_CLASS, GEAR, gearName, AFFIX, UNIQUES, LINES };
+  return { CLASSES, SKILLS, TRAITS, ADEPT, JOB_CLASS, LEGEND_CLASS, GEAR, gearName, AFFIX, UNIQUES, LINES };
 })();
 globalThis.HeroData = HeroData;
 if (typeof module !== 'undefined') module.exports = HeroData;

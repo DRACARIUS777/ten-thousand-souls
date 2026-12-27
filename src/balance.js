@@ -8,15 +8,20 @@ const Balance = (() => {
   };
   // health and attack of one ordinary foe; late floors are shaped on what a party can actually own.
   // The step after 10 is the fifth place in the party and the legends, who arrive together.
-  const FOE_HP = [[1, 163], [4, 185], [7, 300], [10, 440], [12, 1400], [15, 1800], [20, 1850], [25, 1880], [30, 2050], [45, 2250], [60, 2800], [100, 7000]];
-  const FOE_ATK = [[1, 15], [4, 19], [7, 34], [10, 52], [12, 108], [15, 127], [20, 128], [25, 130], [30, 145], [45, 154], [60, 185], [100, 420]];
+  const FOE_HP = [[1, 163], [4, 185], [7, 312], [10, 515], [12, 1810], [15, 2380], [20, 2590], [25, 2820], [30, 3320], [45, 3680], [60, 4300], [100, 9400]];
+  const FOE_ATK = [[1, 15], [4, 19], [7, 35], [10, 61], [12, 139], [15, 168], [20, 179], [25, 195], [30, 235], [45, 252], [60, 285], [100, 565]];
   // the Undercroft keeps its own middle floors, so that making the Stair harder does not reach down there
-  const UNDER_HP = FOE_HP.map(([n, v]) => [n, { 12: 1000, 15: 1420, 20: 1500, 25: 1530, 30: 1950, 45: 2200 }[n] || v]);
-  const UNDER_ATK = FOE_ATK.map(([n, v]) => [n, { 12: 88, 15: 112, 20: 112, 25: 113, 30: 142, 45: 152 }[n] || v]);
+  const UNDER_HP = [[1, 163], [4, 185], [7, 309], [10, 466], [12, 1100], [15, 1590], [20, 1710], [25, 1760], [30, 2300], [45, 2640], [60, 3360], [100, 8400]];
+  const UNDER_ATK = [[1, 15], [4, 19], [7, 35], [10, 55], [12, 97], [15, 125], [20, 128], [25, 130], [30, 168], [45, 182], [60, 222], [100, 504]];
   const grow = (lvl, star) => (1 + 0.09 * (lvl - 1)) * Math.pow(1.28, star - 1);
   return {
     // champions: multiply by the class factors (around 1.0) in HeroData.CLASSES
     champ: (lvl, star) => ({ hp: 110 * grow(lvl, star), atk: 12 * grow(lvl, star), def: 10 * (1 + 0.05 * (lvl - 1)) * Math.pow(1.15, star - 1), spd: 60, crit: 0.06, critDmg: 1.6 }),
+    // what fighting itself teaches. hp/atk/def/crit: the most a stat can be trained, in % for each level. `typical` is the share
+    // of that an ordinary climber has: Champs.stats divides it out, so champ() above still means a champion who fought their way up.
+    train: { hp: 0.5, atk: 0.5, def: 0.5, crit: 0.15, typical: 0.5, gain: 1.5, adept: 1.6, fast: 1.5, skills: [10, 30], near: 5 },
+    learnt: 0.6, // extra energy, as a share, for each active skill beyond the class ones, learned or carried on unique gear
+    skillPower: 0.08, // what one learned skill adds to a champion's power number; measured in fights
     damage: (atk, def) => atk * 100 / (100 + Math.max(0, def)),
     power: s => Math.round((s.hp * 0.12 + s.atk * 1.6 * s.haste * (1 + s.crit * (s.critDmg - 1)) + s.def * 0.6)),
     cap: star => star * 10,
@@ -33,7 +38,7 @@ const Balance = (() => {
     // enemies: one ordinary foe on floor n; elites x3 hp x1.4 atk, bosses x11 hp x1.9 atk
     foe: n => ({ hp: along(FOE_HP, n), atk: along(FOE_ATK, n), def: 4 + n * 1.1 }),
     elite: { hp: 3, atk: 1.4 }, boss: { hp: 11, atk: 1.9 },
-    advise: n => n > 30 ? 1.3 : n > 10 ? (n % 5 ? 1.4 : 1.6) : n % 5 === 0 ? 1.3 : n < 5 ? 0.7 : 1, // advised power over the typical party: what bot fights needed for even odds (tools/balance.js prints them)
+    advise: n => n > 30 ? 1.55 : n > 20 ? (n % 5 ? 1.7 : 1.95) : n > 10 ? (n % 5 ? 1.55 : 1.8) : n % 5 === 0 ? 1.4 : n < 5 ? 0.7 : 1, // advised power over the typical party: what bot fights needed for even odds (tools/balance.js prints them)
     foeCount: n => Math.min(16, 5 + Math.floor(n / 4)), // whole floor, spread over its waves
     floorTime: 75, // seconds before a floor is lost
     // rewards for a first clear; later clears give `repeat` of it and no stardust

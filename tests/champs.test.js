@@ -54,6 +54,34 @@ const uid = C.makeGear('charm', 4, 20, 'spare_key'); C.equip(a.id, uid);
 assert(C.fighter(a.id).skills.includes('u_spare_key'));
 assert(C.unequip(a.id, 'charm') && C.salvage([uid]) > 0);
 
+// some are born adept; fighting trains what was used, up to a limit that grows with the level
+{
+  const born = Object.keys(H.ADEPT).indexOf('atk') * 997, mk = (seed, o = {}) => { const [r] = C.callFree(1, 0), x = C.get(r.id); return Object.assign(x, { seed, star: 2, pot: 4, lvl: 20, skills: x.skills.slice(0, 1), traits: [], morale: 60 }, o); };
+  const n = mk(14 * 997), ad = mk(born), many = Array.from({ length: 3000 }, (_, i) => C.adept({ seed: i * 7919 })).filter(Boolean).length;
+  assert(!C.adept(n) && C.adept(ad) === 'atk' && many > 800 && many < 1200, 'about a third');
+  const was = C.stats(n.id), one = C.practise(n.id, { hp: 0, atk: 1, def: 0, crit: 0 }, 1, 20, false, 0), two = C.practise(ad.id, { atk: 1 }, 1, 20, false, 0);
+  assert(one.up.atk > 0 && !one.up.def && two.up.atk > one.up.atk && C.stats(n.id).atk > was.atk && C.stats(n.id).def === was.def);
+  assert(C.practise(n.id, { atk: 1 }, 1, 1, false, 0).up.atk < one.up.atk, 'an easy floor teaches less');
+  for (let i = 0; i < 200; i++) for (const x of [n, ad]) C.practise(x.id, { hp: 2, atk: 2, def: 2, crit: 2 }, 1, 20, false, 0);
+  assert(Math.abs(n.train.atk - C.limit(n, 'atk')) < 1e-9 && ad.train.atk > n.train.atk * 1.5 && C.ceiling(n.id) > C.power(n.id));
+  assert.deepEqual(C.practise(n.id, { atk: 2 }, 1, 20, false, 0).up, {}, 'full');
+  // someone from a save made before training: nobody wakes up weaker
+  const old = mk(14 * 997, { train: undefined, wins: undefined, taught: undefined }), s = C.stats(old.id), b0 = Balance.champ(20, 2), k = H.CLASSES[old.cls];
+  assert(Math.abs(s.atk / (b0.atk * k.atk) - 1) < 1e-6 && C.nextSkill(old) === Balance.train.skills[0]);
+  // wins teach skills; below three stars a place is kept for the promotion, which always teaches
+  g.floor.best = 20;
+  const w = mk(14 * 997), quick = mk(4 * 997), win = (x, f) => C.practise(x.id, {}, 1, f, true, 0).skill;
+  for (let i = 0; i < 40; i++) assert.equal(win(w, 10), null, 'far below the best floor'); assert.equal(w.wins, 0);
+  for (let i = 1; i <= 10; i++) assert.equal(!!win(w, 20), i === 10);
+  for (let i = 1; i <= 5; i++) assert.equal(!!win(quick, 20), i === 5, 'a born learner needs half');
+  for (let i = 0; i < 40; i++) win(w, 20);
+  assert.equal(w.skills.length, 3); assert.equal(C.nextSkill(w), null); assert(C.full(w.id));
+  for (const r of C.callFree(8, 0)) { C.get(r.id).star = 7; assert.equal(C.offer(w.id, [r.id], 0).skill, null, 'an offering cannot take the place kept for the third star'); }
+  w.lvl = 20; assert(C.promote(w.id) && w.star === 3 && w.skills.length === 4);
+  for (const x of [n, ad, old, w, quick]) C.release(x.id, 0);
+  for (const x of C.list()) x.morale = 60; // they watched the offerings
+}
+
 // party
 g.floor.best = 10;
 const party = C.autoParty(0);

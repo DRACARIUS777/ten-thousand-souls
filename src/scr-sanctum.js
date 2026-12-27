@@ -84,7 +84,7 @@
     else if (a === 'salvage' || a === 'junk') { const got = Champs.salvage(a === 'junk' ? Object.values(G().gear).filter(i => i.rar === 0).map(i => i.id) : [+id]); UI.fly(b, { ore: got }); sound('salvage'); spent(); }
     else if (a === 'reroll') {
       // shortcut: the swap lives here because Champs has no reroll of its own; move it there if anything else needs it
-      const c = Champs.get(+id), cost = { essence: 40 * c.star }, pool = Object.keys(HeroData.SKILLS).filter(s => HeroData.SKILLS[s].kind === 'any' && !HeroData.SKILLS[s].gear && !c.skills.includes(s));
+      const c = Champs.get(+id), cost = { essence: 40 * c.star }, pool = Champs.lessons(c);
       if (!pool.length || !Meta()?.pay?.(cost)) return UI.toast('Not enough essence.', { icon: 'essence' });
       const next = pool[Math.floor(Sim.rand() * pool.length)]; c.skills[c.skills.indexOf(b.dataset.skill)] = next;
       UI.toast(`${first(c.name)} now knows ${HeroData.SKILLS[next].name}.`); spent();

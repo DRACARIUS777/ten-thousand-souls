@@ -62,7 +62,7 @@ const Arena = (() => {
     const u = {
       uid: ++b.uid, side, id: o.id, name: o.name, cls: o.cls || null, enemy: o.enemy || null, legend: o.legend || null, look: o.look || null, star: o.star || 1,
       x: 0, y: 0, face: side === 'us' ? 1 : -1, hp: o.stats.hp, max: o.stats.hp, shield: 0, energy: 0, state: 'idle', st: 0, bleed: 0, buffs: [], boss: false, scale: o.scale || 1,
-      stats: o.stats, skills: o.skills || [], si: 0, cd: 0, tgt: 0, traits: o.traits || [], passive: {}, loyalty: o.loyalty ?? 70, bonds: o.bonds || {}, role: o.role || null,
+      stats: o.stats, skills: o.skills || [], si: 0, cd: 0, tgt: 0, traits: o.traits || [], passive: {}, extra: (o.skills || []).filter(k => k?.kind === 'any').length, loyalty: o.loyalty ?? 70, bonds: o.bonds || {}, role: o.role || null,
     };
     b.units.push(u);
     return u;
@@ -223,7 +223,8 @@ const Arena = (() => {
     const old = u.buffs.find(f => f.k === k && f.by === by);
     if (old) { old.v = v; old.left = Math.max(old.left, ticks); } else u.buffs.push({ k, v, left: ticks, by });
   }
-  const gainEnergy = (u, v) => { u.energy = Math.min(100, u.energy + v); };
+  // skills share one pool and take turns, so each one learned on top of the class skill brings energy of its own; without it a new skill only crowds out the old
+  const gainEnergy = (u, v) => { u.energy = Math.min(100, u.energy + v * (1 + B().learnt * u.extra)); };
 
   function heal(b, src, u, amount) {
     if (!standing(u) || amount <= 0) return;
@@ -231,6 +232,7 @@ const Arena = (() => {
     const got = Math.min(u.max - u.hp, amount);
     if (u.passive.overheal && amount - got >= 1) shield(b, u, u.shield + (amount - got) * u.passive.overheal);
     if (got < 1) return;
+    if (src) src.healed = (src.healed || 0) + got;
     u.hp += got; emit(b, 'heal', u, { by: src?.uid || 0, n: Math.round(got) });
     if (u.side === 'us') fire(b, 'heal', u, null, got);
   }
@@ -251,6 +253,7 @@ const Arena = (() => {
       else if (u.side === 'us') dmg *= 1 - Math.min(0.8, rules(b, 'taken', u, src));
     }
     dmg = Math.max(1, Math.round(dmg * (0.92 + rnd(b) * 0.16)));
+    if (u.side === 'us') u.took = (u.took || 0) + dmg; else if (src) src.dealt = (src.dealt || 0) + Math.min(dmg, u.hp);
     if (u.side === 'them') b.damage += b.titan ? dmg : Math.min(dmg, u.hp);
     const mirror = u.buffs.find(f => f.k === 'reflect');
     if (mirror && src && !o.flat) hurt(b, u, src, Math.min(dmg * mirror.v, src.max * 0.12), { flat: true });
@@ -713,7 +716,7 @@ const Arena = (() => {
     if (!b.over) return null;
     if (b.settled) return b.result;
     b.settled = true;
-    const out = b.result = { rewards: {}, levels: [], loot: [], first: false, lines: [] };
+    const out = b.result = { rewards: {}, levels: [], grown: {}, loot: [], first: false, lines: [] };
     const M = globalThis.Meta, C = globalThis.Champs, S = globalThis.Sim?.S, g = S?.g, r = done(b), bal = B(), n = b.floor;
     const champ = id => C?.get?.(id);
     const addLine = (id, moment) => { const c = champ(id), who = c?.name, text = C?.line?.(id, moment); if (text) out.lines.push({ id, who, text }); };
@@ -736,17 +739,21 @@ const Arena = (() => {
       }
     }
     // walking straight back out earns nothing
-    const xp = r.withdrew ? 0 : Math.round(bal.floorXp(n) * (r.win ? (out.first ? 1 : bal.repeat) : 0.2));
+    const worth = r.withdrew ? 0 : r.win ? (out.first ? 1 : bal.repeat) : 0.2, xp = Math.round(bal.floorXp(n) * worth);
     const alive = b.party.filter(id => !r.dead.includes(id));
     for (const u of b.units) {
       const c = u.side === 'us' && !u.summon && champ(u.id);
       if (c) { c.climbs = (c.climbs || 0) + 1; c.kills = (c.kills || 0) + (u.killed || 0); }
     }
+    const crew = b.units.filter(u => u.side === 'us' && !u.summon), use = { atk: u => (u.dealt || 0) + (u.healed || 0), def: u => u.took || 0, crit: u => u.killed || 0 };
+    const share = (u, f) => f(u) * crew.length / (crew.reduce((s, v) => s + f(v), 0) || 1);
     for (const id of alive) {
       const from = champ(id)?.lvl;
       if (xp) C?.giveXp?.(id, xp);
       const to = champ(id)?.lvl;
       if (to > from) out.levels.push({ id, from, to });
+      const u = crew.find(v => v.id === id);
+      if (worth && u) out.grown[id] = C?.practise?.(id, { hp: 1, atk: share(u, use.atk), def: share(u, use.def), crit: share(u, use.crit) }, worth, n, r.win, now);
       C?.morale?.(id, r.win ? 4 : -6);
     }
     for (let i = 0; i < alive.length; i++) for (let j = i + 1; j < alive.length; j++) if (!r.withdrew) C?.bond?.(alive[i], alive[j], (r.win ? 4 : 2) * effect('bondGain', 1));

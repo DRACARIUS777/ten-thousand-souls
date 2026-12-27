@@ -140,7 +140,7 @@ body.st-fighting #hud,body.st-fighting #nav{display:none}
 .st-gear{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.st-gear .card{width:120px}.st-gear canvas{width:80px}
 .st-xp{width:100%;text-align:left}
 .st-xp li{display:flex;align-items:center;gap:8px;padding:3px 0}.st-xp li>div{flex:1}.st-xp canvas{width:40px;height:45px}
-.st-xp .bar>i{background:var(--sea);transition:width .9s ease}
+.st-up{display:block;font-size:13px}.st-xp .bar>i{background:var(--sea);transition:width .9s ease}
 .st-hurt{color:light-dark(#b01c19,#ff9b96);font-weight:800}
 .st-tip{width:100%;text-align:left}
 .st-quote{font-style:italic;font-size:17px}

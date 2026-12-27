@@ -21,7 +21,9 @@ function fighters(n, seed) {
     const kit = 1 + Math.min(1, n / 30) * 0.8;
     const s = Balance.champ(t.lvl, t.star), c = H.CLASSES[cls], star = Math.floor(t.star) + (i / t.party < t.star % 1 ? 1 : 0);
     const skills = [own(cls, 'class')];
-    if (star >= 3) skills.push(ANY[(seed * 7 + i) % ANY.length]);
+    // the third star teaches one; assume battles have taught a first by floor 20 and a second by 40
+    const back = c.range > 100, pool = ANY.filter(id => !(back && H.SKILLS[id].fx.target === 'self'));
+    for (let j = 0; j < (star >= 3) + (n >= 20) + (n >= 40); j++) skills.push(pool[(seed * 7 + i + j * 9) % pool.length]);
     if (star >= 5) skills.push(own(cls, 'ult'));
     return { id: i + 1, name: cls, cls, star, lvl: t.lvl, row: c.range > 100 ? 2 : cls === 'lancer' || cls === 'shade' ? 1 : 0, morale: 70, loyalty: 60, bonds: { 1: 50 }, traits: ['brave', 'curious'],
       stats: { ...s, hp: Math.round(s.hp * c.hp * kit), atk: s.atk * c.atk * kit, def: s.def * c.def * kit, spd: s.spd * c.spd, range: c.range, haste: c.haste }, skills };
@@ -62,6 +64,12 @@ for (let n = 1; n <= 230; n++) {
   const i = A.floorInfo(n);
   assert.deepStrictEqual(i, A.floorInfo(n));
   assert(i.waves.every(w => w.length && w.every(id => T.ENEMIES[id] || T.BOSSES[id])), 'waves ' + n);
+}
+
+// each extra skill brings energy of its own; a passive one needs none
+{
+  const energy = skills => { const b = A.make({ floor: 5, party: [{ ...fighters(5, 0)[0], skills }], seed: 1 }); A.step(b); return b.units[0].energy; }, k = own('warden', 'class');
+  assert(energy([k, 'shout']) > energy([k]) && energy([k, 'goodarm']) === energy([k]));
 }
 
 // every skill runs
@@ -118,13 +126,19 @@ assert.strictEqual(sig(play(15, 3)), sig(play(15, 3)));
   const before = g.res.faith, out = A.settle(b, 1000);
   assert(out.first && g.res.faith === before + Balance.reward(1).faith && g.floor.best === 1 && g.champs[ids[0]].trial && g.champs[ids[0]].xp + g.champs[ids[0]].lvl > 1);
   assert.strictEqual(A.settle(b, 2000), out);
+  // the fight trained them: everybody who came home, and what they used
+  for (const id of ids) { const u = b.units.find(v => v.id === id), t = out.grown[id]; assert(t.up.hp > 0 && !!t.up.atk === !!(u.dealt || u.healed) && !!t.up.def === !!u.took && g.champs[id].wins === 1); }
+  assert(b.units.some(u => u.dealt > 0) && b.units.some(u => u.took > 0));
+  const was = JSON.stringify(ids.map(id => g.champs[id].train)), quit = A.make({ floor: 1, party: ids.map(C.fighter), seed: 4 });
+  for (let i = 0; i < 80; i++) A.step(quit); A.withdraw(quit);
+  assert.deepStrictEqual(A.settle(quit, 3000).grown, {}); assert.strictEqual(JSON.stringify(ids.map(id => g.champs[id]?.train)), was, 'a retreat teaches nothing');
   assert.strictEqual(g.res.faith, before + Balance.reward(1).faith);
   // a lost floor: souls go to the memorial, legends only rest
   g.champs[ids[0]].kind = 'legend';
   const l = A.make({ floor: 1, party: ids.map(C.fighter), seed: 2 });
   for (const u of l.units) if (u.side === 'us') { u.hp = 0; u.state = 'down'; u.bleed = 1; }
   A.step(l);
-  A.settle(l, 5000);
+  assert.deepStrictEqual(A.settle(l, 5000).grown, {}, 'the fallen learn nothing');
   assert(g.champs[ids[0]].away > 5000 && !g.champs[ids[1]] && g.dead.length === 2);
 }
 

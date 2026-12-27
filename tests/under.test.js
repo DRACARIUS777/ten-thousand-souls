@@ -19,8 +19,12 @@ function world(seed, depth, above = 0) { // above: stars over a typical party
   const ids = C.call(5, NOW).map(x => x.id);
   ids.forEach((id, i) => {
     const c = C.get(id), cls = COMPS[seed % COMPS.length][i];
-    Object.assign(c, { cls, star: Math.floor(t.star) + (i < 1 ? 1 : 0) + above, lvl: t.lvl + above * 6, skills: [], morale: 70, loyalty: 60 });
+    Object.assign(c, { cls, star: Math.floor(t.star) + (i < 1 ? 1 : 0) + above, lvl: t.lvl + above * 6, skills: [], train: null, morale: 70, loyalty: 60 }); // no training yet: Champs gives them what is usual for their level
     c.skills = Object.keys(HeroData.SKILLS).filter(k => HeroData.SKILLS[k].cls === cls && HeroData.SKILLS[k].kind === 'class');
+    // by floor 10 the bot's climbers have learned a skill in battle nearly every other time, and the third star always taught one
+    const know = (c.star >= 3) + ((seed * 7 + i * 3) % 10 < 5), back = !['warden', 'blade', 'lancer', 'shade'].includes(cls);
+    const pool = Object.keys(HeroData.SKILLS).filter(k => { const s = HeroData.SKILLS[k]; return s.kind === 'any' && !s.gear && !(back && s.fx.target === 'self'); });
+    for (let j = 0; j < know; j++) c.skills.push(pool[(seed * 11 + i * 5 + j * 7) % pool.length]);
   });
   g.under = { depth, best: depth, day: '', done: 0, met: {}, run: null };
   return ids.slice(0, C.partyMax());

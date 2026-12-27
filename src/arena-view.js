@@ -568,9 +568,13 @@ if (globalThis.UI) {
     const speaker = alive[(b.tick || 0) % (alive.length || 1)];
     const given = out.lines?.[0], line = (typeof given === 'string' ? given : given?.text) || (speaker != null && (win || lost(s).length) ? C().line(speaker, win ? 'win' : 'allydeath') : '');
     const who = typeof given === 'string' || given?.text ? given.who || '' : speaker != null ? C().get(speaker).name : '';
+    const learned = id => { // what this floor taught them
+      const g = out.grown?.[id], up = Object.entries(g?.up || {}).filter(([, v]) => v >= 0.05).map(([k, v]) => `${{ hp: 'Health', atk: 'Attack', def: 'Defence', crit: 'Crit' }[k]} +${v.toFixed(1)}%`);
+      return `${up.length ? `<small class="st-up">${up.join(', ')}</small>` : ''}${g?.skill ? `<small class="st-up"><b>Learned ${esc(HeroData.SKILLS[g.skill].name)}</b></small>` : ''}`;
+    };
     const rows = alive.map(id => {
       const c = C().get(id), was = s.snaps[id], up = c.lvl - was.lvl, k = c.lvl >= Balance.cap(c.star) ? 1 : c.xp / C().xpNeed(c.lvl), from = up ? 0 : was.xp / C().xpNeed(was.lvl);
-      return `<li><canvas width="80" height="90" data-art="champ:${esc(id)}"></canvas><div><b>${esc(c.name)}</b><span class="bar"><i style="width:${clamp01(from) * 100}%" data-to="${clamp01(k) * 100}"></i></span></div>${up > 0 ? `<em class="tag">Level ${c.lvl}</em>` : `<small>Level ${c.lvl}</small>`}${c.wound > Date.now() ? '<small class="st-hurt">Wounded</small>' : ''}</li>`;
+      return `<li><canvas width="80" height="90" data-art="champ:${esc(id)}"></canvas><div><b>${esc(c.name)}</b><span class="bar"><i style="width:${clamp01(from) * 100}%" data-to="${clamp01(k) * 100}"></i></span>${learned(id)}</div>${up > 0 ? `<em class="tag">Level ${c.lvl}</em>` : `<small>Level ${c.lvl}</small>`}${c.wound > Date.now() ? '<small class="st-hurt">Wounded</small>' : ''}</li>`;
     }).join('');
     const loot = (out.loot || []).map(gid => { const it = G().gear[gid]; return it ? `<div class="card r${it.rar}"><canvas width="80" height="80" data-art="gear:${esc(gid)}"></canvas><b>${esc(it.name)}</b></div>` : ''; }).join('');
     const quote = line ? `<p class="st-quote">“${esc(line)}”${who ? ` <small>${esc(who)}</small>` : ''}</p>` : '';

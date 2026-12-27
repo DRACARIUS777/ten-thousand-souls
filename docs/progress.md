@@ -27,6 +27,10 @@ A careful tapped game reaches floor 10 in 25-30 fights, about 17 minutes of play
 ## Done 2026-12-27, fourth session
 Letters name the champion and what became of them; 5 unread at most; Goals badge is "!". City markers at world zoom. Fighters drawn apart in a melee (view only). Floors 12-30 tougher, modifiers from floor 15, risk labels measured again, The Undercroft has its own foe curve now, so it did not change. Fixed: helpers summoned in a fight had no face and broke the drawing. `tools/balance.js` prints win rates for each risk label.
 
+## Done 2026-12-27, fifth session
+One in three champions is born adept at something. Fighting trains health, attack, defence and crit up to a limit per level; 10 and 30 wins teach a skill. Extra skills used to make people worse (they shared energy with the class skill); fixed. Foes from floor 7 up raised to pay for it, labels measured again.
+One tapped game with these numbers: floors 1-9 without a death, then all four climbers lost to the floor 10 boss at "Could go either way"; still rebuilding at level 9 when the 25 minutes ran out.
+
 ## Next (nothing below has been started in the code)
 1. A tapped game from floor 10 to 20 with `tools/natural.js` (it stops at 10 today), to check the tougher floors by hand and not only with the bot.
 2. Floors 31-60: in the long bot run (`--deep`, 3 worlds) nearly all are won first try, and "Risky" wins 96% there.
