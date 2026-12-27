@@ -1,0 +1,29 @@
+# Progress and how to resume
+
+Read `docs/design.md` first (design + code contracts, section 4 = settled conventions), then this file.
+Tests: `node tests/<name>.test.js`. Play it headless: `node tools/play.js tools/<driver>.js [WxH]`, screenshots land in `tools/out/`. Balance bot: `node tools/balance.js`.
+New game by taps alone, to floor 10: `node tools/play.js tools/natural.js [WxH]`.
+
+## Status
+All modules exist and all six test suites pass.
+
+## Settled while building
+- Ordinary souls are the game: start with 300 stardust; the Legends banner opens, and legends may join the party, after floor 10.
+- Morale lost per floor is capped, so one bad floor does not make everyone refuse to climb.
+- Earth battles pay stardust at most once per 10 real minutes.
+- Two free calls: three in the opening, ten after floor 5 (flag S.g.story.flags.freeTen).
+
+## Direction
+The game is unforgiving: once you lose, you lose your characters. No mercy systems. Removed 2026-12-27: Ledger's favour, foes weakening after defeats, essence refund on death. Do not soften floor 5.
+Bot after that, 6 seeds: 4 reach floor 30, two stall at 24 and 28 with 50-66 deaths.
+
+## Done 2026-12-27, second session
+Free first Call can be declined and taken later; favour scene gone; x1 while somebody bleeds; advised power and risk labels measured; "N enemies still standing"; exact Call prices; after a loss the main button goes to the champions unless a straight retry makes sense; no timed save during a fight.
+
+## Done 2026-12-27, third session
+tools/natural.js plays a new game by taps alone. Twelve staff posts (Sanctum, Staff). Potential shown on every pull, F to S. Foes on floors 7-14 tougher to balance the posts. "Send them home" in a letter works for somebody on a post and is greyed out during an errand. First floors no longer say "Risky". The floor sheet says so when everybody left is on a post.
+A careful tapped game reaches floor 10 in 25-30 fights, about 17 minutes of play and an hour of resting. Climbing at "Risky" or worse wiped the party both times.
+
+## Next (nothing below has been started in the code)
+1. Letters that name who climbed or died; city markers at world zoom; spread units in melee in the view only; badges.
+2. Balance: floors 11-14 are still won first try once legends join at floor 10, Undercroft depth 20.

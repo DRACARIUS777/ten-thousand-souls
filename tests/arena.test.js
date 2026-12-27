@@ -1,0 +1,174 @@
+// Run: node tests/arena.test.js   (pass floors as "1,10,20" to print only those, FAST=1 to skip the assertions)
+const assert = require('assert');
+const Sim = require('../src/sim.js');
+const Balance = require('../src/balance.js');
+const H = require('../src/data-heroes.js');
+const C = require('../src/champs.js');
+const T = require('../src/data-tower.js');
+const A = require('../src/arena.js');
+
+const COMPS = [ // a mix of good and careless line-ups
+  ['warden', 'blade', 'hunter', 'mender', 'ember'], ['warden', 'mender', 'ember', 'blade', 'hunter'], ['blade', 'warden', 'oracle', 'hunter', 'lancer'],
+  ['lancer', 'shade', 'mender', 'warden', 'ember'], ['blade', 'hunter', 'ember', 'shade', 'oracle'], ['warden', 'lancer', 'hunter', 'mender', 'shade'],
+];
+const ANY = Object.keys(H.SKILLS).filter(id => H.SKILLS[id].kind === 'any' && !H.SKILLS[id].gear);
+const own = (cls, kind) => Object.keys(H.SKILLS).find(id => H.SKILLS[id].cls === cls && H.SKILLS[id].kind === kind);
+// the champions Balance.target describes: no gear, no trait stats, star rounded up for some of the party
+function fighters(n, seed) {
+  const t = Balance.target(n), comp = COMPS[seed % COMPS.length];
+  return comp.slice(0, t.party).map((cls, i) => {
+    // gear, legends and perks are worth about this much on top of the bare curve by floor n
+    const kit = 1 + Math.min(1, n / 30) * 0.8;
+    const s = Balance.champ(t.lvl, t.star), c = H.CLASSES[cls], star = Math.floor(t.star) + (i / t.party < t.star % 1 ? 1 : 0);
+    const skills = [own(cls, 'class')];
+    if (star >= 3) skills.push(ANY[(seed * 7 + i) % ANY.length]);
+    if (star >= 5) skills.push(own(cls, 'ult'));
+    return { id: i + 1, name: cls, cls, star, lvl: t.lvl, row: c.range > 100 ? 2 : cls === 'lancer' || cls === 'shade' ? 1 : 0, morale: 70, loyalty: 60, bonds: { 1: 50 }, traits: ['brave', 'curious'],
+      stats: { ...s, hp: Math.round(s.hp * c.hp * kit), atk: s.atk * c.atk * kit, def: s.def * c.def * kit, spd: s.spd * c.spd, range: c.range, haste: c.haste }, skills };
+  });
+}
+const powers = n => Object.keys(T.POWERS).filter(id => T.POWERS[id].floor <= n);
+function play(n, seed) {
+  const b = A.make({ floor: n, party: fighters(n, seed), seed: seed * 7919 + n, powers: powers(n) });
+  A.auto(b, true);
+  let guard = 0;
+  while (!b.over) { A.step(b); assert(++guard <= 1000, `floor ${n} never ends`); }
+  for (const u of b.units) assert(Number.isFinite(u.x + u.y + u.hp + u.energy + u.shield), `NaN on floor ${n}: ${JSON.stringify(u)}`);
+  assert(Number.isFinite(b.damage + b.energy));
+  return b;
+}
+const run = (n, k = 40) => {
+  let win = 0, time = 0, deaths = 0, out = 0;
+  for (let s = 0; s < k; s++) { const b = play(n, s), r = A.done(b); win += r.win; time += r.time; deaths += r.dead.length; out += !b.timeLeft && b.info.objective !== 'hold'; }
+  return { floor: n, win: +(win / k).toFixed(2), time: +(time / k).toFixed(1), deaths: +(deaths / k).toFixed(2), timeouts: out, objective: A.floorInfo(n).objective };
+};
+const only = process.argv[2]?.split(',').map(Number);
+const start = Date.now(), rows = (only || [1, 2, 3, 4, 5, 10, 15, 20, 30]).map(n => run(n));
+console.table(rows);
+console.log(rows.length * 40, 'battles in', Date.now() - start, 'ms');
+if (process.env.FAST) process.exit(0);
+
+// data
+assert.strictEqual(T.ACTS.length, 10);
+assert.strictEqual(new Set(T.INTROS).size, 100);
+assert.deepStrictEqual(Object.values(T.POWERS).map(p => p.floor), [1, 2, 4, 6, 9, 12]);
+for (const a of T.ACTS) {
+  assert(a.enemies.length >= 4 && new Set(a.enemies.map(id => T.ENEMIES[id].role)).size === a.enemies.length, a.id + ' roles');
+  for (const id of [...a.enemies, a.elite]) assert(T.ENEMIES[id].look.shape, id);
+  assert(T.BOSSES[a.boss].look && T.BOSSES[a.boss].lines.length >= 2 && !T.ENEMIES[a.boss]);
+}
+for (const d of [...Object.values(T.ENEMIES), ...Object.values(T.BOSSES)]) for (const m of d.mech || []) for (const id of [m.into, m.enemy]) if (id) assert(T.ENEMIES[id], 'unknown ' + id);
+for (let n = 1; n <= 230; n++) {
+  const i = A.floorInfo(n);
+  assert.deepStrictEqual(i, A.floorInfo(n));
+  assert(i.waves.every(w => w.length && w.every(id => T.ENEMIES[id] || T.BOSSES[id])), 'waves ' + n);
+}
+
+// every skill runs
+for (const [id, k] of Object.entries(H.SKILLS)) {
+  if (k.fx.type === 'passive') continue;
+  const party = fighters(20, 0).map(f => ({ ...f, skills: [id] }));
+  const b = A.make({ floor: 20, party, seed: 3 });
+  for (let i = 0; i < 300 && !b.over; i++) { for (const u of b.units) u.energy = 100; A.step(b); }
+  for (const u of b.units) assert(Number.isFinite(u.x + u.y + u.hp + u.shield), 'skill ' + id);
+}
+
+// determinism, and a battle survives a JSON round trip
+const sig = b => JSON.stringify([b.tick, b.damage, b.units.map(u => [u.x, u.y, u.hp, u.state])]);
+assert.strictEqual(sig(play(15, 3)), sig(play(15, 3)));
+{
+  const a = A.make({ floor: 10, party: fighters(10, 1), seed: 5, powers: powers(10) });
+  for (let i = 0; i < 60; i++) A.step(a);
+  const c = JSON.parse(JSON.stringify(a));
+  for (let i = 0; i < 100; i++) { A.step(a); A.step(c); }
+  assert.strictEqual(sig(a), sig(c));
+}
+
+// god powers, withdrawal, titan
+{
+  const b = A.make({ floor: 20, party: fighters(20, 0), seed: 9, powers: powers(20) });
+  b.energy = 100;
+  const foe = b.units.find(u => u.side === 'them');
+  assert(A.cast(b, 'smite', foe.x, foe.y));
+  assert(!A.cast(b, 'refuse'), 'nobody is down');
+  A.step(b);
+  assert(b.ev.some(e => e.k === 'power'), 'events from casts reach the view');
+  const u = b.units.find(x => x.side === 'us');
+  u.state = 'down'; u.bleed = 50; b.downed.push(u.id);
+  A.withdraw(b);
+  const r = A.done(b);
+  assert(r.withdrew && !r.win && r.dead.length + r.saved.length === 1);
+  const t = A.make({ titan: true, party: fighters(30, 0), seed: 4, powers: powers(30) });
+  A.auto(t, true);
+  while (!t.over) A.step(t);
+  assert(A.done(t).damage > 0 && !A.done(t).dead.length && t.t <= 60.01);
+}
+
+// settle against the real champions module: once only, legends survive, trial before best moves
+{
+  Sim.create(7);
+  const g = Sim.S.g = { res: { faith: 1e6, essence: 0, ore: 0, sigil: 0, echo: 0 }, champs: {}, order: [], nextId: 1, dead: [], party: [], formation: {}, gear: {}, nextGear: 1,
+    floor: { best: 0, stars: {}, tries: {} }, build: { circle: 1, barracks: 1 }, pity: { three: 0, four: 0 }, calls: 0, seen: 0 };
+  const ids = C.call(3, 0).map(x => x.id);
+  C.setParty(ids);
+  const b = A.make({ floor: 1, party: ids.map(C.fighter), seed: 3, powers: ['smite'] });
+  A.auto(b, true);
+  while (!b.over) A.step(b);
+  assert(b.win);
+  const before = g.res.faith, out = A.settle(b, 1000);
+  assert(out.first && g.res.faith === before + Balance.reward(1).faith && g.floor.best === 1 && g.champs[ids[0]].trial && g.champs[ids[0]].xp + g.champs[ids[0]].lvl > 1);
+  assert.strictEqual(A.settle(b, 2000), out);
+  assert.strictEqual(g.res.faith, before + Balance.reward(1).faith);
+  // a lost floor: souls go to the memorial, legends only rest
+  g.champs[ids[0]].kind = 'legend';
+  const l = A.make({ floor: 1, party: ids.map(C.fighter), seed: 2 });
+  for (const u of l.units) if (u.side === 'us') { u.hp = 0; u.state = 'down'; u.bleed = 1; }
+  A.step(l);
+  A.settle(l, 5000);
+  assert(g.champs[ids[0]].away > 5000 && !g.champs[ids[1]] && g.dead.length === 2);
+}
+
+// the real Meta accepts what settle sends it and pays once
+{
+  require('../src/data-meta.js'); const Meta = require('../src/meta.js');
+  Sim.create(11);
+  Sim.S.g = Meta.fresh(0);
+  const g = Sim.S.g; g.res.faith = 1000;
+  const ids = C.call(3, 0).map(x => x.id);
+  const fight = lose => {
+    const b = A.make({ floor: 1, party: ids.map(C.fighter).filter(Boolean), seed: 3 });
+    if (lose) for (const u of b.units) if (u.side === 'us') { u.hp = 0; u.state = 'down'; u.bleed = 1; }
+    while (!b.over) A.step(b);
+    return [b, A.settle(b, 1000)];
+  };
+  const faith = g.res.faith, dust = Sim.S.dust || 0, [w, out] = fight(false);
+  A.settle(w, 2000);
+  assert(w.win && out.rewards.faith > 0 && g.res.faith >= faith + out.rewards.faith && Sim.S.dust === dust + out.rewards.dust && g.floor.best === 1);
+  fight(true);
+  assert(g.dead.length === 3 && g.floor.best === 1);
+}
+
+// every boss can be beaten at target strength, and endless floors end
+if (!only) {
+  const bosses = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100].map(n => run(n, 12));
+  console.table(bosses);
+  for (const r of bosses) assert(r.win > 0, 'boss never beaten on floor ' + r.floor);
+  play(150, 1); // the endless keeps rising: only has to end
+  const endless = [110, 120].map(n => run(n, 12));
+  console.table(endless);
+  for (const r of endless) assert(r.win > 0, 'endless floor never beaten: ' + r.floor);
+  for (const floor of [10, 60]) {
+    const dmg = Object.keys(T.BOSSES).map((_, titan) => { const b = A.make({ titan, floor, party: fighters(floor, 0), seed: 4 }); while (!b.over) A.step(b); return A.done(b).damage; });
+    console.log('titan damage at floor', floor, dmg.join(' '));
+    assert(Math.min(...dmg) > 0);
+  }
+  assert.strictEqual(A.make({ titan: { week: '2027-W01', name: 'Mount Regret' }, party: fighters(10, 0), seed: 1 }).info.boss, A.make({ titan: { week: '2027-W01', name: 'Mount Regret' }, party: fighters(10, 0), seed: 2 }).info.boss);
+}
+
+// loose on purpose, Balance is still moving: the opening is safe and nothing later is a walkover or a wall
+for (const r of rows) {
+  if (r.floor <= 4) assert(r.win > 0.9 && r.time >= 8 && r.time <= 45, 'early floor ' + JSON.stringify(r));
+  else if (r.floor % 10 === 0) assert(r.win > 0 && r.time >= 15, 'boss floor ' + JSON.stringify(r));
+  else assert(r.win > 0, 'floor ' + JSON.stringify(r));
+}
+console.log('arena ok');
