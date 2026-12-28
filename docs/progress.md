@@ -34,6 +34,10 @@ One tapped game with these numbers: floors 1-9 without a death, then all four cl
 ## Done 2026-12-27, sixth session
 Some champions practise alone in the arena; unhappy people may refuse to go home and grow twice as far and three times as fast after floor 10; a secret heart (cruel to kind) tilts chances from floor 20: kind players sometimes get more, cruel ones sometimes meet a stronger boss, and the game never tells anybody. Foes from floor 12 up raised to pay for it. `tools/balance.js --nights` plays with 8-hour breaks. No tapped game was played with these numbers yet.
 
+## Done 2026-12-28
+Floors 10 to 20 played by taps from three worlds the bot had brought there. One reached floor 20 in 11 fights without a death, one got to 16 and one to 12; both of those lost a trained party and were still farming floors 7 to 9 when the 25 minutes ran out.
+Fixed on the way: people strolling over Sanctum buildings, unreadable gear rows, a bonus named twice, busy legends in "Best party", the mourning lines, the cut-off countdown.
+Not explained: twice, on a busy computer, the first tap on "Best party" did nothing. Some 60 further taps, with a slowed page, a frozen page and long presses, all worked. `tools/natural.js` now prints the party and the page errors if it happens again.
+
 ## Next (nothing below has been started in the code)
-1. A tapped game from floor 10 to 20 with `tools/natural.js` (it stops at 10 today), to check the tougher floors by hand and not only with the bot.
-2. Floors 31-60: in the long bot run (`--deep`, 3 worlds) nearly all are won first try, and "Risky" wins 96% there.
+1. Floors 31-60: in the long bot run (`--deep`, 3 worlds) nearly all are won first try, and "Risky" wins 96% there.

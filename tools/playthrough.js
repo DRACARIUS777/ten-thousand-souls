@@ -102,8 +102,8 @@ module.exports = async ({ page }) => {
     await click('dialog [data-do=st-climb]'); await page.wait(800); await clear();
     if (!await ev('return Sim.S.g.set.auto')) await click('[data-do=st-auto]');
     while (await ev('return (Sim.S.g.set.battle || 1) !== 3')) await click('[data-do=st-speed]');
-    assert(await until('/Bleeding/.test(document.querySelector(".st-battle").textContent)', 60000), 'nobody went down');
-    assert.strictEqual(await ev('return document.querySelector("[data-do=st-speed]").textContent + (/Bleeding/.test(document.querySelector(".st-battle").textContent) ? "" : "?")'), 'x1', 'bleeding out at x3');
+    assert(await until('/[0-9]s left/.test(document.querySelector(".st-battle").textContent)', 60000), 'nobody went down');
+    assert.strictEqual(await ev('return document.querySelector("[data-do=st-speed]").textContent + (/[0-9]s left/.test(document.querySelector(".st-battle").textContent) ? "" : "?")'), 'x1', 'bleeding out at x3');
     assert(await until('document.querySelector(".st-grave")', 150000), 'nobody died'); await page.wait(1500); await shot('50-grave');
     const before = await ev('return JSON.stringify([Sim.S.g.dead.length, Champs.list().length])');
     await p.reload(); await shot('51-after-reload');

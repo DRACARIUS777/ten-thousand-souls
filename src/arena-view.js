@@ -397,7 +397,7 @@ if (globalThis.UI) {
       if (e.k === 'power') snd(e.id);
       if (SFX[e.k]) snd(SFX[e.k], { pitch: e.k === 'hit' ? 0.85 + (b.tick % 7) / 20 : 1, vol: e.k === 'hit' || e.k === 'miss' ? 0.35 : 0.8 });
       const u = b.units.find(v => v.uid === e.uid);
-      if (e.k === 'say') view.say(e.uid, e.text && /\s|[.!?]$/.test(e.text) ? e.text : C().line(u?.id ?? e.id, e.text || 'tap'));
+      if (e.k === 'say') view.say(e.uid, e.text && /\s|[.!?]$/.test(e.text) ? e.text : C().line(u?.id ?? e.id, e.text || 'tap', e.who));
       else if (e.k === 'wave' && b.waves > 1 && (e.n || b.wave) > 1) banner(`Wave ${e.n || b.wave} of ${b.waves}`, '', 'small');
       else if (e.k === 'cast' && WARN[e.text]) { banner(WARN[e.text], '', 'warn'); snd('wave'); }
       else if (e.k === 'boss') {
@@ -472,7 +472,7 @@ if (globalThis.UI) {
       const u = b.units.find(v => String(v.uid) === f.dataset.uid); if (!u) continue;
       const k = 'f' + u.uid;
       width(k + 'h', f.querySelector('.st-hp i'), u.hp / u.max); width(k + 'e', f.querySelector('.st-en i'), u.energy / 100);
-      text(k + 's', f.querySelector('small'), u.state === 'down' ? (st.safe ? 'Down' : `Bleeding ${Math.ceil(u.bleed / 10)}s`) : u.state === 'dead' ? 'Fallen' : Math.ceil(u.hp) + '');
+      text(k + 's', f.querySelector('small'), u.state === 'down' ? (st.safe ? 'Down' : `${Math.ceil(u.bleed / 10)}s left`) : u.state === 'dead' ? 'Fallen' : Math.ceil(u.hp) + '');
       put(k + 'c', f, u.state === 'down' ? 'down' : u.state === 'dead' ? 'dead' : u.hp < u.max * 0.35 ? 'low' : '', (n, v) => { n.dataset.state = v; });
     }
     const boss = b.units.find(u => u.uid === st.boss) || b.units.find(u => u.boss && u.side === 'them');

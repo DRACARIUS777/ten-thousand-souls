@@ -53,7 +53,7 @@ const Arena = (() => {
   }
 
   const emit = (b, k, u, extra) => { b.q.push({ k, uid: u ? u.uid : 0, x: u ? u.x : 0, y: u ? u.y : 0, ...extra }); };
-  const say = (b, u, moment) => { if (u.side === 'us' && !u.summon) emit(b, 'say', u, { id: u.id, text: moment }); };
+  const say = (b, u, moment, who) => { if (u.side === 'us' && !u.summon) emit(b, 'say', u, { id: u.id, text: moment, who }); };
   const standing = u => u.state !== 'down' && u.state !== 'dead' && u.state !== 'gone';
   const living = (b, side) => b.units.filter(u => u.side === side && standing(u));
   const has = (u, t) => u.traits.includes(t);
@@ -285,12 +285,14 @@ const Arena = (() => {
   }
 
   function grieve(b, u) {
+    let closest = null, most = 0;
     for (const a of living(b, 'us')) {
       const bond = a.bonds[u.id] || u.bonds[a.id] || 0;
       if (bond < 40) continue;
       const v = 0.15 + bond * 0.0015 + (has(a, 'loyal') || has(a, 'romantic') ? 0.1 : 0);
-      addBuff(a, 'atk', v, 100, -u.uid); addBuff(a, 'haste', 0.15, 100, -u.uid); say(b, a, 'allydeath');
+      addBuff(a, 'atk', v, 100, -u.uid); addBuff(a, 'haste', 0.15, 100, -u.uid); if (bond > most) [closest, most] = [a, bond];
     }
+    if (closest && u.state === 'dead') say(b, closest, 'allydeath', u.id); // one voice, and not while they can still be saved
   }
 
   function fall(b, src, u) {

@@ -67,8 +67,8 @@ module.exports = async ({ page }) => {
       await click(up ? '[data-do=ch-promote]' : '[data-do=ch-level][data-id="1"]'); if (up) { await page.wait(300); if (await has('dialog [data-yes]')) await click('dialog [data-yes]'); await first('promoted'); await clear(); }
     }
   }
-  async function sheet(n) { await nav('stair'); await click(n ? `[data-do=st-floor][data-n="${n}"]` : '.st-now'); await page.wait(200); await click('dialog [data-do=st-fill]'); if (!n && START) await first('sheet-' + ((await see()).best + 1));
-    const out = await ev(`const now = Date.now(), g = Sim.S.g; return g.party.length < Champs.partyMax() ? Champs.list(c => !g.party.includes(c.id) && !Champs.ready(c.id, now)).map(c => c.name + ' ' + JSON.stringify(Sim.S.roster[c.key] || '')).join() : ''`); if (out) note('Best party left a place empty, though these could go: ' + out.slice(0, 300)); return ev('return document.querySelector("dialog .st-odds em").textContent'); }
+  async function sheet(n) { await nav('stair'); await click(n ? `[data-do=st-floor][data-n="${n}"]` : '.st-now'); await page.wait(200); const was = await ev('return JSON.stringify(Sim.S.g.party)'); await click('dialog [data-do=st-fill]'); if (!n && START) await first('sheet-' + ((await see()).best + 1));
+    const out = await ev(`const now = Date.now(), g = Sim.S.g; return g.party.length < Champs.partyMax() ? Champs.list(c => !g.party.includes(c.id) && !Champs.ready(c.id, now)).map(c => c.name + ' ' + JSON.stringify(Sim.S.roster[c.key] || '')).join() : ''`); if (out) note('Best party left a place empty, though these could go: ' + out.slice(0, 300) + ' | party before ' + was + ', after ' + await ev('return JSON.stringify(Sim.S.g.party)') + ' | page errors ' + JSON.stringify(page.errors).slice(0, 400)); return ev('return document.querySelector("dialog .st-odds em").textContent'); }
   async function fight(n, says) {
     const before = await see(); await click('dialog [data-do=st-climb]'); await until('UI.current === "battle"', 5000); await page.wait(500); await clear();
     if (!await ev('return !!Sim.S.g.set.auto')) await click('[data-do=st-auto]');

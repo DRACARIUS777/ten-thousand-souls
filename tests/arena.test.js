@@ -107,6 +107,13 @@ assert.strictEqual(sig(play(15, 3)), sig(play(15, 3)));
   A.withdraw(b);
   const r = A.done(b);
   assert(r.withdrew && !r.win && r.dead.length + r.saved.length === 1);
+  { // when somebody dies the one who loved them best speaks, alone, and only once it is too late to save them
+    const f = A.make({ floor: 12, party: fighters(12, 1).map(c => ({ ...c, bonds: { 1: c.id === 3 ? 90 : 60 } })), seed: 5, powers: [] }), one = f.units.find(x => x.id === 1 && x.side === 'us'), said = [];
+    for (const x of f.units) if (x.side === 'us') x.hp = x.max = 1e6;
+    one.state = 'down'; one.hp = 0; one.bleed = 5;
+    for (let i = 0; i < 12; i++) { A.step(f); if (one.state === 'down') assert(!f.ev.some(e => e.text === 'allydeath'), 'mourned while still alive'); said.push(...f.ev.filter(e => e.text === 'allydeath')); }
+    assert(one.state === 'dead' && new Set(said).size === 1 && said[0].id === 3 && said[0].who === 1, JSON.stringify(said));
+  }
   const t = A.make({ titan: true, party: fighters(30, 0), seed: 4, powers: powers(30) });
   A.auto(t, true);
   while (!t.over) A.step(t);

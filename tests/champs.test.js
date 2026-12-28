@@ -131,10 +131,14 @@ assert.equal(C.kill(lid, 3, 'a beast', 0), null); assert(C.get(lid).away > 0 && 
 
 // loss
 Sim.S.people[d.pid].partner = a.pid; Sim.S.people[a.pid].partner = d.pid; C.bond(a.id, d.id, 80); d.morale = 90; d.loyalty = 90;
-const echo = g.res.echo, pid = a.pid;
+const echo = g.res.echo, pid = a.pid, fallenName = a.name.split(' ')[0];
 assert(C.kill(a.id, 7, 'a floor beast', 0).died.floor === 7);
 assert(!C.get(a.id) && fallen.some(f => f[0] === pid) && d.morale < 60 && d.loyalty < 75 && g.res.echo > echo && d.bonds[a.id] === undefined);
 assert(g.gear[gid].who === null);
+{ // in a fight the line is about whoever just fell, not somebody buried long ago
+  const b2 = C.get(b.id), said = new Set(); for (let i = 0; i < 200; i++) said.add(C.line(d.id, 'allydeath', b.id));
+  assert([...said].some(s => s.includes(b2.name.split(' ')[0])) && ![...said].some(s => s.includes(fallenName)));
+}
 assert(C.line(d.id, 'allydeath'));
 const loy = d.loyalty, out = C.offer(d.id, [b.id, lid, d.id], 0);
 assert(out.xp > 0 && !C.get(b.id) && C.get(lid) && d.loyalty < loy);

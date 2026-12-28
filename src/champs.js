@@ -447,14 +447,14 @@ const Champs = (() => {
   }
 
   // ---- talk ----
-  function line(id, moment) {
+  function line(id, moment, who) { // who: the one it is about, when the roster cannot tell (they fell in the fight going on)
     const c = get(id) || G().dead.find(d => d.id === id), set = c && H().LINES[moment];
     if (!set) return '';
     const p = person(c.pid), name = q => first(Si().S.people[q].name);
     const kids = p ? p.kids.filter(k => !Si().S.people[k].dead) : [];
     const mates = G().party.filter(x => x !== c.id).map(get).filter(Boolean);
     const lost = moment === 'allydeath' || moment === 'offerwitness' ? G().dead.filter(d => d.id !== c.id).pop() : null;
-    const ally = lost || mates.sort((a, b) => (c.bonds?.[b.id] || 0) - (c.bonds?.[a.id] || 0))[0];
+    const ally = get(who) || lost || mates.sort((a, b) => (c.bonds?.[b.id] || 0) - (c.bonds?.[a.id] || 0))[0];
     const job = c.from.job && c.from.job !== 'Looking for work' ? c.from.job.toLowerCase() : '';
     const fill = {
       kid: kids.length ? name(pick(kids)) : '', spouse: p?.partner != null ? name(p.partner) : '',

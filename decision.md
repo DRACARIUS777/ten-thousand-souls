@@ -192,3 +192,9 @@ What the first play found, and what was done:
 - Gear whose special power is a plain stat named it twice. The sum already holds it, so the text is left out.
 - "Best party" could choose a legend who was in a battle on Earth, and `setParty` then dropped them and left the place empty. `Champs.ready` now says they are fighting.
 Rejected: making the strolling people impossible to tap. Talking to them is worth keeping.
+
+## 2026-12-28: One person mourns, for the right person, and only after the death
+When somebody went down, everybody close to them said a mourning line at once, about whoever had died last on an earlier floor, while the one on the ground could still be saved. The roster only learns of a death after the fight, so the line could not know better.
+Now the closest friend alone speaks, once it is too late, and `Arena` passes on who it is about (`who` on the `say` event, third argument of `Champs.line`). The strength that grief gives stays as it was, for everybody close.
+The countdown in the party row on phones reads "12s left" instead of "Bleeding 12s", which was cut off after the first digit. The row is red and the ring on the field shows the same number.
+Rejected: a smaller font for the countdown, because it is the most important number on the screen.

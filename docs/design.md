@@ -122,7 +122,7 @@ Engine modules push facts with `Meta.emit(type, data)`; Meta updates quests, ach
 ```
 b = { t, tick, seed, floor, info, energy, powers:[{id,cd}], units:[Unit], shots:[{x,y,tx,ty,kind,side,life,max}], zones:[{x,y,r,kind,life,max}], wave, waves, timeLeft|null, prop:null|{kind:'lantern'|'cart',x,y,hp,max}, ev:[Event], over }
 Unit = { uid, side:'us'|'them', id, name, cls|enemy, legend:key|null, look, star, x, y, face:1|-1, hp, max, shield, energy, state:'idle'|'walk'|'attack'|'cast'|'down'|'dead'|'gone', st (ticks in state), bleed (ticks left), buffs:[{k,left}], boss:bool, scale, stats }
-Event (cleared each step) = { k:'hit'|'crit'|'heal'|'down'|'rise'|'dead'|'cast'|'power'|'wave'|'boss'|'say'|'miss'|'shield'|'burst'|'end', uid, by, n, x, y, id, text }
+Event (cleared each step) = { k:'hit'|'crit'|'heal'|'down'|'rise'|'dead'|'cast'|'power'|'wave'|'boss'|'say'|'miss'|'shield'|'burst'|'end', uid, by, n, x, y, id, text, who }
 ```
 Fighter input = `{id,name,cls,legend,look,star,lvl,stats,skills,traits,row,morale,loyalty,bonds}`. TowerData = `{ACTS:[{id,name,palette:{sky,far,mid,ground,accent,ink},blurb,enemies,elite,boss}], ENEMIES:{id:{name,act,role,hp,atk,def,spd,range,size,skills,text}}, BOSSES, MODS, POWERS:{id:{name,cost,cd,floor,text,target:'point'|'all'|'downed'}}}`.
 
