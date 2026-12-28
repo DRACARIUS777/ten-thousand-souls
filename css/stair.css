@@ -193,3 +193,7 @@ body.st-fighting #hud,body.st-fighting #nav{display:none}
 .st-places .st-place{flex-direction:column;align-items:flex-start;gap:0;color:#15212b;background:linear-gradient(90deg,var(--sky) 70%,var(--gnd));border-color:#15212b}
 .st-places li>div{display:flex;flex-direction:column}.st-places canvas{width:72px;height:72px;flex:none}
 .st-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;width:100%}
+/* who is recovering, sick or eager today */
+.st-people{list-style:none;width:100%;margin:10px 0;padding:8px 12px;border-left:4px solid var(--sun);text-align:left;font-size:15px}
+.st-people li{margin:4px 0;padding-left:10px}.st-people .btn{min-height:44px;margin-left:4px}
+.st-glad{color:light-dark(#1c6b2f,#8fe0a0);font-weight:800}

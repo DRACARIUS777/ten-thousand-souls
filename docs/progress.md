@@ -41,6 +41,7 @@ Not explained: twice, on a busy computer, the first tap on "Best party" did noth
 Floors 31 to 60 tougher (foes +15% at 35, +25% at 45, +30% at 60), honest labels on their elite and boss floors; `tools/balance.js --deep --worlds=N` for more than three worlds.
 Advised power raised on floors 12 to 30 and 40 to 44 so the labels are honest (fights unchanged); Titan counter, result page and saved best show the same number; a legend who falls in a won fight is marked on the result page.
 Two different powers never show as the same rounded number. Smaller rewards on floors 31 to 60 were tried and rejected (see decision.md).
+Feelings and sickness (`src/feel.js`): eager, unwilling, sick and nine more, sick beds in the infirmary, and a list of who is recovering, sick or eager on the floor page. `tools/balance.js --nofeel` plays without them.
 
 ## Next
 Nothing is waiting. Ideas, if the climb should change: a longer way from floor 30 to 60 needs something new to do there, not smaller rewards; more worlds past floor 30 would need softer foes on 20 to 25.

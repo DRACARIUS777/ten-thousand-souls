@@ -47,7 +47,7 @@ const MetaData = (() => {
       l => ({ rosterCap: 4 * l }), (l, f) => 'Room for ' + (12 + f.rosterCap) + ' champions.'),
     yard: B('Training Yard', 'Straw dummies who have never once fought back. Champions not on an errand practise here.',
       l => ({ yardXp: 3 * l }), (l, f) => 'Resting champions earn ' + f.yardXp + ' XP a minute.'),
-    infirmary: B('Infirmary', 'Clean sheets, strong tea, and a nurse who is not impressed by the Stair.',
+    infirmary: B('Infirmary', 'Clean sheets, strong tea, and a nurse who is not impressed by the Stair. One more sick bed with every level.',
       l => ({ woundTime: -0.06 * l, bleedTicks: 8 * (l - 1) }),
       (l, f) => 'Wounds heal ' + pct(-f.woundTime) + ' faster.' + (f.bleedTicks ? ' The fallen last ' + (f.bleedTicks / 10).toFixed(1) + 's longer.' : '')),
     forge: B('Forge', 'Turns ore into things with an edge. The smith talks to the metal and the metal mostly listens.',

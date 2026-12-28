@@ -138,6 +138,7 @@ const Story = (() => {
       if (c.wound > now && s.hurt[c.id] !== c.wound) { s.hurt[c.id] = c.wound; queue('wounded', { cid: c.id, pid: c.pid }); }
       if (c.morale < 25) pend('first-refusal');
     }
+    if (Object.values(g.champs || {}).some(c => c.feel || c.sick)) pend('first-feelings');
     if ((g.floor?.best || 0) >= 2 && now - s.last >= GAP && g.letters.filter(l => !l.read).length < MAX_UNREAD) {
       let sent = false;
       while (s.n && s.queue.length && !sent) { const q = s.queue.shift(); sent = send(q.family, q.sub, now); }

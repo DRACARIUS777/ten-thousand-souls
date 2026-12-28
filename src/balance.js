@@ -62,6 +62,9 @@ const Balance = (() => {
     miracleBelief: { perAct: 1.5, perCityPerHour: 6 }, // real hours; stops belief being farmed by clicking
     breachMinutes: 25, // real minutes of open play between breaches, longer after floors are cleared
     legendFloor: 10, // legends join the Stair party once this floor is cleared
+    // feelings and sickness (src/feel.js). A day is real minutes. The three numbers of `eager`: a missed floor counts, and at `floors` in a row the wish turns
+    feel: { from: 2, day: 15, tired: 6, cheer: 2, eager: { floors: 3, morale: -15, crowd: 12 }, drag: { chance: 0.6, morale: -8 }, // from: floor to clear first; drag: an unwilling fighter on the party
+      sick: { chance: 0.04, minutes: 30, bed: 0.5, spread: 0.15, immune: 30 } }, // spread: per sick champion outside the infirmary, each floor
     loseMorale: 15, // most morale one floor can take from a champion who survives it
     woundMinutes: 5, legendAwayHours: 6, bleedTicks: 120,
     // tools/balance.js aims (bot minutes, about half a person's): floor 5 first try 85%, floor 10 about half, 11-19 65-90%, elites and bosses 40-70%.

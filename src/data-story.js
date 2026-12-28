@@ -193,6 +193,7 @@ const StoryData = (() => {
     'first-rescue': [l('That one went down and is coming home anyway. I had the form half filled in.', 'dry'), l('I have crossed it out. In ink.', 'warm')],
     'first-offering': [l('One went in and one came out stronger. The arithmetic is fine.', 'tired'), l('The others watched. I am not sure what column that goes in.', 'sharp')],
     'first-refusal': [l('One of them said no. To you.', 'dry'), l('You could insist. The last god insisted. I will not spoil the ending.', 'sharp')],
+    'first-feelings': [l('They have started having days. Good ones, bad ones, and the kind with sneezing.', 'dry'), l('The floor page lists who is sick, who wants to go and who does not. The sick belong in the infirmary, before the rest join them.'), l('And if somebody asks to fight, do not leave them asking. They count.', 'tired')],
     'first-4star': [l('Look at that one. Somebody has been walking around as a miracle and doing the washing up.', 'warm'), l('Try not to have favourites. It never helps, and you will.', 'tired')],
     'first-promotion': [l('A promotion. They are more than they were. Their family will notice the next time the light catches them.', 'warm')],
     'first-genesis': [l('A new Earth. I have carried over what I could.'), l('The people will not remember. Your champion will, a little. They will not know what it is they miss.', 'tired')],

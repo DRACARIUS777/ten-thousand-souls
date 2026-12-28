@@ -105,6 +105,7 @@ const Meta = (() => {
       if (!(G.build[p.at] > 0)) return `Build the ${D().BUILDINGS[p.at].name} first.`;
       if (c.kind !== 'soul') return 'Legends do not do chores.';
       if (c.busy === 'exped') return 'Away on an errand.';
+      if (c.busy === 'bed') return 'In the infirmary until they are well.';
     }
     const was = G.champs[G.staff[post]]; if (was) was.busy = null;
     delete G.staff[post];
@@ -128,6 +129,7 @@ const Meta = (() => {
   const resting = now => Object.values(g().champs).filter(c => c.busy !== 'exped' && !(c.away > now) && !(c.wound > now));
   function rest(minutes, now, share, battle) { // yard XP and morale in whole minutes only, so nothing is lost to rounding
     const Ch = C(); if (!Ch || minutes <= 0) return [];
+    if (!battle) globalThis.Feel?.tick(now);
     const xp = Math.round(effect('yardXp') * minutes * share); // Champs applies xpMul and moraleRest itself
     return resting(now).map(c => {
       const n = c.busy ? 0 : xp, alone = !c.busy && !(battle && g().party.includes(c.id)) && !!Ch.trainAlone?.(c.id, minutes * share);
@@ -357,7 +359,7 @@ const Meta = (() => {
     if (!k || G.floor.best < k.floor) return 'That road is not open yet.';
     if (G.exped.length >= maxExped()) return 'No more expeditions until one comes home.';
     if (list.length < 1 || list.length > 3) return 'Send one to three champions.';
-    for (const id of list) { const c = G.champs[id]; if (!c || c.busy || c.away > now || c.wound > now) return (c?.name || 'Someone') + ' cannot go just now.'; }
+    for (const id of list) { const c = G.champs[id]; if (!c || c.busy || c.sick || c.away > now || c.wound > now) return (c?.name || 'Someone') + ' cannot go just now.'; }
     for (const id of list) G.champs[id].busy = 'exped';
     G.party = G.party.filter(id => !list.some(x => String(x) === String(id)));
     G.exped.push({ id: G.nextExped++, kind, champs: list, start: now, end: now + k.hours * HOUR });

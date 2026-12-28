@@ -24,8 +24,20 @@ const UI = (() => {
 
   const marks = c => { const a = globalThis.HeroData.ADEPT[globalThis.Champs.adept(c)]; return (a ? ` <span class="tag">Adept at ${a[0]}</span>` : '') + (globalThis.Champs.stays(c) ? ' <span class="tag">Here to stay</span>' : ''); };
 
+  // how they are today, as tags
+  const feels = c => (globalThis.Feel?.of(c) || []).map(f => ` <span class="tag feel${f.bad ? ' low' : ''}">${esc(f.name)}</span>`).join('');
+
+  function toBed(ids) { // to the infirmary, and say what that leaves empty
+    const g = G(), F = globalThis.Feel, was = g.party.length, posts = Object.keys(g.staff || {}); let no = '';
+    for (const id of ids) no = F.toBed(id, Date.now()) || no;
+    const gone = posts.filter(p => g.staff[p] == null).map(p => MetaData.POSTS.find(q => q.id === p).name.toLowerCase()), free = was - g.party.length;
+    const said = [no, free && `The party has ${free} empty place${free > 1 ? 's' : ''} now.`, gone.length && `Nobody works as the ${gone.join(' or the ')} now.`].filter(Boolean).join(' ');
+    if (said) toast(said);
+    api.save();
+  }
+
   function champCard(c, o = {}) {
-    const cls = globalThis.HeroData?.CLASSES?.[c.cls]?.name || c.cls || '', state = c.died ? 'Fallen' : c.busy === 'exped' ? 'Away' : c.busy === 'post' ? Meta().postHeld(c.id)?.name || '' : c.wound > Date.now() ? 'Wounded' : c.away > Date.now() ? 'Away' : !G()?.party?.includes(c.id) && globalThis.Champs?.training?.(c) ? 'Arena' : '';
+    const cls = globalThis.HeroData?.CLASSES?.[c.cls]?.name || c.cls || '', state = c.died ? 'Fallen' : c.busy === 'exped' ? 'Away' : c.busy === 'bed' ? 'Infirmary' : c.busy === 'post' ? Meta().postHeld(c.id)?.name || '' : c.wound > Date.now() ? 'Wounded' : c.away > Date.now() ? 'Away' : !G()?.party?.includes(c.id) && globalThis.Champs?.training?.(c) ? 'Arena' : '';
     return `<button type="button" class="card champ r${Math.max(0, Math.min(4, c.star - 1))}${o.small ? ' small' : ''}${c.died ? ' gone' : ''}" data-do="${esc(o.do || 'ui-champ')}" data-id="${esc(c.id)}"${o.sel === undefined ? '' : ` aria-pressed="${!!o.sel}"`}>
       <canvas width="160" height="180" data-art="champ:${esc(c.id)}"></canvas>${c.died ? '' : grade(c)}<b>${esc(c.name)}</b>${stars(c.star)}${o.small ? '' : `<small>Level ${c.lvl} ${esc(cls)}${!c.died && globalThis.Champs?.adept?.(c) ? ', adept' : ''}</small>`}${state ? `<em class="tag">${state}</em>` : ''}</button>`;
   }
@@ -226,7 +238,7 @@ const UI = (() => {
     earthOn: true, busy: false, play, frac: 0, current: null, track: 'earth',
     screen: (name, def) => { screens[name] = def; }, on: (name, fn) => { actions[name] = fn; },
     tick: (dt, now) => cur?.tick?.(dt, now), go, refresh, pulse, start, unlocked,
-    esc, num, pair, stars, grade, marks, icon, champCard, paint, html, toast, modal, confirm, scene, reward, fly,
+    esc, num, pair, stars, grade, marks, feels, toBed, icon, champCard, paint, html, toast, modal, confirm, scene, reward, fly,
     save: () => {}, newWorld: () => {}, adopt: () => {}, // filled in by main.js, which owns storage
   };
   return api;

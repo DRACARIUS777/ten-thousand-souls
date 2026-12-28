@@ -48,7 +48,7 @@ button.card:active:not(:disabled){transform:translateY(4px);box-shadow:0 1px 0 v
 .pot{display:inline-grid;place-items:center;min-width:28px;height:28px;border:3px solid #15212b;border-radius:9px;background:#e9e2d0;color:#15212b;font:400 17px/1 Lilita One,system-ui,sans-serif;font-style:normal}
 .pot.p3{background:#9ccb5e}.pot.p4{background:#7fd0e6}.pot.p5{background:#c9a6ff}.pot.p6{background:#ffb14a}.pot.p7{background:#d02622;color:#ffe27a}
 .card>.pot{position:absolute;top:5px;right:5px}
-.tag{display:inline-block;padding:1px 9px;border:2px solid var(--on);border-radius:99px;background:var(--sun);color:var(--on);font:800 13px/1.4 "Nunito Sans",system-ui,sans-serif;font-style:normal}
+.tag{display:inline-block;padding:1px 9px;border:2px solid var(--on);border-radius:99px;background:var(--sun);color:var(--on);font:800 13px/1.4 "Nunito Sans",system-ui,sans-serif;font-style:normal}.tag.feel{background:#bfe8c6}.tag.feel.low{background:#ffc9a8}
 .bar{display:block;height:12px;border:2px solid var(--edge);border-radius:99px;background:light-dark(#d5dde1,#3b4f5c);overflow:hidden}
 .bar>i{display:block;height:100%;background:var(--leaf)}
 .badge{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 5px;border:2px solid var(--on);border-radius:99px;background:var(--red);color:#fff;font:800 13px/1 "Nunito Sans",system-ui,sans-serif;font-style:normal}

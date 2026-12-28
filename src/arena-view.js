@@ -597,7 +597,7 @@ if (globalThis.UI) {
     box.innerHTML = `<div class="st-summary ${win ? 'st-won' : 'st-lost'}">${head}
       ${out.first && win ? '<p><em class="tag">First clear</em></p>' : ''}${res.length ? `<div class="st-loot">${res.map(([k, v]) => `<div>${UI.icon(k)}<b class="num" data-count="${v}">+0</b><small>${k === 'dust' ? 'Stardust' : k[0].toUpperCase() + k.slice(1)}</small></div>`).join('')}</div>` : ''}
       ${win && out.first && n === Balance.train.stayFloor && settled.length ? `<p class="panel"><b>${esc(settled.map(c => first(c.name)).join(', '))} ${settled.length > 1 ? 'have' : 'has'} chosen to stay.</b> From here on, everybody who does not want to go home can train twice as far, and does it alone.</p>` : ''}
-      ${loot ? `<div class="st-gear">${loot}</div>` : ''}${body}${rows ? `<ul class="st-xp">${rows}</ul>` : ''}${quote}<div class="st-buttons">${buttons}</div></div>`;
+      ${loot ? `<div class="st-gear">${loot}</div>` : ''}${body}${out.feels?.length ? `<ul class="st-people">${out.feels.map(f => `<li>${esc(f.text)}</li>`).join('')}</ul>` : ''}${rows ? `<ul class="st-xp">${rows}</ul>` : ''}${quote}<div class="st-buttons">${buttons}</div></div>`;
     UI.paint(box); box.scrollTop = 0;
     box.querySelector('.go')?.focus({ preventScroll: true });
     const t0 = performance.now(), counts = box.querySelectorAll('[data-count]');
@@ -611,8 +611,10 @@ if (globalThis.UI) {
 
   // go straight up if the same party can, otherwise show why not
   function climb(n) {
-    const fit = st.party.every(id => C().get(id) && !C().ready(id, Date.now()));
-    UI.go(fit ? 'battle' : 'stair', { floor: n });
+    const now = Date.now(), t = globalThis.Feel?.today(now), fit = st.party.every(id => C().get(id) && !C().ready(id, now));
+    // straight on only when there is nothing the player would want to know first
+    const calm = !t || !(t.away.length + t.sick.length + t.eager.length + t.unwilling.length);
+    UI.go(fit && calm ? 'battle' : 'stair', { floor: n });
   }
   UI.on('st-speed', () => { const set = G().set; set.battle = (set.battle || 1) % 3 + 1; controls(); });
   UI.on('st-auto', () => { const set = G().set; set.auto = !set.auto; A().auto?.(st.b, set.auto); controls(); });

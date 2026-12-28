@@ -392,8 +392,9 @@ const Sim = (() => {
   function bench(key) { // a Legend is on Earth or in the Stair party, never both
     const g = S.g; if (g?.party) g.party = g.party.filter(id => !(g.champs?.[id]?.kind === 'legend' && g.champs[id].key === key));
   }
+  const abed = key => Object.values(S.g?.champs || {}).some(c => c.key === key && c.busy === 'bed'); // sick in the infirmary
   function deploy(key, city) {
-    const r = S.roster[key], c = CHAR[key]; if (!r || r.st === 'out' || r.battle) return false;
+    const r = S.roster[key], c = CHAR[key]; if (!r || r.st === 'out' || r.battle || abed(key)) return false;
     if (r.st === 'ready') { const p = cityPoint(city); Object.assign(r, { st: 'earth', city, fx: p.x, fy: p.y - 12, x: p.x, y: p.y, t0: S.t, t1: S.t + 2, hp: power(key).hp }); }
     else if (r.city !== city) { r.city = city; const p = cityPoint(city); charTo(r, p.x, p.y, HERO_FLY); }
     bench(key); r.next = S.t + ri(60, 240); r.did = c.side === 'h' ? 'On patrol' : 'Lurking';
@@ -437,7 +438,7 @@ const Sim = (() => {
   }
   function stage(city, keys) { // player-made fight: at least one of each side, all free
     const sides = new Set(keys.map(k => CHAR[k].side));
-    if (sides.size < 2 || S.battles.some(b => b.city === city) || keys.some(k => !S.roster[k] || S.roster[k].st === 'out' || S.roster[k].battle)) return null;
+    if (sides.size < 2 || S.battles.some(b => b.city === city) || keys.some(k => !S.roster[k] || S.roster[k].st === 'out' || S.roster[k].battle || abed(k))) return null;
     for (const k of keys) { bench(k); const r = S.roster[k], p = cityPoint(city); Object.assign(r, { hp: r.st === 'ready' ? power(k).hp : r.hp, st: 'earth', city, fx: p.x, fy: p.y, x: p.x, y: p.y, t0: S.t, t1: S.t }); }
     return startBattle(city, keys, true);
   }
@@ -657,7 +658,7 @@ const Sim = (() => {
     index(); return S;
   }
 
-  return { create, step, load: s => { S = s; for (const p of S.people) if (p.dead) trim(p); due = S.people.map(p => p.dead || p.away ? Infinity : p.until); index(); }, get S() { return S; }, pull, deploy, recall, stage, interfere, event, talk, pos, charPos, status, rand: R, leave, comeHome, fallen, candidates, breach, BEASTS, age, jobName, related, canPair, localMin, power, die, someone,
+  return { create, step, load: s => { S = s; for (const p of S.people) if (p.dead) trim(p); due = S.people.map(p => p.dead || p.away ? Infinity : p.until); index(); }, get S() { return S; }, pull, deploy, abed, recall, stage, interfere, event, talk, pos, charPos, status, rand: R, leave, comeHome, fallen, candidates, breach, BEASTS, age, jobName, related, canPair, localMin, power, die, someone,
     CITIES, CHARS, CHAR, JOBS, PLACE, RARITY, ODDS, ABILITY, PITY_EPIC, PITY_MYTHIC, COST, POP, DAY, YEAR, GRID, CELL, SIZE, ox, oy };
 })();
 globalThis.Sim = Sim;

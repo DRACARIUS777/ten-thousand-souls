@@ -1,6 +1,6 @@
 # How it runs
 
-`index.html` loads plain scripts in order: numbers (`balance`), world (`land`, `sim`), data (`data-*`), rules (`champs`, `arena`, `story`, `meta`, `under`), picture and sound (`art`, `audio`), the shell (`ui`), screens (`earth`, `arena-view`, `scr-*`, `opening`) and last `main`.
+`index.html` loads plain scripts in order: numbers (`balance`), world (`land`, `sim`), data (`data-*`), rules (`champs`, `feel`, `arena`, `story`, `meta`, `under`), picture and sound (`art`, `audio`), the shell (`ui`), screens (`earth`, `arena-view`, `scr-*`, `opening`) and last `main`.
 All saved data is one object, `Sim.S`. The game part is `S.g`.
 
 ```mermaid
@@ -39,6 +39,13 @@ A button carries `data-do` and `data-id`. `ui.js` finds the handler of the open 
 4. During the fight `hurt` and `heal` in `arena.js` count what each unit dealt, took, healed and killed. At the end `Arena.settle` pays, gives XP and bonds, turns those counts into shares of the party's total and hands them to `Champs.practise` (stat training, wins, maybe a new skill; shown on the result page from `out.grown`). On a win `pays` gives the average reward (the floor page shows the same), and `settle` moves it a little up or down and asks `Meta.fortune` whether the secret heart adds something. `Arena.make` asked `Meta.grudge` whether the boss is stronger. It calls `Champs.kill` for the dead. `Sim` updates the family. The game saves at once and the note is removed.
 5. The result page, then `Story.onFloor` may play a scene. A dead champion's family may write later: `Champs.kill` emits `death` → `Story.on` queues it → `Story.tick` → `send`, which also stores the `about` line that `scr-letters` shows.
 
+## Feelings and sickness (`feel.js`)
+1. `Meta.rest` (each minute of open play, and once after a break) calls `Feel.tick`: it ends what is over and, every 15 minutes, starts a new day with `dawn`, where each person may wake up sick, eager, unwilling and so on. `weights` makes that depend on traits, morale, loyalty, friends and family.
+2. Events cause feelings directly: `Champs.kill` → `Feel.mourn`, `Champs.offer` → `Feel.witness`.
+3. `Champs.stats` multiplies health, attack and defence by `Feel.force`, so the fight, the shown power and the risk label all agree. `Champs.autoParty` leaves sick and unwilling people out unless they are clearly the better choice.
+4. `Arena.settle` calls `Feel.floor` last: unwilling fighters may cost the party morale, eager people left out are counted, `spread` passes sickness on. Its sentences, one for each kind of event, go to the result page as `out.feels`. From there `climb` (arena-view) goes straight into the next fight only if `Feel.today` has nobody to report.
+5. The floor page (`scr-stair:people`), the infirmary sheet and the champion page call `Feel.toBed`, which marks them busy (`bed`) until `Feel.tick` finds them well. `Champs.ready` and `Meta.appoint` say so.
+
 ## Staff
 1. `scr-sanctum` (Staff button) lists `Meta.posts()`. Appoint shows everyone free, best first by `Meta.postPower`.
 2. `Meta.appoint(post, id)` takes the person out of the party, marks them busy and stores them in `S.g.staff`.
@@ -55,6 +62,6 @@ A button carries `data-do` and `data-id`. `ui.js` finds the handler of the open 
 From floor 30, `scr-goals` → `Meta.genesis` returns a new world that keeps echoes and perks → `UI.adopt` saves it and reloads the page.
 
 ## Checks
-- Rules: `node tests/<name>.test.js` for `sim`, `story`, `champs`, `arena`, `meta`, `under`.
+- Rules: `node tests/<name>.test.js` for `sim`, `story`, `champs`, `feel`, `arena`, `meta`, `under`.
 - Screens: `node tools/play.js tools/<driver>.js [WxH]` runs the page in a hidden browser. Pictures go to `tools/out/`.
 - Balance: `node tools/balance.js` plays from a new game and prints a table per floor.

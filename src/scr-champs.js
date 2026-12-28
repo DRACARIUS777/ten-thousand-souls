@@ -37,7 +37,7 @@
     const option = (v, label, now) => `<option value="${v}"${v === now ? ' selected' : ''}>${label}</option>`;
     return `${party()}<div class="row sc-filters"><label>Sort <select data-ch="sort">${Object.entries(SORTS).map(([k, v]) => option(k, v, sort)).join('')}</select></label>
       <label>Show <select data-ch="filter">${[['all', 'Everyone'], ['ready', 'Ready'], ['resting', 'Cannot go'], ['legends', 'Legends'], ...Object.entries(D().CLASSES).map(([k, v]) => [k, v.name])].map(([k, v]) => option(k, v, filter)).join('')}</select></label><span class="dim">${Champs.beds()} of ${Champs.cap()} beds</span></div>
-      <div class="grid">${shown.map(c => { const no = c.kind === 'legend' && G().floor.best < Balance.legendFloor ? `From floor ${Balance.legendFloor}` : reason(c.id); return `<div class="sc-cell">${UI.champCard(c)}<p><b class="num">${UI.num(power.get(c.id))}</b> power${inParty(c.id) ? ' <span class="tag">In party</span>' : ''}</p>${meter('Morale', c.morale)}${no ? `<small class="sc-no">${esc(no)}</small>` : ''}</div>`; }).join('') || '<p class="empty">Nobody matches.</p>'}</div>`;
+      <div class="grid">${shown.map(c => { const no = c.kind === 'legend' && G().floor.best < Balance.legendFloor ? `From floor ${Balance.legendFloor}` : reason(c.id); return `<div class="sc-cell">${UI.champCard(c)}<p><b class="num">${UI.num(power.get(c.id))}</b> power${inParty(c.id) ? ' <span class="tag">In party</span>' : ''}${UI.feels(c)}</p>${meter('Morale', c.morale)}${no ? `<small class="sc-no">${esc(no)}</small>` : ''}</div>`; }).join('') || '<p class="empty">Nobody matches.</p>'}</div>`;
   }
   const fallen = () => G().dead.length ? `<div class="sc-graves">${G().dead.slice().reverse().map(d => `<button class="sc-grave" data-do="ui-champ" data-id="${d.id}"><canvas width="96" height="108" data-art="champ:${d.id}"></canvas><span><b class="h3">${esc(d.name)}</b>${UI.stars(d.star)}<small>${esc(epitaph(d))}</small></span></button>`).join('')}</div>`
     : '<p class="empty">No names here yet. Keep it that way as long as you can.</p>';
@@ -133,6 +133,12 @@
       <small class="dim">Each level raises the limit, and harder floors teach faster.</small>${Champs.drives(c) ? `<p>${Champs.settled(c) ? 'They chose to stay, so they can train twice as far, and get there alone in the arena.' : `They practise alone in the arena whenever they are free, up to about half of this. ${Champs.stays(c) ? `Clear floor ${Balance.train.stayFloor} and they will go much further: this is their home now.` : 'The rest takes real floors.'}`}</p>` : ''}</section>`;
   }
 
+  function feeling(c) { // how they are, why, and what can be done
+    const F = globalThis.Feel, list = F?.of(c) || [], bed = c.busy === 'bed';
+    return (list.map(f => `<p><b>${esc(f.name)}.</b> ${esc(f.why)}<br><small>${esc(bed && f.k === 'sick' ? 'In the infirmary, where nobody can catch it, and well again much sooner.' : f.text)}</small></p>`).join('') || '<p class="dim">Nothing out of the ordinary.</p>')
+      + (c.sick && c.busy !== 'exped' ? `<button class="btn${bed ? '' : ' go'}" data-do="ch-bed">${bed ? 'Get them up early' : 'Send to the infirmary'}</button>` : '');
+  }
+
   function detail() {
     const c = Champs.get(cur), g = G();
     if (!c) {
@@ -153,14 +159,15 @@
     return `<div class="row"><button class="btn sm" data-do="ch-back">All champions</button><span class="sc-grow"></span><button class="btn sm${inParty(c.id) ? ' on' : ''}" data-do="ch-join">${inParty(c.id) ? 'In the party' : 'Join the party'}</button></div>
     <div class="sc-cols">
     <section class="panel sc-id r${Math.min(4, c.star - 1)}"><canvas class="sc-face" width="240" height="270" data-art="champ:${c.id}"></canvas><h2 class="h1">${esc(c.name)}</h2>${UI.stars(c.star, c.pot)}
-      <p><span class="tag">${cl.name}</span>${UI.marks(c)} <span class="tag">Power ${UI.num(st.power)}</span></p><p>${esc(soul ? `${c.from.job} from ${Sim.CITIES[c.from.city].name}, called at ${c.from.age}.` : Sim.CHAR[c.key].line)}</p>
+      <p><span class="tag">${cl.name}</span>${UI.marks(c)}${UI.feels(c)} <span class="tag">Power ${UI.num(st.power)}</span></p><p>${esc(soul ? `${c.from.job} from ${Sim.CITIES[c.from.city].name}, called at ${c.from.age}.` : Sim.CHAR[c.key].line)}</p>
       ${said ? `<p class="sc-line">“${esc(said)}”</p>` : ''}${soul ? `<p>Good at: ${Meta.suits(c).map(k => MetaData.POSTS.find(p => p.id === k).name.toLowerCase()).join(', ')}.</p>` : ''}<button class="btn" data-do="ch-talk">Talk</button>${soul && c.busy !== 'exped' && G().floor.best >= 1 ? ` <button class="btn" data-do="ch-post">${c.busy === 'post' ? 'Take off the post' : 'Give a post'}</button>` : ''}${no ? `<p class="sc-no">${esc(no)}</p>` : ''}</section>
     <section class="panel"><h3 class="h3">Level ${c.lvl} of ${cap}</h3>${meter('XP', capped ? 1 : c.xp, capped ? 1 : Champs.xpNeed(c.lvl))}
       <div class="row">${lvlBtn(1, 'Level up')}${lvlBtn(10, 'Ten levels')}${lvlBtn(999, 'Max')}</div>
       <small class="dim">${capped ? 'At the level cap. Promote to go on.' : `Next level costs about ${UI.num(Math.max(1, Math.ceil((Champs.xpNeed(c.lvl) - c.xp) / Balance.essenceXp)))} essence. You have ${UI.num(g.res.essence)}.`}</small>
       <h3 class="h3">Promotion</h3><p class="sc-pot">${UI.grade(c)}<span>Potential: up to <b class="num">${UI.num(Champs.ceiling(c.id))}</b> power at ${c.pot} star${c.pot > 1 ? 's' : ''}, before gear.</span></p>
       ${cost ? `<p class="row">${UI.icon('essence')}<b>${UI.num(cost.essence)}</b>${UI.icon('faith')}<b>${UI.num(cost.faith)}</b></p><button class="btn${cant ? '' : ' go'}" data-do="ch-promote"${cant ? ' disabled' : ''}>Promote to ${c.star + 1} stars</button>${cant ? `<p class="dim">${esc(cant)}</p>` : ''}` : '<p>There is nowhere higher.</p>'}
-      ${meter('Morale', c.morale)}${meter('Loyalty', c.loyalty)}</section>
+      ${meter('Morale', c.morale)}${meter('Loyalty', c.loyalty)}
+      <h3 class="h3">Today</h3>${feeling(c)}</section>
     <section class="panel"><h3 class="h3">Gear</h3><div class="sc-gear">${['weapon', 'armor', 'charm'].map(slot => { const it = g.gear[c.gear[slot]]; return `<button class="card r${it ? it.rar : 0}" data-do="ch-gear" data-id="${slot}">${it ? `<canvas width="72" height="72" data-art="gear:${it.id}"></canvas><small>${esc(it.name)} +${it.lvl}</small>` : `<span class="sc-hole">${UI.icon(slot)}</span><small>No ${slot === 'armor' ? 'armour' : slot}</small>`}</button>`; }).join('')}</div>
       <h3 class="h3">Skills</h3>${c.skills.map(id => { const s = D().SKILLS[id]; return `<p><b>${esc(s.name)}</b>${s.kind === 'ult' ? ' <span class="tag">Ultimate</span>' : ''}<br><small>${esc(s.text)}</small></p>`; }).join('')}${(w => w ? `<p class="dim">${w} more win${w > 1 ? 's' : ''} near your highest floor and they learn another.</p>` : '')(Champs.nextSkill(c))}${c.star < 5 ? `<p class="dim">${c.star < 3 ? 'Promotion to 3 stars teaches one more. ' : ''}An ultimate at 5.</p>` : ''}</section>
     ${training(c)}
@@ -183,7 +190,8 @@
     'ch-add': addPicker,
     'ch-post': () => { const p = Meta.postHeld(cur); if (!p) return UI.go('sanctum', { sheet: 'staff' }); Meta.appoint(p.id, null); done(); render(); },
     'ch-level': b => levelUp(Champs.get(cur), +b.dataset.id), 'ch-promote': () => promote(Champs.get(cur)), 'ch-gear': b => gearPicker(Champs.get(cur), b.dataset.id),
-    'ch-talk': () => { const c = Champs.get(cur), no = reason(c.id); said = Champs.line(c.id, no.startsWith('Refuses') ? 'refuse' : 'tap'); sound('tap'); render(); },
+    'ch-talk': () => { const c = Champs.get(cur), no = reason(c.id), f = globalThis.Feel?.of(c) || []; said = Champs.line(c.id, no.startsWith('Refuses') ? 'refuse' : f.length && Math.random() < 0.7 ? f[0].k : 'tap'); sound('tap'); render(); },
+    'ch-bed': () => { if (Champs.get(cur).busy === 'bed') Feel.leaveBed(cur, Date.now()); else UI.toBed([cur]); done(); render(); },
     'ch-join': () => {
       const c = Champs.get(cur);
       if (inParty(c.id)) Champs.setParty(G().party.filter(x => x !== c.id));

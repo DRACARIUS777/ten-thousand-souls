@@ -88,6 +88,22 @@ const HeroData = (() => {
     chatty: ['Chatty', 'Narrates. The enemy finds it off-putting too.', '+5% attack speed; friendships form faster.', { stats: { haste: 0.05 }, bond: 1.2 }],
   }).map(([k, [name, text, effect, o]]) => [k, { name, text, effect, stats: {}, ...o }]));
 
+  // how they are today (src/feel.js). fx multiplies health, attack and defence together (all) or one of them; the higher rank wins when two compete
+  const FEELINGS = Object.fromEntries(Object.entries({
+    sick: ['Sick', '20% weaker. May make others sick until they are in the infirmary.', { all: -0.2 }, 9, 1],
+    grieving: ['Grieving', '12% less attack.', { atk: -0.12 }, 8, 1],
+    angry: ['Angry with you', '12% less defence. Not listening to anybody.', { def: -0.12 }, 7, 1],
+    letdown: ['Demoralised', '10% weaker.', { all: -0.1 }, 6, 1],
+    afraid: ['Afraid', '8% less attack.', { atk: -0.08 }, 5, 1],
+    proud: ['Proud', '5% more attack.', { atk: 0.05 }, 4, 0],
+    tired: ['Tired', '6% weaker.', { all: -0.06 }, 3, 1],
+    unwilling: ['Unwilling to fight', 'May drag the party down with them. Better left at home today.', {}, 2, 1],
+    eager: ['Eager to fight', '10% stronger. Leave them out three floors in a row and they lose heart.', { all: 0.1 }, 2, 0],
+    merry: ['In good spirits', 'Lifts the party. Morale rises for whoever climbs with them.', {}, 1, 0],
+    homesick: ['Homesick', '4% less attack.', { atk: -0.04 }, 1, 1],
+    lonely: ['Lonely', '4% less defence. A friend would help.', { def: -0.04 }, 1, 1],
+  }).map(([k, [name, text, fx, rank, bad]]) => [k, { name, text, fx, rank, bad: !!bad }]));
+
   // about one in three is born adept at something: that stat trains faster and much further (Balance.train), or skills come sooner
   const ADEPT = {
     atk: ['striking', 'Attack trains faster and goes much further.'],
@@ -223,7 +239,23 @@ const HeroData = (() => {
     }),
   };
 
-  return { CLASSES, SKILLS, TRAITS, ADEPT, STAYS, JOB_CLASS, LEGEND_CLASS, GEAR, gearName, AFFIX, UNIQUES, LINES };
+  // one set for each feeling, said when you talk to them
+  Object.assign(LINES, {
+    sick: L(["Don't come any closer. Can you even catch things?", "Everything aches. Even my hair.", "It's only a cold. It's a cold with ambitions.", "I sneezed and the lantern went out."], { kid: ["I caught this from {kid} every winter. At least that was a fair trade."], brave: ["I can still fight. Give me a minute. Give me an hour."], anxious: ["What if it's a tower disease? Is there a tower disease?"], lazy: ["Finally, a proper excuse, and I can't enjoy it."] }),
+    grieving: L(["I laid out two cups this morning.", "Everyone keeps being kind to me. I wish they'd stop.", "I keep turning round to tell them something.", "Not today. I'll fight, but don't ask me to talk."], { cheerful: ["I'll be funny again. Not this week."], low: ["You could have stopped it. I'll always think that."], spouse: ["I need to hear {spouse}'s voice. Just for a minute."] }),
+    angry: L(["Don't.", "I know what you did. We all know.", "I'll climb your stairs. I won't do it for you.", "You want something? Say please to the one you gave away."], { loyal: ["I stood up for you. I feel stupid."], high: ["I believed in you. That's what makes it worse."] }),
+    letdown: L(["No, it's fine. Take somebody else. You always do.", "I had my boots on. Three times.", "I asked. You heard me. I know you heard me.", "Maybe I'm not as good as I thought."], { ambitious: ["I didn't come up here to watch doors."], shy: ["It took me all morning to ask."] }),
+    afraid: L(["I counted the exits. There aren't any.", "I keep hearing it. Whatever it was.", "My hands won't stay still.", "Tell me it's going to be all right. Lie, if you like."], { brave: ["Don't tell the others. I'm frightened."], kid: ["{kid} thinks I'm not scared of anything."], anxious: ["This is worse than usual, and usual is bad."] }),
+    proud: L(["Did you see that? I was there. That was us.", "I'm going to be unbearable about this for days.", "Somebody should put up a plaque.", "A {job} did that. Remember it."], { kid: ["I can't wait to tell {kid}."], grumpy: ["It was adequate. All right. It was very good."] }),
+    tired: L(["How many was that today? I lost count at the stairs.", "I sat down and my legs filed a complaint.", "One more and I'm sleeping where I stand.", "Is there a floor with beds on it?"], { lazy: ["I'd like it noted that I'm tired for a reason this time."], ambitious: ["I'm not tired. Who said tired?"] }),
+    unwilling: L(["Not today. Please.", "I'll go if you make me. I just won't be good company.", "I've got a bad feeling, and it's about going.", "Couldn't somebody else have a turn?"], { lazy: ["My heart's not in it. Nor is the rest of me."], low: ["You'll send me anyway. You always do."], kid: ["I dreamed about {kid}. I don't want to go up after that."] }),
+    eager: L(["Pick me. I mean it. Today's the day.", "I've been up since before the light. Let's go.", "Put me at the front.", "I've got a good one in me. Don't waste it."], { ambitious: ["Next floor. Me. Say yes."], brave: ["Open the door and stand back."], anxious: ["I feel brave. It won't last. Quick, before it goes."] }),
+    merry: L(["I woke up singing. Nobody threw anything.", "It's a good day. I've decided.", "Somebody made pancakes. In a tower.", "Tell me a joke. No, I'll tell you one."], { cheerful: ["Everyone's smiling. I may have caused that."], grumpy: ["I'm in a good mood. Don't make a thing of it."] }),
+    homesick: L(["What time is it in {home}?", "I could draw you my street from memory. Every bin.", "They'll be sitting down to eat about now.", "The air smells wrong up here."], { kid: ["{kid} will be taller. They do that when you're not looking."], spouse: ["{spouse} hums when washing up. It's very quiet here."] }),
+    lonely: L(["Everybody up here seems to know somebody.", "I ate facing the wall today. Nice wall.", "You're the only one who talks to me, and you're the sky.", "I'm good company, you know. I think. It's been a while."], { shy: ["I nearly said hello to somebody. Nearly."], chatty: ["I've been talking to the kettle. It listens."] }),
+  });
+
+  return { CLASSES, SKILLS, TRAITS, ADEPT, STAYS, JOB_CLASS, LEGEND_CLASS, GEAR, gearName, AFFIX, UNIQUES, LINES, FEELINGS };
 })();
 globalThis.HeroData = HeroData;
 if (typeof module !== 'undefined') module.exports = HeroData;

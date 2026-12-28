@@ -1,6 +1,6 @@
 // Champions: calling, growth, loss, gear and party. Operates on Sim.S.g; every other module is reached at call time.
 const Champs = (() => {
-  const H = () => globalThis.HeroData, B = () => globalThis.Balance, Si = () => globalThis.Sim, M = () => globalThis.Meta;
+  const H = () => globalThis.HeroData, B = () => globalThis.Balance, Si = () => globalThis.Sim, M = () => globalThis.Meta, F = () => globalThis.Feel;
   const G = () => Si().S.g;
   const HOUR = 3600000;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -216,10 +216,11 @@ const Champs = (() => {
     const close = Math.min(0.12, bonds.reduce((s, v) => s + v / 100 * 0.04, 0));
     pct.atk += close; pct.def += close;
     if (peak) ; else if (c.morale >= 75) pct.atk += 0.05; else if (c.morale < 25) { pct.atk -= 0.15; pct.def -= 0.1; }
+    const today = k => (peak ? 1 : F()?.force(c, k) ?? 1); // sick, eager, grieving...
     const s = {
-      hp: Math.round(base.hp * cl.hp * tr('hp') * (1 + pct.hp) * mul('hpMul')),
-      atk: base.atk * cl.atk * tr('atk') * (1 + pct.atk) * mul('atkMul'),
-      def: base.def * cl.def * tr('def') * (1 + pct.def) * mul('defMul'),
+      hp: Math.round(base.hp * cl.hp * tr('hp') * (1 + pct.hp) * mul('hpMul') * today('hp')),
+      atk: base.atk * cl.atk * tr('atk') * (1 + pct.atk) * mul('atkMul') * today('atk'),
+      def: base.def * cl.def * tr('def') * (1 + pct.def) * mul('defMul') * today('def'),
       spd: base.spd * cl.spd * (1 + pct.spd),
       crit: clamp(base.crit + got('crit') + flat.crit + signed('critAdd'), 0, 0.75), critDmg: base.critDmg + flat.critDmg,
       range: cl.range, haste: cl.haste * (1 + pct.haste),
@@ -317,6 +318,7 @@ const Champs = (() => {
       const close = bonds[o.id] || 0, family = kin.includes(o.id);
       morale(o.id, -(6 + close * 0.25 + (family ? 30 : 0)));
       loyal(o.id, -(3 + close * 0.08 + (family ? 15 : 0)) * (tried ? 0.3 : 1));
+      F()?.mourn(o.id, first(c.name), close, family, now);
       if (family || close >= 50) log(o, now, 'Lost ' + c.name + ' on floor ' + floor + '.');
     }
     gain({ echo: Math.round((c.star + c.lvl / 10) * mul('echoGain')) }); // everything else they had is gone
@@ -338,6 +340,7 @@ const Champs = (() => {
         const family = kin.includes(o.id);
         morale(o.id, family ? -35 : -8);
         loyal(o.id, family ? -35 : -7);
+        F()?.witness(o.id, first(c.name), family, now);
         log(o, now, 'Watched ' + c.name + ' be offered' + (family ? '. Will not forget it.' : '.'));
       }
     }
@@ -418,6 +421,7 @@ const Champs = (() => {
     const c = get(id);
     if (!c) return 'Gone.';
     if (c.busy === 'post') return `Works as the ${M().postHeld(id)?.name.toLowerCase()}.`;
+    if (c.busy === 'bed') return 'In the infirmary, sick for ' + Math.max(1, Math.ceil((c.sick - now) / 60000)) + ' more min.';
     if (c.busy) return 'Away on an expedition.';
     if (c.wound > now) return 'Wounded for ' + Math.ceil((c.wound - now) / 60000) + ' more min.';
     if (c.away > now) return 'Recovering for ' + Math.ceil((c.away - now) / 60000) + ' more min.';
@@ -428,7 +432,8 @@ const Champs = (() => {
     return '';
   }
   function autoParty(now = G().seen) {
-    const max = partyMax(), pool = list(c => !ready(c.id, now)).sort((a, b) => power(b.id) - power(a.id)), out = [];
+    const max = partyMax(), out = [], worth = c => power(c.id) * (F()?.is(c, 'unwilling') || F()?.is(c, 'sick') ? 0.85 : 1); // left at home unless clearly the better choice
+    const pool = list(c => !ready(c.id, now)).sort((a, b) => worth(b) - worth(a));
     const take = test => { const c = pool.find(o => !out.includes(o.id) && test(o)); if (c && out.length < max) out.push(c.id); };
     take(c => c.cls === 'warden'); if (!out.length) take(c => rowOf(c.cls) === 0);
     take(c => c.cls === 'mender');

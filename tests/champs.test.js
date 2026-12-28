@@ -23,7 +23,7 @@ for (const set of Object.values(H.LINES)) for (const [k, v] of Object.entries(se
   assert(['any', 'low', 'high', 'kid', 'spouse'].includes(k) || H.TRAITS[k], k); lines += v.length;
   for (const s of v) for (const m of s.match(/\{\w+\}/g) || []) assert(['{kid}', '{spouse}', '{home}', '{job}', '{ally}'].includes(m), s);
 }
-assert(lines >= 250 && Object.keys(H.LINES).length === 12);
+assert(lines >= 250 && Object.keys(H.LINES).length === 12 + Object.keys(H.FEELINGS).length);
 
 // calling, pity, cap
 assert.equal(C.cap(), 16);

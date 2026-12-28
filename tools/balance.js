@@ -2,6 +2,7 @@
 // node tools/balance.js [patch.js] [--nolegends] [--nights] [--dust=N]   (patch.js: module.exports = Balance => { ...overrides })
 const path = require('path'), { spawn } = require('child_process');
 // --nights: the breaks are 8 hours long, as for somebody who plays once a day
+// --nofeel: without feelings and sickness, to see what they cost
 // --deep: 3 seeds to floor 60 or 20 hours, to see where the climb stalls. --worlds=N plays more or fewer of them
 const args = process.argv.slice(2), opt = k => args.find(a => a.startsWith('--' + k));
 const deep = !!opt('deep'), TOP = deep ? 60 : 30, HOURS = deep ? 20 : 6;
@@ -14,7 +15,7 @@ function play(seed) {
   if (patch) require(path.resolve(patch))(Balance);
   const Sim = src('sim.js');
   src('data-heroes.js'); src('data-tower.js');
-  const Champs = src('champs.js'), Arena = src('arena.js'); src('data-meta.js'); const Meta = src('meta.js');
+  const Champs = src('champs.js'), Feel = opt('nofeel') ? null : src('feel.js'), Arena = src('arena.js'); src('data-meta.js'); const Meta = src('meta.js');
   const T = globalThis.TowerData, H = globalThis.HeroData;
   let now = new Date(2026, 11, 28, 9).getTime(), played = 0;
   Sim.create(seed); Meta.attach(Sim.S, now);
@@ -70,6 +71,7 @@ function play(seed) {
   }
   function manage() {
     claims();
+    if (Feel) for (const c of Feel.today(now).sick) Feel.toBed(c.id, now);
     // Legends: spend stardust as soon as there is enough
     if (!opt('nolegends') && G.floor.best >= Balance.legendFloor) for (const n of [10, 1]) for (;;) {
       const got = Sim.pull(n); if (!got) break;

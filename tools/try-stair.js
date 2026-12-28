@@ -11,7 +11,7 @@ module.exports = async ({ page }) => {
   await closeAll();
   // a party of five around floor 14
   await page.eval(`
-    const S = Sim.S, g = S.g; g.res.faith = 1e6; g.res.essence = 1e6; g.floor.best = 13; for (let n = 1; n <= 13; n++) g.floor.stars[n] = 1 + n % 3;
+    const S = Sim.S, g = S.g; g.res.faith = 1e6; g.res.essence = 1e6; g.floor.best = 13; g.dawn = 1e15; for (let n = 1; n <= 13; n++) g.floor.stars[n] = 1 + n % 3;
     g.build.barracks = 2; Champs.call(10, Date.now());
     for (const id of g.order) { const c = g.champs[id]; c.star = 3; Champs.giveXp(id, 30000); }
     Champs.autoParty(Date.now()); UI.go('stair'); return 1`);
@@ -68,7 +68,7 @@ module.exports = async ({ page }) => {
   const until = async (js, ms = 90000) => { for (let i = 0; i < ms / 300; i++) { if (await page.eval(`return !!(${js})`)) return true; await page.wait(300); } return false; };
   const skip = closeAll;
   if (PART.includes('end')) {
-    await page.eval('Sim.S.g.set.battle = 3; Sim.S.g.set.auto = true; return 1');
+    await page.eval('Sim.S.g.set.battle = 3; Sim.S.g.set.auto = true; for (const c of Champs.list()) c.wound = 0; return 1'); // anybody wounded in the parts before would open the floor page instead
     if (await page.eval('return !!window.__n')) await page.eval('__n.settle = 0; return 1');
     await start(2); assert(await until('document.querySelector(".st-summary")'), 'no victory');
     await page.wait(1500); await skip(); await page.wait(600); await shot('victory');

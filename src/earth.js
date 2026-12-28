@@ -123,21 +123,21 @@
         ${[['h', 'Heroes'], ['v', 'Villains']].map(([s, t]) => owned(s).length ? `<h3 class="h3">${t}</h3><div class="grid">${owned(s).map(c => card(c, 'ea-char')).join('')}</div>` : '').join('')}`,
     },
     char: {
-      sig: () => { const r = S.roster[sel.id]; return [sel.id, r.lvl, r.st, r.battle].join(); },
+      sig: () => { const r = S.roster[sel.id]; return [sel.id, r.lvl, r.st, r.battle, Sim.abed(sel.id)].join(); },
       html: () => {
-        const c = CHAR[sel.id], r = S.roster[sel.id], p = Sim.power(sel.id), free = r.st !== 'out' && !r.battle;
+        const c = CHAR[sel.id], r = S.roster[sel.id], p = Sim.power(sel.id), free = r.st !== 'out' && !r.battle && !Sim.abed(sel.id);
         return `<canvas class="ea-hero" width="300" height="315" data-art="legend:${c.key}"></canvas><h2 class="h2">${c.name}</h2><p>${RARITY[c.rar]} ${c.side === 'h' ? 'hero' : 'villain'}, level ${r.lvl}</p><p>“${c.line}”</p><p class="ea-now" data-ea="now"></p>
         <div class="ea-stats">${bar('chp', 'Health')}</div><p><b>${c.move}.</b> ${ABILITY[c.abil]}. Hits for about ${Math.round(p.pow)}, takes ${Math.round(p.hp)}.</p><p class="dim" data-ea="rec"></p>
         <h3 class="h3">${r.st === 'earth' ? 'Send somewhere else' : 'Send to Earth'}</h3><div class="ea-pair"><select data-ea="dest" data-city aria-label="City">${cityOpts(r.st === 'earth' ? r.city : city)}</select><button class="btn sm go" data-ea="send" data-do="ea-deploy" ${free ? '' : 'disabled'}>Send</button></div>
         <p class="dim">${c.side === 'h' ? 'Heroes help people around town and fly to any city under attack.' : 'Villains lurk, rob people, and attack within a few hours.'}</p>
         <div class="row">${r.st === 'earth' ? `<button class="btn sm" data-do="ea-locate" data-ea="loc">Find on map</button><button class="btn sm" data-do="ea-recall" data-ea="rcl" ${free ? '' : 'disabled'}>Call back</button>` : ''}<button class="btn sm ghost" data-do="ea-tab" data-id="roster">All Legends</button></div>`;
       },
-      tick: () => { const r = S.roster[sel.id], f = fighter(sel.id); $('now').textContent = r.st === 'ready' ? 'Ready, waiting for you' : r.st === 'out' ? r.did + ', back in ' + Math.max(1, Math.ceil((r.until - S.t) / 60)) + ' h' : r.did + ' (' + CITIES[r.city].name + ')'; setBar('chp', r.st === 'ready' ? 100 : r.st === 'out' ? 0 : 100 * (f ? f.hp / f.max : Math.min(1, r.hp / Sim.power(sel.id).hp))); $('rec').textContent = r.wins + ' wins, ' + r.losses + ' losses'; },
+      tick: () => { const r = S.roster[sel.id], f = fighter(sel.id); $('now').textContent = Sim.abed(sel.id) ? 'Sick, in the infirmary' : r.st === 'ready' ? 'Ready, waiting for you' : r.st === 'out' ? r.did + ', back in ' + Math.max(1, Math.ceil((r.until - S.t) / 60)) + ' h' : r.did + ' (' + CITIES[r.city].name + ')'; setBar('chp', r.st === 'ready' ? 100 : r.st === 'out' ? 0 : 100 * (f ? f.hp / f.max : Math.min(1, r.hp / Sim.power(sel.id).hp))); $('rec').textContent = r.wins + ' wins, ' + r.losses + ' losses'; },
     },
     battle: {
       sig: () => S.battles.map(b => b.id).join() + Object.keys(S.roster).map(k => k + S.roster[k].st + S.roster[k].battle).join(),
       html: () => {
-        const cards = s => owned(s).map(c => { const r = S.roster[c.key]; return card(c, 'ea-team', `aria-pressed="${team.has(c.key)}" ${r.st === 'out' || r.battle ? 'disabled' : ''}`); }).join('') || '<p class="dim">None yet.</p>';
+        const cards = s => owned(s).map(c => { const r = S.roster[c.key]; return card(c, 'ea-team', `aria-pressed="${team.has(c.key)}" ${r.st === 'out' || r.battle || Sim.abed(c.key) ? 'disabled' : ''}`); }).join('') || '<p class="dim">None yet.</p>';
         return `<h2 class="h2">Battle</h2>${S.battles.length ? `<h3 class="h3">Happening now</h3><div class="list">${S.battles.map(b => `<button class="item" data-do="ea-watch" data-id="${b.id}"><span><b>${CITIES[b.city].name}</b><small>${esc(b.f.map(f => f.name).join(', '))}</small></span></button>`).join('')}</div>` : ''}
         <h3 class="h3">Stage a battle</h3><p class="dim">At least one of each side. People nearby will run, and some will get hurt.</p><div class="ea-pair"><select data-ea="arena" data-city aria-label="City">${cityOpts(city)}</select><button class="btn sm go" data-do="ea-stage" data-ea="start">Fight</button></div><p class="dim" role="status" data-ea="did"></p>${owned().length ? '' : '<button class="btn sm" data-do="ea-go" data-id="summon">Call some fighters first</button>'}<h3 class="h3">Heroes</h3><div class="grid">${cards('h')}</div><h3 class="h3">Villains</h3><div class="grid">${cards('v')}</div>`;
       },

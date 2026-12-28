@@ -222,3 +222,19 @@ Half of the bot worlds end before floor 30. That stays: the game is meant to be 
 ## 2026-12-28: Two powers that differ are never shown as the same number
 The floor page could say "2.7k / Advised 2.7k, Risky", because both were rounded. When two different numbers would round to the same text, the floor page and the defeat page now write them out in full (`UI.pair`).
 Left as it is: a Titan fight that runs over the end of the week counts for the week it ends in. Scores are evened out between Titans, so this is fair, and tying it to the old week could throw the attempt away.
+
+## 2026-12-28: Champions have good and bad days, and can get sick
+Each champion has at most one feeling at a time (`feel`) and may be sick as well (`sick`). Twelve kinds in all; the words are in `HeroData.FEELINGS`, the numbers in `Balance.feel`, the rules in a file of their own, `src/feel.js`, because `champs.js` was long enough.
+- A day is 15 real minutes. Tying it to the calendar would show a player one mood per visit, and tying it to Earth's clock would let the speed button skip bad days.
+- Feelings have causes (a death, an offering, a defeat, many floors in one day, family at home, no friends) and traits change the odds. A stronger feeling is never replaced by a weaker one, so grief is not gone the next morning.
+- They multiply health, attack and defence directly, so "10% stronger" is exactly that, and the shown power and risk label include it.
+- Eager and left out of three floors in a row: demoralised. Retreats do not count, nor do people who could not have gone.
+- An unwilling fighter wears the party down in 60% of cases, after the fight.
+- Sick people infect one other in 15% of floors each until they are in the infirmary, which has one bed plus one per level. In bed they need half the time or less.
+- Nothing starts before floor 2 is cleared, to keep the opening simple. Ledger explains it the first time somebody is sick or eager.
+- "Floor N+1" opens the floor page instead of the fight when somebody is recovering, sick, eager and left out, or unwilling in the party. One more tap, but otherwise the list would hardly ever be seen.
+- With more than 12 champions the share of eager people falls, because only five can go and the rest would lose heart whatever the player did.
+- One floor still never costs a champion more than 15 morale, however many unwilling people were along.
+- Anger after an offering lowers defence and gives nothing in return, so it cannot look like a prize for it.
+120 simulated worlds with and 120 without: 69 against 67 pass floor 30, 22 against 29 reach 60, 0.44 against 0.41 deaths a fight. So the climb is about as hard as before, if anything a little harder at the top, and no foe was changed. (The first 60 worlds alone suggested it got easier; that was chance.)
+Rejected: several feelings at once (hard to read on a phone), and sick people who cannot fight at all (the choice to take them is the interesting part).

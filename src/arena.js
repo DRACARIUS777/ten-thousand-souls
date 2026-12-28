@@ -778,6 +778,7 @@ const Arena = (() => {
       C?.trial?.(alive, n); // reads the old best
       g.floor.stars[n] = Math.max(g.floor.stars[n] || 0, r.stars); g.floor.best = Math.max(g.floor.best, n);
     }
+    out.feels = globalThis.Feel?.floor(b.party, r, { n }, out.first, now) || []; // who was worn down, let down or infected by it
     for (const [c, was] of heart) c.morale = Math.max(c.morale, was - bal.loseMorale); // one bad floor cannot break a roster
     for (const [enemy, k] of Object.entries(r.kills)) M?.emit?.('kill', { enemy, n: k });
     M?.emit?.('floor', { n, win: r.win, first: out.first, stars: r.stars });

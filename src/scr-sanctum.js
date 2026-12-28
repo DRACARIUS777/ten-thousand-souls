@@ -18,7 +18,9 @@
     circle: () => '<p><button class="btn go" data-sa="go" data-id="summon">Make a Call</button></p>',
     barracks: () => `<p>${Champs.beds()} of ${Champs.cap()} beds taken.</p><p><button class="btn" data-sa="go" data-id="champs">See who sleeps here</button></p>`,
     yard: () => `<p>Resting champions earn <b>${eff('yardXp')}</b> XP a minute.</p><div class="list">${spare().slice(0, 12).map(c => champRow(c, `Level ${c.lvl} ${bar(100 * c.xp / Champs.xpNeed(c.lvl))}`)).join('') || '<p class="empty">Everyone is busy.</p>'}</div>`,
-    infirmary: () => { const now = Date.now(), sick = Champs.list(c => c.wound > now || c.away > now); return `<div class="list">${sick.map(c => champRow(c, `Back in ${left(Math.max(c.wound, c.away))}`)).join('') || '<p class="empty">Every bed is made. Lovely.</p>'}</div>`; },
+    infirmary: () => { const now = Date.now(), sick = Champs.list(c => c.wound > now || c.away > now); const F = globalThis.Feel, t = F.today(now), b = F.beds();
+      const ill = [...t.bed.map(c => champRow(c, `Sick, in bed. Well in ${left(c.sick)} <button class="btn sm ghost" data-sa="unbed" data-id="${c.id}">Get them up early</button>`)), ...t.sick.map(c => champRow(c, `Sick, and walking about. Well in ${left(c.sick)} <button class="btn sm" data-sa="bed" data-id="${c.id}"${b.used < b.all && c.busy !== 'exped' ? '' : ' disabled'}>Put to bed</button>`))];
+      return `<p>${b.used} of ${b.all} sick beds taken. In bed they get well sooner and nobody catches it.</p><div class="list">${[...ill, ...sick.map(c => champRow(c, `Back in ${left(Math.max(c.wound, c.away))}`))].join('') || '<p class="empty">Every bed is made. Lovely.</p>'}</div>`; },
     forge: () => {
       const items = Object.values(G().gear).sort((a, b) => b.rar - a.rar || b.lvl - a.lvl), top = Math.min(HeroData.GEAR.maxLevel, eff('forgeMax') || HeroData.GEAR.maxLevel);
       const junk = items.filter(i => i.who == null && !i.lock && i.rar === 0);
@@ -58,7 +60,7 @@
   // ---- expeditions ----
   function errands() {
     const M = Meta(); if (!M?.expedKinds) return '<p class="empty">The errand board is being nailed up. Come back shortly.</p>';
-    const kinds = M.expedKinds(), out = G().exped, free = Champs.list(c => !c.busy && !(c.wound > Date.now()) && !(c.away > Date.now()));
+    const kinds = M.expedKinds(), out = G().exped, free = Champs.list(c => !c.busy && !c.sick && !(c.wound > Date.now()) && !(c.away > Date.now()));
     return `<p class="dim">Safe work, real hours. Nobody is ever hurt on an errand.</p><div class="list">${out.map((e, i) => `<div class="item"><span class="sc-grow"><b>${esc(kinds.find(k => k.id === e.kind)?.name || e.kind)}</b><br><small>${e.champs.map(id => esc(first(Champs.get(id)?.name || ''))).join(', ')}. ${left(e.end)}</small></span><button class="btn sm go" data-sa="claim" data-id="${i}"${e.end > Date.now() ? ' disabled' : ''}>Collect</button></div>`).join('')}</div>
       <h3 class="h3">Send someone</h3><div class="list">${kinds.filter(k => k.unlocked).map(k => `<button class="item" aria-pressed="${trip === k.id}" data-sa="trip" data-id="${k.id}"><span><b>${esc(k.name)}</b> <small>${k.hours} h</small><br><small>${esc(k.text)}</small></span></button>`).join('')}</div>
       ${trip ? `<p>Choose up to three.</p><div class="list">${free.map(c => `<button class="item" aria-pressed="${crew.has(c.id)}" data-sa="crew" data-id="${c.id}">${face(c)}<span><b>${esc(c.name)}</b><br><small>${HeroData.CLASSES[c.cls].name}${G().party.includes(c.id) ? ', will leave the party' : ''}</small></span></button>`).join('') || '<p class="empty">Nobody is free.</p>'}</div><div class="row end"><button class="btn go" data-sa="send"${crew.size ? '' : ' disabled'}>Send ${crew.size || ''}</button></div>` : ''}`;
@@ -89,6 +91,7 @@
       const next = pool[Math.floor(Sim.rand() * pool.length)]; c.skills[c.skills.indexOf(b.dataset.skill)] = next;
       UI.toast(`${first(c.name)} now knows ${HeroData.SKILLS[next].name}.`); spent();
     } else if (a === 'perk') { if (Meta().buyPerk(id)) spent(); }
+    else if (a === 'bed' || a === 'unbed') { if (a === 'bed') UI.toBed([+id]); else Feel.leaveBed(+id, Date.now()); sound('tap'); UI.save(); UI.refresh(); redraw(); }
     else if (a === 'hire') { hiring = id || null; redraw(); sheet.m.el.scrollTop = 0; }
     else if (a === 'appoint' || a === 'dismiss') { const no = Meta().appoint(a === 'dismiss' ? id : hiring, a === 'dismiss' ? null : +id); if (no) return UI.toast(no); hiring = null; sound('tap'); UI.save(); UI.refresh(); redraw(); sheet.m.el.scrollTop = 0; }
     else if (a === 'trip') { trip = id; redraw(); }
