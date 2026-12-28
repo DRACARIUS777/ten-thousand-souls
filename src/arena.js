@@ -131,7 +131,7 @@ const Arena = (() => {
       info = { ...info, name: o.titan.name || 'Titan', kind: 'boss', objective: 'boss', boss: id, enemies: [id], waves: [[id]], mods: [], intro: 'It does not fall. See how much of it you can.' };
     }
     const b = {
-      t: 0, tick: 0, seed, rs: seed || 1, floor: n, info, energy: 30 + (o.perks?.energyStart || 0), powers: (o.powers || []).filter(id => T().POWERS[id]).map(id => ({ id, cd: 0 })),
+      t: 0, tick: 0, seed, rs: seed || 1, floor: n, info, blow: c?.blow || B().foe(n), /* one ordinary foe: hazards and smite scale off it */ energy: 30 + (o.perks?.energyStart || 0), powers: (o.powers || []).filter(id => T().POWERS[id]).map(id => ({ id, cd: 0 })),
       units: [], shots: [], zones: [], wave: 0, waves: info.waves.length, timeLeft: titan ? 60 : info.objective === 'hold' ? (n < 6 ? 22 : 32) : B().floorTime, prop: null, ev: [], q: [], over: false,
       uid: 0, titan, perks: o.perks || {}, energyRate: effect('energyRate', 1), bleed: B().bleedTicks + effect('bleedTicks', 0), party: party.map(f => f.id), downed: [], dead: [], kills: {}, damage: 0, auto: false, win: false, withdrew: false, settled: false, grudge: 1,
     };
@@ -258,7 +258,7 @@ const Arena = (() => {
     }
     dmg = Math.max(1, Math.round(dmg * (0.92 + rnd(b) * 0.16)));
     if (u.side === 'us') u.took = (u.took || 0) + dmg; else if (src) src.dealt = (src.dealt || 0) + Math.min(dmg, u.hp);
-    if (u.side === 'them') b.damage += b.titan ? dmg : Math.min(dmg, u.hp);
+    if (u.side === 'them') b.damage += b.titan ? dmg * (T().BOSSES[b.info.boss].titan || 1) : Math.min(dmg, u.hp); // evened out between Titans here, so the counter, the result page and the saved best agree
     const mirror = u.buffs.find(f => f.k === 'reflect');
     if (mirror && src && !o.flat) hurt(b, u, src, Math.min(dmg * mirror.v, src.max * 0.12), { flat: true });
     let left = dmg;
@@ -532,7 +532,7 @@ const Arena = (() => {
   // ---- bosses and elites ----
   function mechanics(b, u) {
     if (!standing(u) || stunned(u) || b.over) return;
-    const atk = B().foe(b.floor).atk; // hazards scale off an ordinary blow on this floor
+    const atk = b.blow.atk;
     for (const m of u.mech) {
       if (m.type === 'split' || m.type === 'enrage') {
         if (m.done || u.hp > u.max * m.at) continue;
@@ -586,7 +586,7 @@ const Arena = (() => {
       u.tried = true; at.x = u.x; at.y = u.y;
       rise(b, u, Math.min(1, 0.45 * mul), null);
     } else if (id === 'smite') {
-      const dmg = B().foe(b.floor).hp * 1.3 * mul;
+      const dmg = b.blow.hp * 1.3 * mul;
       b.zones.push({ x: at.x, y: at.y, r: 85, kind: 'smite', life: 4, max: 4 });
       for (const u of them) if (dist(at, u) <= 85 + 15 * (u.scale - 1)) { hurt(b, null, u, dmg, { flat: true }); if (standing(u) && !u.boss) addBuff(u, 'stun', 0, 6, 0); }
     } else if (id === 'mend') {
@@ -616,7 +616,7 @@ const Arena = (() => {
     if (can('ward') && us.filter(u => u.hp < u.max * 0.7 && !u.shield).length >= 2) return cast(b, 'ward');
     if (can('slow') && (boss || them.length >= 6)) return cast(b, 'slow');
     if (can('inspire') && (boss || them.length >= 4) && b.energy >= 60) return cast(b, 'inspire');
-    if (can('smite') && (b.energy >= 55 || them.some(u => u.hp < B().foe(b.floor).hp))) {
+    if (can('smite') && (b.energy >= 55 || them.some(u => u.hp < b.blow.hp))) {
       let best = them[0], score = -1;
       for (const u of them) { let s = 0; for (const v of them) if (dist(u, v) <= 85) s += v.role === 'healer' ? 2 : 1; if (s > score) { score = s; best = u; } }
       cast(b, 'smite', best.x, best.y);
@@ -734,7 +734,7 @@ const Arena = (() => {
     const M = globalThis.Meta, C = globalThis.Champs, S = globalThis.Sim?.S, g = S?.g, r = done(b), bal = B(), n = b.floor;
     const champ = id => C?.get?.(id);
     const addLine = (id, moment) => { const c = champ(id), who = c?.name, text = C?.line?.(id, moment); if (text) out.lines.push({ id, who, text }); };
-    if (b.titan) { M?.titanScore?.(Math.round(r.damage * (T().BOSSES[b.info.boss]?.titan || 1)), now); return out; }
+    if (b.titan) { M?.titanScore?.(Math.round(r.damage), now); return out; }
     if (g) { out.first = r.win && n > g.floor.best; g.floor.tries[n] = (g.floor.tries[n] || 0) + 1; }
     if (g) { const fails = g.floor.fails ||= {}; if (r.win) delete fails[n]; else fails[n] = (fails[n] || 0) + 1; }
     const heart = Object.values(g?.champs || {}).map(c => [c, c.morale]);

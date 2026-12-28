@@ -575,7 +575,7 @@ if (globalThis.UI) {
     };
     const rows = alive.map(id => {
       const c = C().get(id), was = s.snaps[id], up = c.lvl - was.lvl, k = c.lvl >= Balance.cap(c.star) ? 1 : c.xp / C().xpNeed(c.lvl), from = up ? 0 : was.xp / C().xpNeed(was.lvl);
-      return `<li><canvas width="80" height="90" data-art="champ:${esc(id)}"></canvas><div><b>${esc(c.name)}</b><span class="bar"><i style="width:${clamp01(from) * 100}%" data-to="${clamp01(k) * 100}"></i></span>${learned(id)}</div>${up > 0 ? `<em class="tag">Level ${c.lvl}</em>` : `<small>Level ${c.lvl}</small>`}${c.wound > Date.now() ? '<small class="st-hurt">Wounded</small>' : ''}</li>`;
+      return `<li><canvas width="80" height="90" data-art="champ:${esc(id)}"></canvas><div><b>${esc(c.name)}</b><span class="bar"><i style="width:${clamp01(from) * 100}%" data-to="${clamp01(k) * 100}"></i></span>${learned(id)}</div>${up > 0 ? `<em class="tag">Level ${c.lvl}</em>` : `<small>Level ${c.lvl}</small>`}${c.away > Date.now() ? '<small class="st-hurt">Fell, away to recover</small>' : c.wound > Date.now() ? '<small class="st-hurt">Wounded</small>' : ''}</li>`;
     }).join('');
     const loot = (out.loot || []).map(gid => { const it = G().gear[gid]; return it ? `<div class="card r${it.rar}"><canvas width="80" height="80" data-art="gear:${esc(gid)}"></canvas><b>${esc(it.name)}</b></div>` : ''; }).join('');
     const quote = line ? `<p class="st-quote">“${esc(line)}”${who ? ` <small>${esc(who)}</small>` : ''}</p>` : '';

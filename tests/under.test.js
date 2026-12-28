@@ -139,4 +139,14 @@ assert(smart.win >= 0.45 && smart.win <= 0.78, 'depth 0 ' + smart.win);
 assert(smart.win >= random.win + 0.12, 'picks should matter');
 assert(d5.win < smart.win && d10.win <= d5.win && d20.win <= d10.win, 'deeper is harder');
 assert(strong.win >= 0.2 && strong.win <= 0.8, 'the bottom is for the strong, but it can be beaten: ' + strong.win);
+{ // a tougher Stair must not reach down here through smite and hazards, and floor 100 on is one curve again
+  const b = A.make({ floor: 48, party: [], seed: 1, custom: { name: 'x', kind: 'normal', objective: 'slay', act: 5, waves: [['glazier']], triggers: [], hp: {}, blow: Balance.underBlow(48) } });
+  assert(b.blow.hp < Balance.foe(48).hp && A.make({ floor: 48, party: [], seed: 1 }).blow.hp === Balance.foe(48).hp);
+  for (const n of [12, 30, 100, 130]) assert(Math.abs(Balance.underBlow(n).hp - Balance.foe(n).hp) < 1e-6);
+}
+{ // the damage counted against a Titan is the number that is saved
+  const g = Sim.S.g; g.titan = { week: Meta.weekKey(NOW), best: 0, tries: 0, claimed: [] };
+  const ids = C.callFree(3, NOW).map(x => x.id), b = A.make({ titan: 5, party: ids.map(C.fighter), seed: 3 }); while (!b.over) A.step(b);
+  A.settle(b, NOW); assert(b.damage > 0 && g.titan.best === A.done(b).damage);
+}
 console.log('under ok');

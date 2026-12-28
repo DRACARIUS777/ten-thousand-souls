@@ -226,7 +226,7 @@ const Under = (() => {
     return A().make({
       party, floor: lvl, seed, powers: Object.entries(T.POWERS).filter(([, p]) => p.floor <= G().floor.best).map(([id]) => id),
       custom: {
-        name: `The Undercroft, room ${node.step + 1}`, kind: node.kind === 'fight' ? 'normal' : node.kind, objective: node.kind === 'boss' ? 'boss' : 'slay', act: r.act, waves, time: U.time,
+        name: `The Undercroft, room ${node.step + 1}`, kind: node.kind === 'fight' ? 'normal' : node.kind, objective: node.kind === 'boss' ? 'boss' : 'slay', act: r.act, waves, time: U.time, blow: B().underBlow(lvl),
         intro: node.label, triggers, hp: r.hp, ally: t.ally, foe: { ...t.foe, hp: (t.foe.hp || 1) * own.hp * U.hp * (node.kind === 'boss' ? U.bossHp * t.boss : 1), atk: (t.foe.atk || 1) * own.atk * U.atk * (node.kind === 'boss' ? U.bossAtk : 1) },
         heal: t.heal, energy: t.energy, bleed: t.bleed,
       },

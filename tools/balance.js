@@ -2,10 +2,10 @@
 // node tools/balance.js [patch.js] [--nolegends] [--nights] [--dust=N]   (patch.js: module.exports = Balance => { ...overrides })
 const path = require('path'), { spawn } = require('child_process');
 // --nights: the breaks are 8 hours long, as for somebody who plays once a day
-// --deep: 3 seeds to floor 60 or 20 hours, to see where the climb stalls
+// --deep: 3 seeds to floor 60 or 20 hours, to see where the climb stalls. --worlds=N plays more or fewer of them
 const args = process.argv.slice(2), opt = k => args.find(a => a.startsWith('--' + k));
 const deep = !!opt('deep'), TOP = deep ? 60 : 30, HOURS = deep ? 20 : 6;
-const SEEDS = deep ? [1, 2, 3] : Array.from({ length: opt('worlds') ? +opt('worlds').split('=')[1] : 6 }, (_, i) => i + 1), ROWS = [1, 3, 5, 8, 10, 11, 12, 13, 14, 15, 16, 18, 20, 25, 30, ...(deep ? [35, 40, 45, 50, 55, 60] : [])];
+const SEEDS = Array.from({ length: opt('worlds') ? +opt('worlds').split('=')[1] : deep ? 3 : 6 }, (_, i) => i + 1), ROWS = [1, 3, 5, 8, 10, 11, 12, 13, 14, 15, 16, 18, 20, 25, 30, ...(deep ? [35, 40, 45, 50, 55, 60] : [])];
 const patch = args.find(a => !a.startsWith('--'));
 
 function play(seed) {
@@ -166,7 +166,7 @@ if (opt('seed')) {
     // what the risk labels in scr-stair.js promise: party power against advised power, in real fights
     console.log('power/advised  fights   won  somebody died  deaths each');
     const F = all.flatMap(r => r.fights), edges = [0, 0.77, 1, 1.3, 99] /* the four labels */;
-    for (const [name, ok] of [['all', () => 1], ['1-10', n => n <= 10], ['11-20', n => n > 10 && n <= 20], ['21-30', n => n > 20 && n <= 30], ['31+', n => n > 30], ['11+ plain', n => n > 10 && n % 5], ['11+ elite', n => n > 10 && n % 5 === 0], ['5 and 10', n => n <= 10 && n % 5 === 0]]) for (let i = 0; i + 1 < edges.length; i++) {
+    for (const [name, ok] of [['all', () => 1], ['1-10', n => n <= 10], ['11-20', n => n > 10 && n <= 20], ['21-30', n => n > 20 && n <= 30], ['31-60', n => n > 30], ['31+ plain', n => n > 30 && n % 5], ['31+ elite', n => n > 30 && n % 5 === 0], ['11+ plain', n => n > 10 && n % 5], ['11+ elite', n => n > 10 && n % 5 === 0], ['5 and 10', n => n <= 10 && n % 5 === 0]]) for (let i = 0; i + 1 < edges.length; i++) {
       const f = F.filter(x => ok(x[0]) && x[1] >= edges[i] && x[1] < edges[i + 1]); if (!f.length) continue;
       console.log(name.padEnd(10), String(edges[i]).padStart(5) + '+', fix(f.length), fix(100 * mean(f.map(x => x[2]))) + '%', fix(100 * mean(f.map(x => x[3] ? 1 : 0))) + '%', fix(mean(f.map(x => x[3])), 2));
     }

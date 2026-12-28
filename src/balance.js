@@ -8,11 +8,17 @@ const Balance = (() => {
   };
   // health and attack of one ordinary foe; late floors are shaped on what a party can actually own.
   // The step after 10 is the fifth place in the party and the legends, who arrive together.
-  const FOE_HP = [[1, 163], [4, 185], [7, 312], [10, 515], [12, 1850], [14, 2280], [15, 2570], [20, 2870], [25, 3050], [30, 3590], [45, 3920], [60, 4520], [100, 9900]];
-  const FOE_ATK = [[1, 15], [4, 19], [7, 35], [10, 61], [12, 142], [14, 165], [15, 181], [20, 199], [25, 211], [30, 254], [45, 268], [60, 299], [100, 593]];
+  // The point at 200 only holds the slope the endless floors always had.
+  const FOE_HP = [[1, 163], [4, 185], [7, 312], [10, 515], [12, 1850], [14, 2280], [15, 2570], [20, 2870], [25, 3050], [30, 3590], [35, 4250], [45, 4900], [60, 5880], [100, 9900], [200, 70290]];
+  const FOE_ATK = [[1, 15], [4, 19], [7, 35], [10, 61], [12, 142], [14, 165], [15, 181], [20, 199], [25, 211], [30, 254], [35, 297], [45, 335], [60, 389], [100, 593], [200, 3285]];
   // the Undercroft keeps its own middle floors, so that making the Stair harder does not reach down there
   const UNDER_HP = [[1, 163], [4, 185], [7, 309], [10, 466], [12, 1100], [15, 1590], [20, 1710], [25, 1760], [30, 2300], [45, 2640], [60, 3360], [100, 8400]];
   const UNDER_ATK = [[1, 15], [4, 19], [7, 35], [10, 55], [12, 97], [15, 125], [20, 128], [25, 130], [30, 168], [45, 182], [60, 222], [100, 504]];
+  // ... and so do its smite and boss hazards, which the Stair also made stronger between 30 and 100
+  const UNDER_BLOW = { hp: [[30, 3590], [45, 3920], [60, 4520], [100, 9900]], atk: [[30, 254], [45, 268], [60, 299], [100, 593]] };
+  // advised power over the typical party: up to this floor, on ordinary floors, on elite and boss floors.
+  // It is what bot fights needed for even odds (tools/balance.js prints them)
+  const ADVISE = [[4, 0.7, 0.7], [10, 1, 1.4], [11, 1.65, 1.9], [19, 1.85, 1.9], [30, 2.05, 2.35], [39, 1.65, 1.9], [44, 2, 2.2], [Infinity, 1.65, 1.9]];
   const grow = (lvl, star) => (1 + 0.09 * (lvl - 1)) * Math.pow(1.28, star - 1);
   return {
     // champions: multiply by the class factors (around 1.0) in HeroData.CLASSES
@@ -37,11 +43,12 @@ const Balance = (() => {
     under: { offset: -2, perStep: 0.4, hp: 1.12, atk: 1.1, bossHp: 1, bossAtk: 1, foes: 6, time: 90, breather: 0.12, rest: 0.35,
       pay: 0.12, eventPay: 0.15, winPay: 1, depthPay: 0.1, dust: 40, fullRuns: 3, repeat: 0.4 },
     underFoe: n => ({ hp: along(UNDER_HP, n) / along(FOE_HP, n), atk: along(UNDER_ATK, n) / along(FOE_ATK, n) }), // times a Stair foe of the same floor
+    underBlow: n => n > 30 && n < 100 ? { hp: along(UNDER_BLOW.hp, n), atk: along(UNDER_BLOW.atk, n) } : { hp: along(FOE_HP, n), atk: along(FOE_ATK, n) },
     partyMax: best => best >= 10 ? 5 : best >= 5 ? 4 : 3,
     // enemies: one ordinary foe on floor n; elites x3 hp x1.4 atk, bosses x11 hp x1.9 atk
     foe: n => ({ hp: along(FOE_HP, n), atk: along(FOE_ATK, n), def: 4 + n * 1.1 }),
     elite: { hp: 3, atk: 1.4 }, boss: { hp: 11, atk: 1.9 },
-    advise: n => n > 30 ? 1.65 : n > 20 ? (n % 5 ? 1.8 : 2.05) : n > 10 ? (n % 5 ? 1.65 : 1.9) : n % 5 === 0 ? 1.4 : n < 5 ? 0.7 : 1, // advised power over the typical party: what bot fights needed for even odds (tools/balance.js prints them)
+    advise: n => ADVISE.find(r => n <= r[0])[n % 5 ? 1 : 2],
     foeCount: n => Math.min(16, 5 + Math.floor(n / 4)), // whole floor, spread over its waves
     floorTime: 75, // seconds before a floor is lost
     // rewards for a first clear; later clears give `repeat` of it and no stardust
