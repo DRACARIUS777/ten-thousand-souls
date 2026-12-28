@@ -46,7 +46,7 @@ A button carries `data-do` and `data-id`. `ui.js` finds the handler of the open 
 4. `Champs.remove` (death, release, offering) empties the post.
 
 ## Undercroft
-`scr-under` → `Under.start` builds the map → `Under.enter` gives an event or a battle → `UI.go('battle', {battle, done})` → `Under.settleFight` → `Under.pick` a boon → next room → `Under.finish` pays.
+`scr-under` → `Under.start` builds the map → `Under.enter` gives an event or a battle (its smite and hazards scale off `Balance.underBlow`, not the Stair's foes) → `UI.go('battle', {battle, done})` → `Under.settleFight` → `Under.pick` a boon → next room → `Under.finish` pays.
 
 ## Earth
 `Sim.step` runs daily life through the `due` list (who needs a decision now), then `social`, `charLife` and `battleStep`. `earth.js` handles the camera, taps and miracles, and `draw.js` paints. `Meta.breachClock` warns, then calls `Sim.breach`.

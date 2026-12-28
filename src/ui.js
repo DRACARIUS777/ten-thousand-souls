@@ -15,6 +15,8 @@ const UI = (() => {
     const [d, u] = a < 1e6 ? [1e3, 'k'] : a < 1e9 ? [1e6, 'M'] : [1e9, 'B'], v = n / d;
     return (Math.abs(v) < 100 ? Math.floor(v * 10) / 10 : Math.floor(v)) + u;
   }
+  // two numbers to compare: written out in full when rounding would make different ones look the same
+  const pair = (a, b) => num(a) === num(b) && Math.floor(a) !== Math.floor(b) ? [a, b].map(n => String(Math.floor(n))) : [num(a), num(b)];
   const icon = name => `<span class="ic ic-${name}" aria-hidden="true">${Art()?.icon?.(name) || ''}</span>`;
   // potential as a letter: F can never pass one star, S can reach seven
   const grade = c => c.pot ? `<span class="pot p${c.pot}" role="img" aria-label="Potential ${'FEDCBAS'[c.pot - 1]}" title="Potential: can reach ${c.pot} stars">${'FEDCBAS'[c.pot - 1]}</span>` : '';
@@ -224,7 +226,7 @@ const UI = (() => {
     earthOn: true, busy: false, play, frac: 0, current: null, track: 'earth',
     screen: (name, def) => { screens[name] = def; }, on: (name, fn) => { actions[name] = fn; },
     tick: (dt, now) => cur?.tick?.(dt, now), go, refresh, pulse, start, unlocked,
-    esc, num, stars, grade, marks, icon, champCard, paint, html, toast, modal, confirm, scene, reward, fly,
+    esc, num, pair, stars, grade, marks, icon, champCard, paint, html, toast, modal, confirm, scene, reward, fly,
     save: () => {}, newWorld: () => {}, adopt: () => {}, // filled in by main.js, which owns storage
   };
   return api;

@@ -206,7 +206,7 @@ Elite and boss floors from 31 on now advise 15% more than ordinary ones, the sam
 The same 31 worlds after the change: the four labels win 4, 51, 81 and 98% on ordinary floors 31 to 45, and 0, 18, 65 and 100% on elite and boss floors. First tries won: 90% and 86% on ordinary floors (31 to 45, 46 to 60), 78% on elites and bosses. 13 worlds still reach floor 60. On floors 61 to 99 the labels were checked with stand-in parties and still fit.
 Rejected: 20, 38 and 50% more. Only 2 of the 31 worlds got to floor 60 and the floor 40 boss stopped nearly everybody. A strong party still goes through this stretch quickly; that comes from the party growing with every first clear, not from the foes, and is left alone.
 
-## 2026-12-28: The advised power on floors 12 to 40 is raised to what fights really need
+## 2026-12-28: The advised power on floors 12 to 44 is raised to what fights really need
 60 simulated worlds, 20 hours each, showed the labels too friendly in places: "Could go either way" won 47% on floors 21 to 24, 44% on 20, 38% on 25 and 52% at the floor 40 boss, while it wins about 80% elsewhere. The advice (`Balance.advise`) is now higher on 12 to 19 (1.65 to 1.85 times the typical party), on 20 to 30 (2.05, and 2.35 on elite and boss floors), on 40 (2.2) and on 41 to 44 (2, because the tougher foes there won too many even fights when it was played). The numbers are one table, `ADVISE`. Reading the same fights again under the new advice, the label wins 73% on 12 to 19, 69% on 21 to 24, 81% on 26 to 29 and 71% on 20. Floor 25 stays harsher than its label (42%), but there were only 24 such fights.
 No foe changed: the climb is as hard as before, it just says so. That fits the direction of the game.
 The advice now drops from 2703 on floor 30 to 1922 on 31. That is honest: the first floors of act four are easier than the end of act three.
@@ -214,3 +214,11 @@ Rejected: a weaker floor 40 boss. After the change above only 3 of 60 worlds end
 
 ## 2026-12-28: Titan damage is evened out while it is counted
 Each Titan has a factor that makes scores comparable from week to week. It was applied only when the score was saved, so the fight and the result page showed another number, and the page could call something a new best that was not. `Arena` now applies it to each hit, and every place shows the same number. Saved bests stay valid, because they always had the factor.
+
+## 2026-12-28: The climb from floor 30 to 60 keeps its rewards, and floors 15 to 30 stay a filter
+A strong party gets from floor 30 to 60 in about 45 minutes of bot time. Two smaller rewards for floors 31 to 60 were tried on the 31 worlds that pass floor 30: 60% of the XP with 70% of the essence, and 40% with 50%. Worlds that reach floor 60 fell from 13 to 6 and to 2, and the 6 that still did it took just as long (39 minutes). Less growth does not make the climb longer, it only makes more worlds stop, so both were rejected.
+Half of the bot worlds end before floor 30. That stays: the game is meant to be unforgiving, and the labels now warn honestly.
+
+## 2026-12-28: Two powers that differ are never shown as the same number
+The floor page could say "2.7k / Advised 2.7k, Risky", because both were rounded. When two different numbers would round to the same text, the floor page and the defeat page now write them out in full (`UI.pair`).
+Left as it is: a Titan fight that runs over the end of the week counts for the week it ends in. Scores are evened out between Titans, so this is fair, and tying it to the old week could throw the attempt away.
