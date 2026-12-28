@@ -128,6 +128,8 @@
       const pose = { state: Math.abs(Math.cos(a)) > 0.35 ? 'walk' : 'idle', t: t + i, face: Math.cos(a) > 0 ? 1 : -1 };
       if (c.kind === 'legend') A?.legend?.(g, c.key, x, y, size, pose); else A?.soul?.(g, c.look, c.cls, c.star, x, y, size, pose);
       const s = w.el.style; s.transform = `translate(${x - 24}px,${y - size}px)`; s.height = size + 'px';
+      // whoever strolls past the middle of a building or its name must not catch the tap meant for it
+      s.pointerEvents = Object.values(spots).some(b => Math.abs(x - b.x - b.w / 2) < 24 + b.w * 0.15 && y > b.y + b.h * 0.35 && y - size < b.y + b.h + 12) ? 'none' : '';
       if (bubble?.id === w.id) bubble.el.style.transform = `translate(${Math.max(4, Math.min(W - 224, x - 110))}px,${Math.max(4, y - size - 12)}px) translateY(-100%)`;
     });
     if (fx && A?.fx) { const k = (t - fx.at) / 0.9, s = spots[fx.k]; if (k >= 1 || !s) fx = null; else { A.fx(g, 'levelup', s.x + s.w / 2, s.y + s.h * 0.6, k, s.w * 0.8); A.fx(g, 'burst', s.x + s.w / 2, s.y + s.h * 0.4, k, s.w * 0.6); } }

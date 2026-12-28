@@ -423,6 +423,7 @@ const Champs = (() => {
     if (c.away > now) return 'Recovering for ' + Math.ceil((c.away - now) / 60000) + ' more min.';
     if (c.kind === 'legend' && G().floor.best < B().legendFloor) return 'Legends wait until floor ' + B().legendFloor + ' is cleared.';
     if (c.kind === 'legend' && Si().S.roster[c.key]?.st === 'out') return 'Still recovering on Earth.';
+    if (c.kind === 'legend' && Si().S.roster[c.key]?.battle) return 'Fighting on Earth just now.'; // setParty would drop them and leave the place empty
     if (c.morale < 25 && c.loyalty < 70) return 'Refuses to go. Morale is too low.';
     return '';
   }

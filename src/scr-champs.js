@@ -62,7 +62,7 @@
     return out;
   }
   const pct = v => (v > 0 ? '+' : '') + Math.round(v * 100) + '%';
-  const gearText = it => Object.entries(gearStats(it)).map(([k, v]) => `${STATS[k] || k} ${pct(v)}`).join(', ') + (it.unique ? '. ' + D().UNIQUES[it.unique].text : '');
+  const gearText = it => Object.entries(gearStats(it)).map(([k, v]) => `${STATS[k] || k} ${pct(v)}`).join(', ') + (it.unique && D().UNIQUES[it.unique].fx.type !== 'passive' ? '. ' + D().UNIQUES[it.unique].text : ''); // a plain stat is already in the sum
   globalThis.GearText = gearText; // the forge lists the same pieces
   function gearPicker(c, slot) {
     const worn = G().gear[c.gear[slot]], base = gearStats(worn);

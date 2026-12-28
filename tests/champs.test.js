@@ -103,6 +103,15 @@ assert(C.unequip(a.id, 'charm') && C.salvage([uid]) > 0);
   for (const x of [keen, calm, idle, split, o]) C.release(x.id, 0);
 }
 
+// a legend in the middle of a battle on Earth cannot climb, and the best party fills that place with somebody else
+{
+  g.floor.best = 10; const key = Sim.CHARS[0].key || Sim.CHARS[0].id, had = Sim.S.roster[key]; Sim.S.roster[key] = { lvl: 1, st: 'ready', battle: 0 };
+  const id = C.addLegend(key, 0), l = C.get(id); Object.assign(l, { star: 6, lvl: 40 }); while (C.list(c => !C.ready(c.id, 0)).length < 7) C.callFree(1, 0);
+  C.autoParty(0); assert(g.party.includes(id) && g.party.length === 5);
+  Object.assign(Sim.S.roster[key], { st: 'earth', battle: 1 }); assert(/Fighting/.test(C.ready(id, 0))); C.autoParty(0); assert(!g.party.includes(id) && g.party.length === 5, 'nobody took the empty place');
+  delete g.champs[id]; g.order = g.order.filter(x => x !== id); if (had) Sim.S.roster[key] = had; else delete Sim.S.roster[key]; C.setParty([]);
+}
+
 // party
 g.floor.best = 10;
 const party = C.autoParty(0);

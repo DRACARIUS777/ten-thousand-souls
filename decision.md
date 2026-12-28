@@ -183,3 +183,12 @@ Every reward of every player now lands up to 15% above or below what the floor p
 Being cruel takes nothing away: offerings give what they always gave, and normal rewards stay the same.
 Measured over 32 simulated worlds each: a kind player got a lucky win on 7 to 8% of wins from floor 20 (25% more on average), a cruel one met a stronger boss on 16 to 26% of boss fights (12% stronger on average). Deaths, kind: 619 in steady play, 525 with one session a day, 2051 without legends. Deaths, cruel: 537 and 423, so being cruel is no punishment. (The bot only counts as cruel there; it did not get the strength real offerings give.)
 Rejected: fixed bonuses, because players would work them out; lower rewards for cruel players, because kindness should be rewarded without punishing the rest; and showing it through Grace and Dread, which are the public side and stay as they were.
+
+## 2026-12-28: Floors 10 to 20 are played by taps from worlds the bot brought there
+`tools/natural.js` can go on from a saved world (`START=world.json TOP=20`). A new game needs most of its time to reach floor 10, so the floors after it were never seen by taps. The worlds come from `tools/balance.js`, saved the moment floor 10 falls, so nothing in them is made up. The tapped player also does what people do after floor 10: pull legends, claim deeds, put up buildings, improve gear, call ten.
+What the first play found, and what was done:
+- In the Sanctum, people strolling past lay over the buildings and caught the tap. One of them kept a player from every upgrade. Whoever passes the middle of a building or its name now lets the tap through; anywhere else they can still be talked to. (Laying all buildings on top was tried first: on a phone that left one person in eight to talk to.)
+- Gear rows in the forge and the gear picker had dark text on a dark row, because `.item` painted over the colour of the rarity. They have the rarity colour again.
+- Gear whose special power is a plain stat named it twice. The sum already holds it, so the text is left out.
+- "Best party" could choose a legend who was in a battle on Earth, and `setParty` then dropped them and left the place empty. `Champs.ready` now says they are fighting.
+Rejected: making the strolling people impossible to tap. Talking to them is worth keeping.

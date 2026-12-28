@@ -29,7 +29,14 @@ module.exports = async ({ page }) => {
   await click('[data-do="su-name"]'); await shot('byname'); await closeAll();
   await ev('Sim.S.g.floor.best = Math.max(10, Sim.S.g.floor.best); Sim.S.dust = Math.max(1000, Sim.S.dust); return 1'); await click('[data-do="su-tab"][data-id="legends"]'); await click('[data-do="su-legend"][data-id="10"]'); await shot('legends'); await closeAll();
   await ev('UI.go("sanctum"); return 1'); await page.wait(600); await shot('sanctum');
-  await click('.sc-walker'); await shot('talk');
+  { // people can be talked to, except while they pass the middle of a building or its name: that tap is for the building
+    const free = `const at = e => { const b = e.getBoundingClientRect(); return document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); }, all = [...document.querySelectorAll('.sc-walker')], ok = all.filter(e => at(e) === e);`;
+    let n = 0; const met = new Set(); // everybody comes out into the open sooner or later
+    for (let i = 0; i < 60; i++) { const l = await ev(free + ' return ok.map(e => e.dataset.id)'); l.forEach(id => met.add(id)); n = l.length; if (n && i > 40) break; await page.wait(250); }
+    console.log('people in the open', n, 'now,', met.size, 'in ten seconds, of', await ev('document.querySelectorAll(".sc-walker").length')); assert(n, 'nobody can be talked to');
+    assert(await ev(`const s = [...document.querySelectorAll('.sc-spot')]; return s.every(e => { const b = e.getBoundingClientRect(), h = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return e.contains(h); })`), 'something covers a building');
+    await ev(free + ' ok[0].click(); return 1'); await shot('talk');
+  }
   await click('[data-do="sa-open"][data-id="staff"]'); await shot('staff'); await click('dialog [data-sa="hire"][data-id="cook"]'); await shot('staff-pick'); await click('dialog [data-sa="appoint"]'); await shot('staff-set');
   assert(await ev('const id = Sim.S.g.staff.cook; return !!id && !Sim.S.g.party.includes(id) && /cook/.test(Champs.ready(id, Date.now())) && Meta.posts()[0].text.length > 5'), 'no cook'); await closeAll();
   await ev('UI.go("champ", { id: Sim.S.g.staff.cook }); return 1'); await shot('cook'); await click('[data-do="ch-post"]'); assert(await ev('!Sim.S.g.staff.cook'), 'still cooking'); await closeAll(); await ev('UI.go("sanctum"); return 1'); await page.wait(600);

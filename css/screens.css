@@ -9,6 +9,7 @@
 .sc-up,.sc-down{font-weight:800;white-space:nowrap}.sc-up::before{content:"▲ ";color:#1f7a3c}.sc-down::before{content:"▼ ";color:#b01c19}
 .item[aria-pressed=true]{background:var(--sun);color:var(--on);border-color:var(--on)}
 .item:disabled{opacity:.6}
+.item.r0{background:var(--r0)}.item.r1{background:var(--r1)}.item.r2{background:var(--r2)}.item.r3{background:var(--r3)}.item.r4{background:var(--r4)}
 .item.r0,.item.r1,.item.r2,.item.r3,.item.r4{color:var(--on)}
 .item[class*=" r"] .btn{color:var(--on);background:#fff;--edge:#15212b}
 
