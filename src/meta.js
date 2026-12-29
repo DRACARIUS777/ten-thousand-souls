@@ -107,6 +107,7 @@ const Meta = (() => {
       if (c.busy === 'exped') return 'Away on an errand.';
       if (c.busy === 'bed') return 'In the infirmary until they are well.';
       if (c.busy === 'visit') return 'At home for a while.';
+      if (C()?.descending?.(id)) return 'In the Undercroft until the descent is over.';
     }
     const was = G.champs[G.staff[post]]; if (was) was.busy = null;
     delete G.staff[post];
@@ -360,7 +361,7 @@ const Meta = (() => {
     if (!k || G.floor.best < k.floor) return 'That road is not open yet.';
     if (G.exped.length >= maxExped()) return 'No more expeditions until one comes home.';
     if (list.length < 1 || list.length > 3) return 'Send one to three champions.';
-    for (const id of list) { const c = G.champs[id]; if (!c || c.busy || c.sick || c.away > now || c.wound > now) return (c?.name || 'Someone') + ' cannot go just now.'; }
+    for (const id of list) { const c = G.champs[id]; if (!c || c.busy || c.sick || c.away > now || c.wound > now || C()?.descending?.(id)) return (c?.name || 'Someone') + ' cannot go just now.'; }
     for (const id of list) G.champs[id].busy = 'exped';
     G.party = G.party.filter(id => !list.some(x => String(x) === String(id)));
     G.exped.push({ id: G.nextExped++, kind, champs: list, start: now, end: now + k.hours * HOUR });

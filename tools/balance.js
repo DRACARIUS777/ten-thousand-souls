@@ -124,8 +124,9 @@ function play(seed) {
     if (G.party.length < Math.min(3, roster().length) || !G.party.length) { if (roster().length < 3 && G.res.faith >= 100) call(1); wait(180); if (!G.party.length) continue; }
     let n = G.floor.best + 1;
     if (streak >= 2) { // two defeats: farm something safer, rest, then try again
-      const farm = Math.max(1, G.floor.best - 3);
-      for (let i = 0; i < 5; i++) { wait(20); manage(); if (G.party.length) fight(farm); }
+      // the highest floor the people they have now would find comfortable: after a wipe that is far below the best one
+      const farm = () => { for (let f = G.floor.best; f > 1; f--) if (Champs.partyPower() >= 1.3 * Arena.floorInfo(f).power) return f; return 1; };
+      for (let i = 0; i < 5; i++) { wait(20); manage(); if (G.party.length) fight(farm()); }
       wait(180); manage(); streak = 0;
       if (!G.party.length) continue;
     }

@@ -47,6 +47,9 @@ Feelings and sickness (`src/feel.js`): eager, unwilling, sick and nine more, sic
 ## Done 2026-12-29
 What stays with people (`src/life.js`): scars and fears, feuds, last words and promises, changed characters, stepping in front of a blow, news from home by letter, children of the fallen. `tools/balance.js --nolife` plays without them. 120 worlds: 54 instead of 69 pass floor 30.
 The full play test found five bugs in the letters from home, the Undercroft and the reload in a fight; all fixed (see decision.md).
+Battle experience (`Champs.fought`, `Balance.exp`): levels without fights are worth less, ranks bring better moves and tactics, known enemies take more damage. Foes from floor 11 up raised to pay for it, labels measured again. Shown on the champion page, the cards, the floor page and the result page.
+Three older bugs fixed: loyalty after a reload, pulling out while paused, posts during an Undercroft run.
 
 ## Next
-Nothing is waiting. Ideas, if the climb should change: a longer way from floor 30 to 60 needs something new to do there, not smaller rewards; more worlds past floor 30 would need softer foes on 20 to 25.
+Battle experience and the three bug fixes still need the full play test by taps: first ranks on floors 1 to 8, a lost main party replaced by fed people and rebuilt, the three fixes on their real screens, an old save, the sweep over all floors.
+Nothing else is waiting. Ideas, if the climb should change: a longer way from floor 30 to 60 needs something new to do there, not smaller rewards; more worlds past floor 30 would need softer foes on 20 to 25.

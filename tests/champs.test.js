@@ -56,7 +56,7 @@ assert(C.unequip(a.id, 'charm') && C.salvage([uid]) > 0);
 
 // some are born adept; fighting trains what was used, up to a limit that grows with the level
 {
-  const born = Object.keys(H.ADEPT).indexOf('atk') * 997, mk = (seed, o = {}) => { const [r] = C.callFree(1, 0), x = C.get(r.id); return Object.assign(x, { seed, star: 2, pot: 4, lvl: 20, skills: x.skills.slice(0, 1), traits: [], morale: 60, from: { ...x.from, stays: '' } }, o); };
+  const born = Object.keys(H.ADEPT).indexOf('atk') * 997, mk = (seed, o = {}) => { const [r] = C.callFree(1, 0), x = C.get(r.id); return Object.assign(x, { seed, star: 2, pot: 4, lvl: 20, skills: x.skills.slice(0, 1), traits: [], morale: 60, fought: null /* as usual for the level */, from: { ...x.from, stays: '' } }, o); };
   const n = mk(14 * 997), ad = mk(born), many = Array.from({ length: 3000 }, (_, i) => C.adept({ seed: i * 7919 })).filter(Boolean).length;
   assert(!C.adept(n) && C.adept(ad) === 'atk' && many > 800 && many < 1200, 'about a third');
   const was = C.stats(n.id), one = C.practise(n.id, { hp: 0, atk: 1, def: 0, crit: 0 }, 1, 20, false, 0), two = C.practise(ad.id, { atk: 1 }, 1, 20, false, 0);
@@ -80,6 +80,29 @@ assert(C.unequip(a.id, 'charm') && C.salvage([uid]) > 0);
   w.lvl = 20; assert(C.promote(w.id) && w.star === 3 && w.skills.length === 4);
   for (const x of [n, ad, old, w, quick]) C.release(x.id, 0);
   for (const x of C.list()) x.morale = 60; // they watched the offerings
+}
+
+// battle experience: levels can be bought, this cannot
+{
+  const E = Balance.exp, x = C.get(C.callFree(1, 0)[0].id); Object.assign(x, { star: 7, pot: 7, lvl: 1, xp: 0, traits: ['shy', 'chatty'], train: null, morale: 60 }); x.from.stays = '';
+  assert(x.fought === 0 && C.rank(x) === 0 && !C.green(x), 'new, and nothing is asked of level 1');
+  for (let l = 1, was = 0; l <= Balance.cap(7); l++) { x.lvl = l; const p = C.power(x.id); assert(p >= was, 'a level made them weaker: ' + l); was = p; assert(C.green(x) >= 0 && C.green(x) < E.green); }
+  x.lvl = 20; const raw = C.stats(x.id); x.fought = null; const usual = C.stats(x.id);
+  assert(!C.green(x) && raw.atk < usual.atk * 0.85 && raw.hp < usual.hp * 0.85 && raw.power < usual.power * 0.8, 'level 20 and never fought is not level 20');
+  assert(C.fought({ lvl: 20, climbs: 100 }) === 50 && C.fought({ lvl: 20 }) === E.need(20), 'old saves');
+  // wins teach most, easy floors little, and the ranks come with a name
+  const gain = (f, won) => { x.fought = 0; C.practise(x.id, {}, 1, f, won, 0, []); return x.fought; };
+  assert(gain(30, true) === 1 && gain(30, false) === E.lost && gain(1, true) < 0.2);
+  x.fought = E.ranks[0] - 0.5; assert(C.practise(x.id, {}, 1, 30, true, 0, []).risen === H.RANKS[1][0] && C.practise(x.id, {}, 1, 30, true, 0, []).risen === null);
+  assert(H.RANKS.length === E.ranks.length + 1 && C.fighter(x.id).rank === 1);
+  // what they have met, up to a limit; one boss is worth several fights
+  x.knows = {}; require('../src/data-tower.js'); C.practise(x.id, {}, 1, 30, false, 0, ['reedling', 'odile']);
+  assert(C.known(x, 'reedling') === E.known.per && C.known(x, 'odile') === E.known.per * E.known.boss && C.known(x, 'bogroot') === 0);
+  for (let i = 0; i < 50; i++) C.practise(x.id, {}, 1, 30, false, 0, ['reedling']); assert(C.known(x, 'reedling') === E.known.most && C.fighter(x.id).knows.reedling === 51);
+  // the arena gives half of it at most, and never takes any away
+  x.traits = ['brave', 'shy']; x.fought = 0; x.lvl = Balance.target(g.floor.best).lvl; C.trainAlone(x.id, 1e6); assert(Math.abs(x.fought - E.need(x.lvl) / 2) < 1e-9);
+  x.fought = 90; C.trainAlone(x.id, 1e6); assert(x.fought === 90 && C.rank(x) === 4);
+  C.release(x.id, 0);
 }
 
 // some would rather not go home; some practise without being told

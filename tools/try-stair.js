@@ -13,7 +13,7 @@ module.exports = async ({ page }) => {
   await page.eval(`
     const S = Sim.S, g = S.g; g.res.faith = 1e6; g.res.essence = 1e6; g.floor.best = 13; g.dawn = 1e15; for (let n = 1; n <= 13; n++) g.floor.stars[n] = 1 + n % 3;
     g.build.barracks = 2; Champs.call(10, Date.now());
-    for (const id of g.order) { const c = g.champs[id]; c.star = 3; Champs.giveXp(id, 30000); }
+    for (const id of g.order) { const c = g.champs[id]; c.star = 3; Champs.giveXp(id, 30000); c.fought = null; }
     Champs.autoParty(Date.now()); UI.go('stair'); return 1`);
   await page.wait(700); await closeAll();
   if (PART.includes('stair')) {
@@ -46,6 +46,7 @@ module.exports = async ({ page }) => {
     await page.tap(...c); await page.wait(120); await shot('smite');
     const before = await page.eval('return [__b.tick, Object.values(Sim.S.g.champs).length]');
     await page.click('[data-do=st-pause]'); const t = await page.eval('return __b.tick'); await page.wait(400); assert.strictEqual(await page.eval('return __b.tick'), t, 'pause did not pause'); await page.click('[data-do=st-pause]');
+    // (pulling out while paused is checked in the reload part)
     // 20 units, for the frame rate
     await page.eval('const them = __b.units.filter(u => u.side === "them" && !u.boss)[0] || __b.units.find(u => u.side === "them"); for (let i = 0; __b.units.length < 20; i++) __b.units.push({ ...them, uid: 900 + i, boss: false, scale: 1, x: 420 + (i % 7) * 70, y: 90 + (i % 5) * 70, buffs: [], hp: them.max = 1e7 }); for (const u of __b.units) { u.hp = u.max = Math.max(u.max, 1e6); } return 1');
     await page.wait(500); console.log('fps with', await page.eval('return __b.units.length'), 'units:', await page.fps()); await shot('crowd');
@@ -118,20 +119,22 @@ module.exports = async ({ page }) => {
   }
   const key = async k => { for (const type of ['keyDown', 'keyUp']) await page.cdp('Input.dispatchKeyEvent', { type, key: k, text: type === 'keyDown' ? k : undefined }); await page.wait(150); };
   const centre = sel => page.eval(`const r = document.querySelector('${sel}').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]`);
-  const fresh = () => page.eval(`Sim.S.g.floor.best = 30; Sim.S.g.set.auto = false; Sim.S.g.set.battle = 1; for (const c of Object.values(Sim.S.g.champs)) { c.wound = 0; c.away = 0; } if (Champs.list().length < 5) Champs.call(10, Date.now()); for (const c of Champs.list()) { c.star = 4; Champs.giveXp(c.id, 1e5); } Champs.autoParty(Date.now()); return 1`);
+  const fresh = () => page.eval(`Sim.S.g.floor.best = 30; Sim.S.g.set.auto = false; Sim.S.g.set.battle = 1; for (const c of Object.values(Sim.S.g.champs)) { c.wound = 0; c.away = 0; } if (Champs.list().length < 5) Champs.call(10, Date.now()); for (const c of Champs.list()) { c.star = 4; Champs.giveXp(c.id, 1e5); c.fought = null; /* as usual for the level */ } Champs.autoParty(Date.now()); return 1`);
   const reload = async () => { await page.eval('await UI.save(); return 1'); await page.goto(); await page.wait(2500); };
   const rec = () => page.eval('return localStorage["tts-battle"] || null');
   if (PART.includes('reload')) {
     await closeAll(); await page.eval('UI.go("stair"); return 1'); await fresh();
     await start(5); await page.wait(600);
     assert.strictEqual(await rec(), null, 'record with nobody down');
-    const ids = await page.eval('const [a, b, c] = __b.units.filter(u => u.side === "us"); a.hp = 0; a.state = "dead"; __b.dead.push(a.id); b.hp = 0; b.state = "down"; b.bleed = 900; __b.downed.push(b.id, c.id); return [a.id, b.id, c.id]');
+    const ids = await page.eval('const [a, b, c] = __b.units.filter(u => u.side === "us"); a.hp = 0; a.state = "dead"; __b.dead.push(a.id); b.hp = 0; a.tried = true; for (const o of Champs.list()) o.loyalty = 90; b.state = "down"; b.bleed = 900; __b.downed.push(b.id, c.id); return [a.id, b.id, c.id]');
     await page.wait(400);
-    const r = JSON.parse(await rec()); assert.deepStrictEqual([r.dead, r.downed], [[ids[0]], [ids[1]]], 'the rescued one must not be listed'); assert(r.up.includes(ids[2]), 'who is standing hears the last words');
+    const r = JSON.parse(await rec()); assert.deepStrictEqual([r.dead, r.downed], [[ids[0]], [ids[1]]], 'the rescued one must not be listed'); assert(r.up.includes(ids[2]), 'who is standing hears the last words'); assert.deepStrictEqual(r.tried, [ids[0]]);
     const tries = await page.eval('return Sim.S.g.floor.tries[5] || 0');
     await reload(); await shot('recovered');
     assert.strictEqual(await rec(), null);
     assert.deepStrictEqual(await page.eval(`return [UI.current, !!document.querySelector('.st-grave'), Sim.S.g.dead.some(d => d.id === ${ids[0]}), !!Sim.S.g.champs[${ids[2]}], Sim.S.g.floor.tries[5]]`), ['battle', true, true, true, tries + 1]);
+    // somebody tried to save them, and closing the page does not make the others forget it
+    assert(await page.eval(`return Champs.list().every(o => o.loyalty > 84)`), 'a reload cost more loyalty than a retreat');
     while (await page.eval('!!document.querySelector(".st-grave button")')) { await page.click('.st-grave button'); await page.wait(200); }
     await page.wait(900); await closeAll(); await shot('recovered-result');
     assert(await page.eval('return /cut off/.test(document.querySelector(".st-summary").textContent)'));
@@ -146,6 +149,9 @@ module.exports = async ({ page }) => {
     await page.eval('__n.settle = 0; const b = document.createElement("button"); b.dataset.do = "ui-go"; b.dataset.id = "champs"; document.body.append(b); b.click(); b.remove(); return 1'); await page.wait(400);
     assert.strictEqual(await page.eval('return __n.settle'), 0, 'left without asking'); await page.click('dialog [data-yes]'); await page.wait(1200);
     assert.deepStrictEqual(await page.eval('return [UI.current, __n.settle, !!document.querySelector(".st-summary, .st-grave")]'), ['battle', 1, true]);
+    // pulled out while paused: the result comes without having to press Resume
+    await closeAll(); await page.eval('UI.go("stair"); return 1'); await fresh(); await start(5); await page.wait(600); await page.click('[data-do=st-pause]'); await page.wait(200);
+    await page.click('[data-do=st-leave]'); await page.wait(300); await page.click('dialog [data-yes]'); await page.wait(2500); assert(await page.eval('return !!document.querySelector(".st-summary, .st-grave")'), 'no result after pulling out while paused');
     // back after a long while: the welcome dialog opens over the result and must not replace it
     await closeAll(); await page.eval('UI.go("stair"); return 1'); await page.wait(300); await closeAll(); await fresh(); await start(5); await page.wait(600);
     await page.eval('const u = __b.units.find(u => u.side === "us"); u.hp = 0; u.state = "dead"; __b.dead.push(u.id); return 1'); await page.wait(400);

@@ -420,7 +420,7 @@ if (globalThis.UI) {
     if (!atStake(st)) return;
     const downed = st.b.units.filter(u => u.side === 'us' && !u.summon && u.state === 'down').map(u => u.id), dead = [...st.b.dead];
     const up = st.b.party.filter(id => !downed.includes(id) && !dead.includes(id)); // they hear the last words
-    const json = downed.length || dead.length ? JSON.stringify({ born: G().born, floor: st.floor, downed, dead, up }) : '';
+    const json = downed.length || dead.length ? JSON.stringify({ born: G().born, floor: st.floor, downed, dead, up, tried: st.b.units.filter(u => u.side === 'us' && u.tried).map(u => u.id) }) : '';
     if (json === st.stored) return;
     st.stored = json; store(json);
   }
@@ -440,7 +440,7 @@ if (globalThis.UI) {
       const snaps = Object.fromEntries(party.map(id => [id, remember(id)])), power = party.reduce((n, id) => n + C().power(id), 0);
       const fallen = [...dead, ...downed.filter(() => W().rand() >= 0.6)];
       // a stand-in for the lost battle, so Arena settles it exactly as it settles a retreat
-      const b = { over: true, win: false, withdrew: true, floor: rec.floor, party, units: party.map(id => ({ side: 'us', id, uid: id, hp: 1 })),
+      const b = { over: true, win: false, withdrew: true, floor: rec.floor, party, units: party.map(id => ({ side: 'us', id, uid: id, hp: 1, tried: !!rec.tried?.includes(id) })),
         downed: hurt, dead: fallen, kills: {}, damage: 0, t: 0, tick: 0, info: A().floorInfo(rec.floor) };
       const done = A().done(b), out = A().settle(b, now) || {}, scene = globalThis.Story?.onFloor?.(rec.floor, false);
       UI.save();
@@ -511,7 +511,7 @@ if (globalThis.UI) {
 
   function finish() {
     const s = st, b = s.b, d = A().done(b);
-    s.settled = true; s.done = d;
+    s.settled = true; s.done = d; s.paused = false; // a retreat while paused: nothing left to hold still
     if (s.hand) { arm(null); s.q('.st-fallen').hidden = true; s.after = d.withdrew ? 0.2 : 1.4; if (!d.withdrew) banner(d.win ? 'Cleared' : 'Beaten', ''); snd(d.win ? 'victory' : 'defeat'); return; }
     s.titanBest = G().titan?.best || 0;
     store('');
@@ -531,7 +531,7 @@ if (globalThis.UI) {
     const left = `${foes.length} ${foes.length === 1 ? 'enemy' : 'enemies'}`;
     const why = d.withdrew ? 'You pulled them out.' : b.prop && b.prop.hp <= 0 ? `The ${b.prop.kind} was destroyed.` : b.timeLeft != null && b.timeLeft <= 0 ? `Time ran out with ${left} still standing.` : `Everyone went down with ${left} still standing.`;
     const home = s.party.map(id => C().get(id)).filter(Boolean), who = home.length ? home : C().list(); // the dead can learn nothing more
-    const more = !who.length || who.some(c => c.lvl < Balance.cap(c.star)) ? 'Feed essence to your champions, or replay a floor you know.' : who.some(c => c.star < Math.min(7, c.pot)) ? 'Your champions are at their level cap. Promote them, or replay a floor you know.' : 'Your champions cannot level any further. Better gear and new skills are what is left.';
+    const more = who.some(c => C().green(c) >= 0.1) ? 'Some of them have the level but not the battles. Win floors they can manage first.' : !who.length || who.some(c => c.lvl < Balance.cap(c.star)) ? 'Feed essence to your champions, or replay a floor you know.' : who.some(c => c.star < Math.min(7, c.pot)) ? 'Your champions are at their level cap. Promote them, or replay a floor you know.' : 'Your champions cannot level any further. Better gear and new skills are what is left.';
     const has = cls => ours.some(u => u.cls === cls), max = C().partyMax();
     const tip = s.party.length < max && C().list().length > s.party.length ? `You had room for ${max - s.party.length} more. Fill the party.`
       : need && power < need ? `Your party has ${UI.pair(power, need).join(' power and this floor wants about ')}. ${more}`
@@ -575,7 +575,7 @@ if (globalThis.UI) {
     const settled = C().list(c => C().settled(c));
     const learned = id => { // what this floor taught them
       const g = out.grown?.[id], up = Object.entries(g?.up || {}).filter(([, v]) => v >= 0.05).map(([k, v]) => `${{ hp: 'Health', atk: 'Attack', def: 'Defence', crit: 'Crit' }[k]} +${v.toFixed(1)}%`);
-      return `${up.length ? `<small class="st-up">${up.join(', ')}</small>` : ''}${g?.skill ? `<small class="st-up"><b>Learned ${esc(HeroData.SKILLS[g.skill].name)}</b></small>` : ''}`;
+      return `${up.length ? `<small class="st-up">${up.join(', ')}</small>` : ''}${g?.skill ? `<small class="st-up"><b>Learned ${esc(HeroData.SKILLS[g.skill].name)}</b></small>` : ''}${g?.risen ? `<small class="st-up"><b>Now ${esc(g.risen)}.</b> ${esc(HeroData.RANKS.find(r => r[0] === g.risen)[1])}</small>` : ''}`;
     };
     const rows = alive.map(id => {
       const c = C().get(id), was = s.snaps[id], up = c.lvl - was.lvl, k = c.lvl >= Balance.cap(c.star) ? 1 : c.xp / C().xpNeed(c.lvl), from = up ? 0 : was.xp / C().xpNeed(was.lvl);

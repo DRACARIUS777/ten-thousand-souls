@@ -230,4 +230,20 @@ for (const r of rows) {
   for (let i = 0; i < 600 && !b.over && !b.units.some(u => u.summon && u.side === 'us'); i++) A.step(b);
   const s = b.units.filter(u => u.summon && u.side === 'us'); assert(s.length && s.every(u => u.look), 'a helper has no look');
 }
+// battle experience in the fight: energy, own moves, known enemies, marked ground, finishing off, rolling with blows
+{
+  const mk = (n, o, seed = 3) => A.make({ floor: n, party: fighters(n, seed).map(f => ({ ...f, ...o })), seed, powers: [] }), us = b => b.units.filter(u => u.side === 'us');
+  assert(us(mk(12, {})).every(u => u.energy === 0 && u.rank === 0) && us(mk(12, { rank: 3 })).every(u => u.energy === 3 * Balance.exp.open));
+  // the same people and the same fights: each step up wins more
+  const wins = o => { let w = 0; for (let s = 0; s < 40; s++) { const b = mk(17, o, s); A.auto(b, true); while (!b.over) A.step(b); w += !!b.win; } return w; };
+  const kinds = Object.fromEntries(A.floorInfo(17).enemies.map(e => [e, 6])), none = wins({}), some = wins({ rank: 2 }), all = wins({ rank: 4, knows: kinds }), known = wins({ knows: kinds });
+  console.log('floor 17, 40 fights: untried', none, 'seasoned', some, 'master who knows them', all, 'untried who knows them', known);
+  assert(all > some && some > none && known > none);
+  // a bomb on the floor: the seasoned are off it before it goes, the others stand and take it; also in the corners and on a flooded lane
+  for (const z of [{ x: 300, y: 200, r: 60 }, { x: 40, y: 75, r: 60 }, { x: 500, y: 80, r: 55, lane: true }, { x: 500, y: 390, r: 55, lane: true }]) for (const rank of [0, 2]) {
+    const b = mk(12, { rank }), u = us(b)[0]; b.units = b.units.filter(v => v === u || v.side === 'them'); for (const v of b.units) if (v !== u) { v.x = 900; v.y = 230; v.stats.spd = 0; v.stats.atk = 0; }
+    for (let i = 0; i < 5; i++) A.step(b); Object.assign(u, { x: z.x, y: z.y, state: 'idle' }); u.stats.spd = Math.max(u.stats.spd, 60);
+    b.zones.push({ ...z, kind: z.lane ? 'flood' : 'bomb', life: 18, max: 18, dmg: 1 }); const at = b.zones.at(-1); for (let i = 0; i < 17; i++) A.step(b);
+    const on = z.lane ? Math.abs(u.y - z.y) <= z.r : Math.hypot(u.x - z.x, u.y - z.y) <= z.r; if (rank) assert(!on && at.life > 0, 'still on marked ground ' + JSON.stringify(z)); }
+}
 console.log('arena ok');

@@ -62,7 +62,7 @@ const Arena = (() => {
     const u = {
       uid: ++b.uid, side, id: o.id, name: o.name, cls: o.cls || null, enemy: o.enemy || null, legend: o.legend || null, look: o.look || null, star: o.star || 1,
       x: 0, y: 0, face: side === 'us' ? 1 : -1, hp: o.stats.hp, max: o.stats.hp, shield: 0, energy: 0, state: 'idle', st: 0, bleed: 0, buffs: [], boss: false, scale: o.scale || 1,
-      stats: o.stats, skills: o.skills || [], si: 0, cd: 0, tgt: 0, traits: o.traits || [], passive: {}, extra: (o.skills || []).filter(k => k?.kind === 'any').length, loyalty: o.loyalty ?? 70, bonds: o.bonds || {}, fears: o.fears || [], faced: o.faced || [], role: o.role || null,
+      stats: o.stats, skills: o.skills || [], si: 0, cd: 0, tgt: 0, traits: o.traits || [], passive: {}, extra: (o.skills || []).filter(k => k?.kind === 'any').length, loyalty: o.loyalty ?? 70, bonds: o.bonds || {}, fears: o.fears || [], faced: o.faced || [], rank: o.rank || 0, knows: o.knows || {}, role: o.role || null,
     };
     b.units.push(u);
     return u;
@@ -83,6 +83,7 @@ const Arena = (() => {
       else u.passive[fx.stat] = (u.passive[fx.stat] || 0) + fx.v;
     });
     if (u.passive.hp) u.max = u.hp = Math.round(u.max * (1 + u.passive.hp));
+    u.energy = u.rank * B().exp.open;
     const row = f.row ?? (s.range > MELEE ? 2 : 0);
     u.x = 290 - row * 90 - (i % 2) * 18; u.y = 120 + ((i * 2) % 5) * 62;
     return u;
@@ -257,7 +258,8 @@ const Arena = (() => {
       if (src?.side === 'us' && u.side === 'them') dmg *= 1 + rules(b, 'dmg', src, u);
       else if (u.side === 'us') dmg *= 1 - Math.min(0.8, rules(b, 'taken', u, src));
     }
-    if (src?.side === 'us' && u.enemy) { const l = B().life; if (src.fears?.includes(u.enemy)) dmg *= 1 - l.scar.weak; else if (src.faced?.includes(u.enemy)) dmg *= 1 + l.scar.strong; }
+    if (src?.side === 'us' && u.enemy) { const l = B().life, k = B().exp.known; if (src.fears?.includes(u.enemy)) dmg *= 1 - l.scar.weak; else dmg *= 1 + (src.faced?.includes(u.enemy) ? l.scar.strong : 0) + Math.min(k.most, k.per * (src.knows?.[u.enemy] || 0)); }
+    if (u.rank >= 4 && !o.flat) dmg *= 1 - B().exp.calm;
     dmg = Math.max(1, Math.round(dmg * (0.92 + rnd(b) * 0.16)));
     if (!b.guarded && u.side === 'us' && !u.summon && dmg >= u.hp + u.shield && guard(b, src, u, dmg)) return 0;
     if (u.side === 'us') u.took = (u.took || 0) + dmg; else if (src) src.dealt = (src.dealt || 0) + Math.min(dmg, u.hp);
@@ -348,9 +350,9 @@ const Arena = (() => {
   const enemiesOf = (b, u) => living(b, u.side === 'us' ? 'them' : 'us');
   const downedOf = (b, side) => b.units.filter(v => v.side === side && v.state === 'down');
 
-  function runFx(b, u, fx, t) {
+  function runFx(b, u, fx, t, craft = 1) { // craft: how well they know the move
     if (b.over || !fx) return;
-    const foes = enemiesOf(b, u), friends = living(b, u.side), atk = atkOf(u);
+    const foes = enemiesOf(b, u), friends = living(b, u.side), atk = atkOf(u) * craft;
     if (!t || !standing(t) || t.side === u.side) t = nearest(u, foes);
     const around = r => (t ? foes.filter(v => dist(t, v) <= r + 15 * (v.scale - 1)) : []);
     switch (fx.type) {
@@ -399,7 +401,7 @@ const Arena = (() => {
         break;
       }
     }
-    if (fx.also) for (const f of fx.also) runFx(b, u, f, t);
+    if (fx.also) for (const f of fx.also) runFx(b, u, f, t, craft);
   }
 
   // is it worth spending this skill right now?
@@ -417,6 +419,7 @@ const Arena = (() => {
     if (forced) { const v = foes.find(x => x.uid === forced.v); if (v) return v; }
     const cur = foes.find(x => x.uid === u.tgt);
     if (cur && (b.tick + u.uid) % 10) return cur;
+    if (u.rank >= 3) { const weak = lowest(foes.filter(v => dist(u, v) <= u.stats.range + 12 * (v.scale - 1))); if (weak && weak.hp < weak.max * B().exp.weak) return weak; }
     if (u.side === 'us') {
       if (u.cls === 'shade') { const back = foes.filter(v => v.stats.range > MELEE); if (back.length) return nearest(u, back); }
       if (u.cls === 'hunter') { const near = foes.filter(v => dist(u, v) <= u.stats.range); if (near.length) return lowest(near); }
@@ -439,6 +442,14 @@ const Arena = (() => {
     return true;
   }
 
+  const covers = (z, u) => z.lane ? Math.abs(z.y - u.y) <= z.r : dist(z, u) <= z.r;
+  function clear(b, u) { // off the marked ground, by the shortest way that stays on the field
+    const z = b.zones.find(q => q.dmg && covers(q, u)); if (!z) return false;
+    if (z.lane) { const up = z.y - z.r - 2, down = z.y + z.r + 2; return move(u, u.x, up < TOP || down <= BOT && Math.abs(down - u.y) < Math.abs(up - u.y) ? down : up, 0); }
+    // straight out if there is room, otherwise the nearest of eight ways round the edge
+    const a = Math.atan2(u.y - z.y, u.x - z.x), at = [0, 1, -1, 2, -2, 3, -3, 4].map(i => ({ x: z.x + Math.cos(a + i * Math.PI / 4) * (z.r + 2), y: z.y + Math.sin(a + i * Math.PI / 4) * (z.r + 2) })).find(p => p.x > 20 && p.x < W - 20 && p.y > TOP && p.y < BOT);
+    return !!at && move(u, at.x, at.y, 0);
+  }
   function begin(u, state, act) { u.state = state; u.st = 0; u.act = act || null; }
 
   function basic(b, u, t) {
@@ -465,7 +476,7 @@ const Arena = (() => {
       if (u.st === 4) {
         const a = u.act;
         if (a?.revive) { const d = b.units.find(v => v.uid === a.revive); if (d && d.state === 'down') rise(b, d, 0.3, u); }
-        else if (a?.fx) runFx(b, u, a.fx, b.units.find(v => v.uid === u.tgt));
+        else if (a?.fx) runFx(b, u, a.fx, b.units.find(v => v.uid === u.tgt), 1 + B().exp.craft * u.rank);
       }
       if (u.st >= 7) begin(u, 'idle');
       return;
@@ -485,6 +496,7 @@ const Arena = (() => {
     if (u.side === 'us' && u.loyalty < 30 && (b.tick + u.uid * 7) % 30 === 0 && !has(u, 'brave') && !has(u, 'loyal') && rnd(b) < (30 - u.loyalty) / 60 * (has(u, 'anxious') ? 2 : 1)) {
       u.panic = 15; say(b, u, 'lowhp'); return;
     }
+    if (u.rank >= 2 && clear(b, u)) return;
     const foes = enemiesOf(b, u), t = pickTarget(b, u, foes);
     u.tgt = t ? t.uid : 0;
 
@@ -772,6 +784,7 @@ const Arena = (() => {
       const c = u.side === 'us' && !u.summon && champ(u.id);
       if (c) { c.climbs = (c.climbs || 0) + 1; c.kills = (c.kills || 0) + (u.killed || 0); }
     }
+    const met = [...new Set((b.info.waves || []).slice(0, b.wave).flat())];
     const crew = b.units.filter(u => u.side === 'us' && !u.summon), use = { atk: u => (u.dealt || 0) + (u.healed || 0), def: u => u.took || 0, crit: u => u.killed || 0 };
     const share = (u, f) => f(u) * crew.length / (crew.reduce((s, v) => s + f(v), 0) || 1);
     for (const id of alive) {
@@ -780,7 +793,7 @@ const Arena = (() => {
       const to = champ(id)?.lvl;
       if (to > from) out.levels.push({ id, from, to });
       const u = crew.find(v => v.id === id);
-      if (worth && u) out.grown[id] = C?.practise?.(id, { hp: 1, atk: share(u, use.atk), def: share(u, use.def), crit: share(u, use.crit) }, worth, n, r.win, now);
+      if (worth && u) out.grown[id] = C?.practise?.(id, { hp: 1, atk: share(u, use.atk), def: share(u, use.def), crit: share(u, use.crit) }, worth, n, r.win, now, met);
       C?.morale?.(id, r.win ? 4 : -6);
     }
     for (let i = 0; i < alive.length; i++) for (let j = i + 1; j < alive.length; j++) if (!r.withdrew) C?.bond?.(alive[i], alive[j], (r.win ? 4 : 2) * effect('bondGain', 1));

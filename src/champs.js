@@ -67,7 +67,7 @@ const Champs = (() => {
   function blank(o, now) {
     const g = G(), c = { id: g.nextId++, kind: 'soul', pid: null, key: null, name: '', cls: 'blade', star: 1, pot: 1, lvl: 1, xp: 0, seed: Math.floor(R() * 1e9), traits: [], skills: [],
       morale: 70, loyalty: 50, bonds: {}, gear: { weapon: null, armor: null, charm: null }, wound: 0, away: 0, busy: null, trial: false, kills: 0, climbs: 0, joined: now,
-      look: { skin: 0, hair: 0, sex: 'f' }, from: { city: 0, job: '', age: 0 }, log: [], died: null, train: { hp: 0, atk: 0, def: 0, crit: 0 }, wins: 0, taught: 0, ...o };
+      look: { skin: 0, hair: 0, sex: 'f' }, from: { city: 0, job: '', age: 0 }, log: [], died: null, train: { hp: 0, atk: 0, def: 0, crit: 0 }, wins: 0, taught: 0, fought: 0, knows: {}, ...o };
     syncSkills(c); if (c.star >= 3) learn(c); g.champs[c.id] = c; g.order.push(c.id); return c;
   }
   function rollStar() {
@@ -149,6 +149,11 @@ const Champs = (() => {
 
   // ---- what fighting teaches ----
   const adept = c => Object.keys(H().ADEPT)[Math.floor(c.seed / 997) % 15] || null; // from the seed, so it is born with them and old saves have it
+  // battle experience. Levels can be bought, this cannot. A save from before it existed counts as usual for the level
+  const fought = c => c.fought ??= Math.max(B().exp.need(c.lvl), (c.climbs || 0) / 2);
+  const rank = c => B().exp.ranks.filter(n => fought(c) >= n).length;
+  const green = c => { const E = B().exp, need = E.need(c.lvl); return E.green * Math.max(0, need - fought(c)) / (need + E.soft); }; // share they fight below their level
+  const known = (c, enemy) => Math.min(B().exp.known.most, B().exp.known.per * (c.knows?.[enemy] || 0));
   const settled = c => G().floor.best >= B().train.stayFloor && !!stays(c); // chose to stay, and has something to stay for
   const limit = (c, k, lvl = c.lvl) => B().train[k] * lvl * (adept(c) === k ? B().train.adept : 1) * (settled(c) ? B().train.stay : 1);
   const typical = (k, lvl) => B().train[k] * (lvl - 1) * B().train.typical;
@@ -160,33 +165,39 @@ const Champs = (() => {
     return Math.max(1, Math.ceil(all[t] * (adept(c) === 'skill' ? 0.5 : 1)) - (c.wins || 0));
   }
   // after a floor. did: how much of each stat they used, 1 being an equal share of the party's; k: what the fight was worth
-  function practise(id, did, k, floor, won, now) {
+  function practise(id, did, k, floor, won, now, met = []) { // met: the kinds of enemy they saw
     const c = get(id); if (!c) return null;
     const T = B().train, t = trained(c), up = {}, hard = Math.min(1, (8 + floor) / c.lvl); // an easy floor has little to teach
     for (const s in t) {
       const d = Math.min(limit(c, s) - t[s], T[s] * T.gain * Math.min(2, did[s] || 0) * k * hard * (adept(c) === s ? T.fast : 1));
       if (d > 0) { t[s] += d; up[s] = d; }
     }
+    const E = B().exp, was = rank(c);
+    c.fought = fought(c) + (won ? 1 : E.lost) * Math.min(1, B().target(floor).lvl / c.lvl) ** E.ease;
+    for (const e of met) (c.knows ||= {})[e] = (c.knows[e] || 0) + (globalThis.TowerData?.BOSSES[e] ? E.known.boss : 1);
+    const risen = rank(c) > was ? H().RANKS[rank(c)][0] : null; if (risen) log(c, now, `${risen}, after floor ${floor}.`);
     let skill = null;
     if (won && floor >= G().floor.best - T.near) {
       const due = nextSkill(c) === 1;
       c.wins = (c.wins || 0) + 1;
       if (due && (skill = learn(c))) { c.taught = (c.taught || 0) + 1; log(c, now, 'Learned ' + H().SKILLS[skill].name + ' on floor ' + floor + '.'); }
     }
-    return { up, skill };
+    return { up, skill, risen };
   }
 
   // some go to the arena by themselves: the ambitious and the brave, and everybody who stays. The lazy do not
   const drives = c => c.kind === 'soul' && !c.traits.includes('lazy') && (c.traits.includes('ambitious') || c.traits.includes('brave')) || !!stays(c);
   const alone = (c, k) => settled(c) ? limit(c, k) : typical(k, c.lvl) * (adept(c) === k ? B().train.adept : 1); // the rest has to be fought for
+  const drill = c => B().exp.need(c.lvl) * (settled(c) ? 1 : 0.5); // how much of the experience the arena can give
   const xpTo = (c, lvl) => { let n = -c.xp; for (let l = c.lvl; l < lvl; l++) n += xpNeed(l); return n; };
   const goal = c => Math.min(B().cap(c.star), B().target(G().floor.best).lvl);
-  const training = c => drives(c) && (c.lvl < goal(c) || Object.keys(trained(c)).some(k => trained(c)[k] < alone(c, k) - 1e-9)); // is there anything left to do alone?
+  const training = c => drives(c) && (c.lvl < goal(c) || Object.keys(trained(c)).some(k => trained(c)[k] < alone(c, k) - 1e-9) || fought(c) < drill(c) - 1e-9); // is there anything left to do alone?
   function trainAlone(id, minutes) { // real minutes of free time; answers whether they went
     const c = get(id); if (!c || !(minutes > 0) || !training(c)) return false;
     const T = B().train, t = trained(c);
     if (c.lvl < goal(c)) giveXp(id, Math.min(T.aloneXp * minutes, Math.ceil(xpTo(c, goal(c)) / xpMul(c))));
     for (const k in t) t[k] = Math.max(t[k], Math.min(alone(c, k), t[k] + T[k] * T.alone * minutes * (settled(c) ? T.stayPace : 1) * (adept(c) === k ? T.fast : 1)));
+    c.fought = Math.max(fought(c), Math.min(drill(c), fought(c) + B().exp.alone * minutes * (settled(c) ? T.stayPace : 1)));
     return true;
   }
 
@@ -216,7 +227,7 @@ const Champs = (() => {
     const close = Math.min(0.12, bonds.reduce((s, v) => s + v / 100 * 0.04, 0));
     pct.atk += close; pct.def += close;
     if (peak) ; else if (c.morale >= 75) pct.atk += 0.05; else if (c.morale < 25) { pct.atk -= 0.15; pct.def -= 0.1; }
-    const today = k => (peak ? 1 : (F()?.force(c, k) ?? 1) * (L()?.force(c, k) ?? 1)); // sick, eager, grieving... and what stays with them
+    const able = peak ? 1 : 1 - green(c), today = k => (peak ? 1 : able * (F()?.force(c, k) ?? 1) * (L()?.force(c, k) ?? 1)); // sick, eager, grieving... and what stays with them
     const s = {
       hp: Math.round(base.hp * cl.hp * tr('hp') * (1 + pct.hp) * mul('hpMul') * today('hp')),
       atk: base.atk * cl.atk * tr('atk') * (1 + pct.atk) * mul('atkMul') * today('atk'),
@@ -225,7 +236,7 @@ const Champs = (() => {
       crit: clamp(base.crit + got('crit') + flat.crit + signed('critAdd'), 0, 0.75), critDmg: base.critDmg + flat.critDmg,
       range: cl.range, haste: cl.haste * (1 + pct.haste) * (peak ? 1 : L()?.force(c, 'haste') ?? 1),
     };
-    s.power = Math.round(B().power(s) * (1 + B().skillPower * (peak ? room(c.pot) : extras(c))));
+    s.power = Math.round(B().power(s) * (1 + B().skillPower * (peak ? room(c.pot) : extras(c))) * (peak ? 1 : 1 + B().exp.power * rank(c)));
     return s;
   }
   const power = id => stats(id)?.power || 0, ceiling = id => stats(id, true)?.power || 0;
@@ -417,6 +428,7 @@ const Champs = (() => {
     g.party = out;
     return out;
   }
+  const descending = id => { const r = G().under?.run; return !!r && !r.over && r.party.includes(id); }; // down in the Undercroft: they may still climb the Stair, but not work, travel or lie in bed
   function ready(id, now) {
     const c = get(id);
     if (!c) return 'Gone.';
@@ -452,7 +464,7 @@ const Champs = (() => {
     const skills = c.skills.slice();
     for (const slot in c.gear) { const u = G().gear[c.gear[slot]]?.unique; if (u && H().SKILLS['u_' + u]) skills.push('u_' + u); }
     return { id: c.id, name: c.name, cls: c.cls, legend: c.key, look: c.look, star: c.star, lvl: c.lvl, stats: stats(id), skills, traits: c.traits.slice(),
-      row: G().formation[id] ?? rowOf(c.cls), morale: c.morale, loyalty: c.loyalty, bonds: { ...c.bonds }, fears: L()?.fears(c), faced: L()?.faced(c) };
+      row: G().formation[id] ?? rowOf(c.cls), morale: c.morale, loyalty: c.loyalty, bonds: { ...c.bonds }, fears: L()?.fears(c), faced: L()?.faced(c), rank: rank(c), knows: { ...c.knows } };
   }
 
   // ---- talk ----
@@ -481,7 +493,7 @@ const Champs = (() => {
     return pick(ok).replace(/\b([Aa]) \{job\}/g, (_, a) => a + (/^[aeiou]/.test(job) ? 'n ' : ' ') + job).replace(/\{(\w+)\}/g, (_, k) => fill[k]);
   }
 
-  return { call, callFree, callNamed, addLegend, syncLegends, get, list, cap, beds, stats, power, ceiling, partyPower, xpNeed, giveXp, feed, promoteCost, canPromote, promote, trial, adept, limit, trained, nextSkill, lessons, practise, stays, settled, drives, training, trainAlone, full: id => extras(get(id)) >= room(get(id).star),
+  return { call, callFree, callNamed, addLegend, syncLegends, get, list, cap, beds, stats, power, ceiling, partyPower, xpNeed, giveXp, feed, promoteCost, canPromote, promote, trial, adept, limit, trained, nextSkill, lessons, practise, stays, settled, drives, training, trainAlone, descending, fought, rank, green, known, full: id => extras(get(id)) >= room(get(id).star),
     offer, release, kill, wound, morale, loyal, bond, equip, unequip, makeGear, upgradeGear, salvage, setParty, partyMax, autoParty, ready, fighter, line };
 })();
 globalThis.Champs = Champs;

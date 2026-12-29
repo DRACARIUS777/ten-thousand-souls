@@ -9,16 +9,17 @@ const Balance = (() => {
   // health and attack of one ordinary foe; late floors are shaped on what a party can actually own.
   // The step after 10 is the fifth place in the party and the legends, who arrive together.
   // The point at 200 only holds the slope the endless floors always had.
-  const FOE_HP = [[1, 163], [4, 185], [7, 312], [10, 515], [12, 1850], [14, 2280], [15, 2570], [20, 2870], [25, 3050], [30, 3590], [35, 4250], [45, 4900], [60, 5880], [100, 9900], [200, 70290]];
-  const FOE_ATK = [[1, 15], [4, 19], [7, 35], [10, 61], [12, 142], [14, 165], [15, 181], [20, 199], [25, 211], [30, 254], [35, 297], [45, 335], [60, 389], [100, 593], [200, 3285]];
+  const FOE_HP = [[1, 163], [4, 185], [7, 312], [10, 515], [12, 1998], [14, 2462], [15, 2776], [20, 3100], [25, 3294], [30, 3877], [35, 4590], [45, 5292], [60, 6350], [100, 10692], [200, 75913]];
+  const FOE_ATK = [[1, 15], [4, 19], [7, 35], [10, 61], [12, 153], [14, 178], [15, 195], [20, 215], [25, 228], [30, 274], [35, 321], [45, 362], [60, 420], [100, 640], [200, 3548]];
   // the Undercroft keeps its own middle floors, so that making the Stair harder does not reach down there
   const UNDER_HP = [[1, 163], [4, 185], [7, 309], [10, 466], [12, 1100], [15, 1590], [20, 1710], [25, 1760], [30, 2300], [45, 2640], [60, 3360], [100, 8400]];
   const UNDER_ATK = [[1, 15], [4, 19], [7, 35], [10, 55], [12, 97], [15, 125], [20, 128], [25, 130], [30, 168], [45, 182], [60, 222], [100, 504]];
-  // ... and so do its smite and boss hazards, which the Stair also made stronger between 30 and 100
-  const UNDER_BLOW = { hp: [[30, 3590], [45, 3920], [60, 4520], [100, 9900]], atk: [[30, 254], [45, 268], [60, 299], [100, 593]] };
+  // ... and so do its smite and boss hazards: the Stair as it was before floors 12 and up were made tougher
+  const UNDER_BLOW = { hp: [[1, 163], [4, 185], [7, 312], [10, 515], [12, 1850], [14, 2280], [15, 2570], [20, 2870], [25, 3050], [30, 3590], [45, 3920], [60, 4520], [100, 9900], [200, 70290]],
+    atk: [[1, 15], [4, 19], [7, 35], [10, 61], [12, 142], [14, 165], [15, 181], [20, 199], [25, 211], [30, 254], [45, 268], [60, 299], [100, 593], [200, 3285]] };
   // advised power over the typical party: up to this floor, on ordinary floors, on elite and boss floors.
   // It is what bot fights needed for even odds (tools/balance.js prints them)
-  const ADVISE = [[4, 0.7, 0.7], [10, 1, 1.4], [11, 1.65, 1.9], [19, 1.85, 1.9], [30, 2.05, 2.35], [39, 1.65, 1.9], [44, 2, 2.2], [Infinity, 1.65, 1.9]];
+  const ADVISE = [[4, 0.7, 0.7], [10, 1, 1.4], [11, 1.7, 1.95], [19, 1.92, 1.97], [30, 2.13, 2.44], [39, 1.84, 2.1], [44, 2.22, 2.45], [Infinity, 1.84, 2.1]];
   const grow = (lvl, star) => (1 + 0.09 * (lvl - 1)) * Math.pow(1.28, star - 1);
   return {
     // champions: multiply by the class factors (around 1.0) in HeroData.CLASSES
@@ -29,6 +30,12 @@ const Balance = (() => {
       // practice nobody ordered: XP and % of each stat's training per real minute. XP stops at Balance.target, stats at the typical share.
       // From floor `stayFloor` on, people who chose to stay have `stay` times the training limit, may fill all of it alone, and practise `stayPace` times as fast.
       aloneXp: 2, alone: 0.04, stayFloor: 10, stay: 2, stayPace: 3 },
+    // battle experience: only fights on the Stair give it. need: what a level asks for, a little under what people who fought their way up have
+    // (measured: 4 at level 10, 11 at 16, 23 at 22). With less they fight up to `green` below their level; `soft` keeps feeding from ever making anybody weaker.
+    // ranks: experience for Blooded, Seasoned, Veteran, Master. craft: own moves stronger, power: what a rank adds to the power number, open: energy they start with, each per rank.
+    // calm: share of a blow a Master shrugs off; weak: health below which a Veteran finishes a foe off. known: more damage for each fight against that kind, up to `most`; a boss counts as `boss` fights.
+    exp: { need: lvl => lvl <= 5 ? 0 : 0.035 * (lvl <= 25 ? lvl * lvl - 25 : 600 + 50 * (lvl - 25)), green: 0.4, soft: 6, ranks: [5, 15, 35, 75], lost: 0.5, ease: 1.5, alone: 0.03,
+      craft: 0.06, power: 0.03, open: 12, calm: 0.1, weak: 0.3, known: { per: 0.02, most: 0.12, boss: 3 } },
     learnt: 0.6, // extra energy, as a share, for each active skill beyond the class ones, learned or carried on unique gear
     skillPower: 0.08, // what one learned skill adds to a champion's power number; measured in fights
     damage: (atk, def) => atk * 100 / (100 + Math.max(0, def)),
@@ -43,7 +50,7 @@ const Balance = (() => {
     under: { offset: -2, perStep: 0.4, hp: 1.12, atk: 1.1, bossHp: 1, bossAtk: 1, foes: 6, time: 90, breather: 0.12, rest: 0.35,
       pay: 0.12, eventPay: 0.15, winPay: 1, depthPay: 0.1, dust: 40, fullRuns: 3, repeat: 0.4 },
     underFoe: n => ({ hp: along(UNDER_HP, n) / along(FOE_HP, n), atk: along(UNDER_ATK, n) / along(FOE_ATK, n) }), // times a Stair foe of the same floor
-    underBlow: n => n > 30 && n < 100 ? { hp: along(UNDER_BLOW.hp, n), atk: along(UNDER_BLOW.atk, n) } : { hp: along(FOE_HP, n), atk: along(FOE_ATK, n) },
+    underBlow: n => ({ hp: along(UNDER_BLOW.hp, n), atk: along(UNDER_BLOW.atk, n) }),
     partyMax: best => best >= 10 ? 5 : best >= 5 ? 4 : 3,
     // enemies: one ordinary foe on floor n; elites x3 hp x1.4 atk, bosses x11 hp x1.9 atk
     foe: n => ({ hp: along(FOE_HP, n), atk: along(FOE_ATK, n), def: 4 + n * 1.1 }),

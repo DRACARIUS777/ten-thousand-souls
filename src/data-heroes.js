@@ -105,6 +105,9 @@ const HeroData = (() => {
   }).map(([k, [name, text, fx, rank, bad]]) => [k, { name, text, fx, rank, bad: !!bad }]));
 
   // about one in three is born adept at something: that stat trains faster and much further (Balance.train), or skills come sooner
+  // battle experience: [name, what it adds to how they fight]. Numbers in Balance.exp
+  const RANKS = [['Untried', 'Knows the drill, not the fight.'], ['Blooded', 'Goes in with energy already up, so the first move comes sooner.'], ['Seasoned', 'Steps clear when the ground is marked.'],
+    ['Veteran', 'Finishes off whoever is nearly down before turning to the next.'], ['Master', 'Rolls with the blows and takes less from every one of them.']];
   const ADEPT = {
     atk: ['striking', 'Attack trains faster and goes much further.'],
     def: ['guarding', 'Defence trains faster and goes much further.'],
@@ -257,7 +260,7 @@ const HeroData = (() => {
     lonely: L(["Everybody up here seems to know somebody.", "I ate facing the wall today. Nice wall.", "You're the only one who talks to me, and you're the sky.", "I'm good company, you know. I think. It's been a while."], { shy: ["I nearly said hello to somebody. Nearly."], chatty: ["I've been talking to the kettle. It listens."] }),
   });
 
-  return { CLASSES, SKILLS, TRAITS, ADEPT, STAYS, JOB_CLASS, LEGEND_CLASS, GEAR, gearName, AFFIX, UNIQUES, LINES, FEELINGS };
+  return { CLASSES, SKILLS, TRAITS, RANKS, ADEPT, STAYS, JOB_CLASS, LEGEND_CLASS, GEAR, gearName, AFFIX, UNIQUES, LINES, FEELINGS };
 })();
 globalThis.HeroData = HeroData;
 if (typeof module !== 'undefined') module.exports = HeroData;

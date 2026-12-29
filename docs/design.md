@@ -24,6 +24,7 @@ Tone: warm, dry, a little cruel, never edgy. Everything is original: no names, c
 - Each has 1 class skill, 1 ultimate at 5★ and up to 3 others: one on reaching 3★, one after 10 wins, one after 30 (only wins within 5 floors of the best count). Each extra active skill brings 60% more energy, or it would only crowd out the class skill.
 - **Training.** Every floor raises hp/atk/def/crit by what they did there, up to a limit per level (`Balance.train`). One in three is **adept** (`HeroData.ADEPT`, from the seed): that stat trains faster and further, or skills come in half the wins. `Balance.champ` means somebody with half the training for their level.
 - **Practice alone.** `Champs.drives(c)` (ambitious or brave, not lazy; or staying) train by themselves in `Meta.rest` through `Champs.trainAlone`, online and offline, up to half the training limit.
+- **Battle experience.** `Champs.fought(c)` grows only by floors on the Stair (`Champs.practise`). Below what the level asks (`Balance.exp.need`) they are weaker (`Champs.green`, inside `Champs.stats`). Ranks (`HeroData.RANKS`: Untried, Blooded, Seasoned, Veteran, Master) make their own moves stronger and teach tactics in `arena.js`; `Champs.known(c, enemy)` is the extra damage against enemies they have met.
 - **Staying.** `c.from.stays` is '' or a key of `HeroData.STAYS`, fixed at the Call (unhappy on Earth and no living child). From floor 10 (`Balance.train.stayFloor`) their training limit doubles and they practise `stayPace` times as fast. `Champs.release` still works on them, at a price; screens ask first.
 - **The secret heart.** `Meta.heart()` (-1 cruel to 1 kind) comes from `G.stats` and the roster through `MetaData.HEART`; from floor 20 it tilts `Meta.fortune` (a win sometimes pays more) and `Meta.grudge` (a boss is sometimes stronger, and pays more). Never show, name or hint at it in the game, not even at the end.
 - 12 Earth traits matter in battle (brave, anxious, loyal...).
@@ -107,6 +108,7 @@ S.g = {
   tick:now, set:{sfx:0.7,music:0.4,shake:true,speed:1,auto:false}
 }
 Champion = { id, kind:'soul'|'legend', pid, key, name, cls, star, pot, lvl, xp, seed, traits:[2], skills:[skillId], train:{hp,atk,def,crit} (% gained; missing in old saves, use `Champs.trained(c)`), wins, taught (skills learned in battle),
+  fought (battle experience; missing in old saves, use `Champs.fought(c)`), knows:{[enemyId]: fights against that kind},
   morale, loyalty, bonds:{[id]:0-100}, gear:{weapon:gid|null,armor,charm}, wound:0|ts, away:0|ts, busy:null|'exped'|'post'|'bed',
   feel:null|{k,until,why,missed}, sick:0|ts (well again at), immune:ts, bed (infirmary speed), climbed (floors today): all of src/feel.js, missing in old saves,
   scars:[{k,vs,wins,floor}], vow:null|{k,of,left,n|vs|pid|cid}, kept:0-2, guilt:null|{of}, did:{counters}, turned:[{from,to}], news:[hidden from them], fam, baby, mourned, heir, back (from a visit): all of src/life.js, missing in old saves,

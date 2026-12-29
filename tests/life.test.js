@@ -23,6 +23,7 @@ roll(0.1); let r = after({ saved: [0], felled: Object.keys(TowerData.ENEMIES)[0]
 assert.deepEqual(L.fears(who(0)), [foe]); clean(texts(r)); r = after({ saved: [0], felled: foe }); assert.equal(who(0).scars.length, 2); after({ saved: [0] }); after({ saved: [0] }); assert.equal(who(0).scars.length, 2, 'two at most');
 { const c = who(1); c.scars = []; roll(0.1); after({ saved: [0, 1], felled: foe, kills: { [foe]: 1 } }); assert.equal(c.scars.at(-1).wins, 0, 'the fight that caused it is no win'); c.scars = []; }
 assert(L.warn(who(0), { n: 8, enemies: [foe] })[0].bad && !L.warn(who(0), { n: 8, enemies: [] }).length);
+{ const x = who(1), kept = [x.lvl, x.fought, x.knows]; x.knows = { [foe]: 2 }; assert(/^Knows everything here: up to 4%/.test(L.warn(x, { n: 8, enemies: [foe] }).at(-1).text)); x.lvl = 20; x.fought = 0; assert(/weaker/.test(L.warn(x, { n: 8, enemies: [] })[0].text)); [x.lvl, x.fought, x.knows] = kept; }
 roll(0.99); after({ kills: { [foe]: 2 } }); after({ kills: { [foe]: 1 }, win: false, withdrew: true }); after({ kills: { [foe]: 1 }, saved: [0] }); after({ kills: {} }); after({ kills: { [foe]: 1 }, win: false }); assert.equal(L.faced(who(0)).length, 0); assert.equal(who(0).scars[0].wins, 2); r = after({ kills: { [foe]: 1 } });
 assert.deepEqual([L.faced(who(0)), L.fears(who(0))], [[foe], []]); assert(texts(r).includes('not afraid')); L.carries(who(0)).forEach(x => { clean(x.name); clean(x.text); });
 // ... and in a real fight: the same blow is 15% lighter or 10% heavier
@@ -103,7 +104,10 @@ for (const t of D.TURNS) assert(H.TRAITS[t.from] && H.TRAITS[t.to], t.from);
     const late = C.list(o => o !== c && !ids.slice(0, 5).includes(o.id))[0]; g.letters = []; story.queue = [{ family: 'homedeath', sub: { cid: late.id, pid: late.pid, news: n } }]; C.kill(late.id, 7, 'fell', now); Story.tick(now + 500 * MIN); assert(!g.letters.some(x => x.news), 'nobody left to tell'); story.queue = q; }
   // a letter nobody opened: they hear of it, and it is not held against you. And nobody goes home in the middle of a descent
   { wipe(); const n = { k: 'death', name: 'Ada', rel: 'mother' }; g.letters = [{ from: { cid: c.id }, news: n, read: false }]; L.arrived(c.id, n, now); const had = c.loyalty; roll(0.01); L.dawn(now + Balance.feel.day * MIN); real(); assert(!c.news.length && F.is(c, 'grieving') && c.loyalty === had && !c.feel.why.includes('You knew'));
-    wipe(); g.under = { run: { party: [c.id], over: null } }; assert(!L.canVisit(c.id)); g.under.run.over = 'loss'; assert(L.canVisit(c.id)); delete g.under; }
+    wipe(); g.under = { run: { party: [c.id], over: null } }; assert(!L.canVisit(c.id));
+    // the same goes for a post, an errand and the infirmary
+    { const b0 = g.floor.best; g.floor.best = Math.max(b0, 10); assert(/Undercroft/.test(Meta.appoint('cook', c.id)) && Meta.sendExped('errand', [c.id], now) !== '' && !c.busy); c.sick = now + 9 * MIN; assert(/Undercroft/.test(F.toBed(c.id, now)) && !c.busy); c.sick = 0; g.floor.best = b0; }
+    g.under.run.over = 'loss'; assert(L.canVisit(c.id)); delete g.under; }
   // a couple, and a baby that is really born
   const q = C.list(o => Sim.expecting(o.pid))[0]; if (q) { const n = S.people.length, k = Sim.newborn(q.pid); assert(k && S.people.length === n + 1 && P[q.pid].kids.includes(k.id) && k.city === P[P[q.pid].partner].city); }
   const m = C.list(o => P[o.pid].partner != null && !P[P[o.pid].partner].away)[0]; assert(m, 'somebody with a partner'); const ex = P[P[m.pid].partner]; sent = []; g.mail = 0; P[m.pid].left = S.t - 3 * Sim.YEAR; roll(0.01); L.dawn(now); real(); assert(P[m.pid].partner == null && ex.partner == null && sent.some(s => s[1].news?.k === 'left'));

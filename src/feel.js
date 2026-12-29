@@ -34,6 +34,7 @@ const Feel = (() => {
     if (!c || !c.sick) return 'They are not sick.';
     if (c.busy === 'bed') return 'Already in bed.';
     if (!home(c, now)) return 'They are not here just now.';
+    if (C().descending(id)) return 'In the Undercroft until the descent is over.';
     if (b.used >= b.all) return 'Every bed in the infirmary is taken.';
     const g = G(); for (const p in g.staff) if (g.staff[p] === id) delete g.staff[p];
     c.busy = 'bed'; c.bed = B().sick.bed * Math.max(0.25, M()?.effect?.('woundTime') || 1);

@@ -156,7 +156,7 @@ const Life = (() => {
   const family = p => ({ partner: p.partner, kids: p.kids.slice(), parents: p.parents.slice() });
   const REL = { partner: ['wife', 'husband'], kid: ['daughter', 'son'], parent: ['mother', 'father'] };
   const word = (rel, p) => REL[rel][p.sex === 'f' ? 0 : 1];
-  const canVisit = id => { const c = C().get(id); const r = G().under?.run; return !!c && (!c.busy || c.busy === 'post') && !C().stays(c) && !(r && !r.over && r.party.includes(id)); }; // nobody leaves in the middle of a descent
+  const canVisit = id => { const c = C().get(id); return !!c && (!c.busy || c.busy === 'post') && !C().stays(c) && !C().descending(id); }; // nobody leaves in the middle of a descent
   function hear(c, n, now, hid = '') { // it reaches them, one way or another. hid: what they think of you for it
     log(c, now, n.k === 'birth' ? `${n.name} was born at home.` : n.k === 'death' ? `Lost ${n.name}, their ${n.rel}, at home.` : `${n.name} has stopped waiting.`);
     if (n.k === 'birth') { C().morale(c.id, 20); F()?.set(c.id, 'proud', 2, now, `Has a baby at home: ${n.name}.`); return ''; }
@@ -252,6 +252,9 @@ const Life = (() => {
   const pct = v => Math.round(v * 100) + '%';
   function warn(c, info) { // what matters on this floor, for the floor page
     const o = rival(c.id), out = fears(c).filter(id => info.enemies.includes(id)).map(id => ({ bad: true, text: `Afraid of ${foe(id)}.` }));
+    const short = Math.round((C().green?.(c) || 0) * 100), knows = info.enemies.filter(id => C().known?.(c, id) && !fears(c).includes(id));
+    if (short >= 3) out.push({ bad: true, text: `Green for their level: ${short}% weaker.` });
+    if (knows.length) out.push({ text: `Knows ${knows.length === info.enemies.length ? 'everything' : `${knows.length} of the ${info.enemies.length} kinds`} here: up to ${Math.round(Math.max(...knows.map(id => C().known(c, id))) * 100)}% more damage.` });
     for (const id of faced(c)) if (info.enemies.includes(id)) out.push({ text: `Has faced ${foe(id)} before.` });
     if (o && G().party.includes(o.id)) out.push({ bad: true, text: `At odds with ${first(o)}.` });
     if (c.vow && (c.vow.k === 'floor' ? info.n >= c.vow.n : c.vow.k === 'avenge' && info.enemies.includes(c.vow.vs))) out.push({ text: `Promised ${c.vow.of} this one.` });

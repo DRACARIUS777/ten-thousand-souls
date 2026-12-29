@@ -19,7 +19,7 @@ function world(seed, depth, above = 0) { // above: stars over a typical party
   const ids = C.call(5, NOW).map(x => x.id);
   ids.forEach((id, i) => {
     const c = C.get(id), cls = COMPS[seed % COMPS.length][i];
-    Object.assign(c, { cls, star: Math.floor(t.star) + (i < 1 ? 1 : 0) + above, lvl: t.lvl + above * 6, skills: [], train: null, morale: 70, loyalty: 60 }); // no training yet: Champs gives them what is usual for their level
+    Object.assign(c, { cls, star: Math.floor(t.star) + (i < 1 ? 1 : 0) + above, lvl: t.lvl + above * 6, skills: [], train: null, fought: null, morale: 70, loyalty: 60 }); // no training yet: Champs gives them what is usual for their level
     c.skills = Object.keys(HeroData.SKILLS).filter(k => HeroData.SKILLS[k].cls === cls && HeroData.SKILLS[k].kind === 'class');
     // by floor 10 the bot's climbers have learned a skill in battle nearly every other time, and the third star always taught one
     const know = (c.star >= 3) + ((seed * 7 + i * 3) % 10 < 5), back = !['warden', 'blade', 'lancer', 'shade'].includes(cls);
@@ -139,10 +139,11 @@ assert(smart.win >= 0.45 && smart.win <= 0.78, 'depth 0 ' + smart.win);
 assert(smart.win >= random.win + 0.12, 'picks should matter');
 assert(d5.win < smart.win && d10.win <= d5.win && d20.win <= d10.win, 'deeper is harder');
 assert(strong.win >= 0.2 && strong.win <= 0.8, 'the bottom is for the strong, but it can be beaten: ' + strong.win);
-{ // a tougher Stair must not reach down here through smite and hazards, and floor 100 on is one curve again
+{ // a tougher Stair must not reach down here through smite and hazards, up to floor 10 they are the same
   const b = A.make({ floor: 48, party: [], seed: 1, custom: { name: 'x', kind: 'normal', objective: 'slay', act: 5, waves: [['glazier']], triggers: [], hp: {}, blow: Balance.underBlow(48) } });
   assert(b.blow.hp < Balance.foe(48).hp && A.make({ floor: 48, party: [], seed: 1 }).blow.hp === Balance.foe(48).hp);
-  for (const n of [12, 30, 100, 130]) assert(Math.abs(Balance.underBlow(n).hp - Balance.foe(n).hp) < 1e-6);
+  for (const n of [3, 10]) assert(Math.abs(Balance.underBlow(n).hp - Balance.foe(n).hp) < 1e-6);
+  for (const n of [12, 30, 100, 130]) assert(Math.abs(Balance.foe(n).hp / Balance.underBlow(n).hp - 1.08) < 0.005, 'the Stair is 8% tougher from floor 12, and only the Stair');
 }
 { // the damage counted against a Titan is the number that is saved
   const g = Sim.S.g; g.titan = { week: Meta.weekKey(NOW), best: 0, tries: 0, claimed: [] };

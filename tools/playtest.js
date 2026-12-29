@@ -51,10 +51,10 @@ const rig = (n, aim) => `
   const comp = [['warden', 'blade', 'hunter', 'mender', 'ember'], ['warden', 'mender', 'ember', 'blade', 'hunter'], ['blade', 'warden', 'oracle', 'hunter', 'lancer'], ['lancer', 'shade', 'mender', 'warden', 'ember'], ['warden', 'lancer', 'hunter', 'mender', 'shade']][seed % 5];
   const ids = Champs.callFree(Champs.partyMax(), now).map(r => r.id), any = Object.keys(D.SKILLS).filter(k => D.SKILLS[k].kind === 'any' && !D.SKILLS[k].gear);
   const own = (c, kind) => Object.keys(D.SKILLS).find(k => D.SKILLS[k].cls === c.cls && D.SKILLS[k].kind === kind);
-  ids.forEach((id, i) => { const c = Champs.get(id); Object.assign(c, { cls: comp[i], star: Math.floor(t.star) + (i / ids.length < t.star % 1 ? 1 : 0), pot: 7, lvl: t.lvl, xp: 0, train: null, morale: 80, loyalty: 70 });
+  ids.forEach((id, i) => { const c = Champs.get(id); Object.assign(c, { cls: comp[i], star: Math.floor(t.star) + (i / ids.length < t.star % 1 ? 1 : 0), pot: 7, lvl: t.lvl, xp: 0, train: null, fought: null, morale: 80, loyalty: 70 });
     c.skills = [own(c, 'class')]; if (c.star >= 3) c.skills.push(any[(seed * 7 + i * 5) % any.length]); if (c.star >= 5) c.skills.push(own(c, 'ult')); });
   Champs.setParty(ids);
-  const want = info.power * ${aim}, team = () => ids.map(Champs.get).sort((a, b) => Champs.power(a.id) - Champs.power(b.id)), lvl = (c, d) => { c.lvl += d; c.train = null; return true; };
+  const want = info.power * ${aim}, team = () => ids.map(Champs.get).sort((a, b) => Champs.power(a.id) - Champs.power(b.id)), lvl = (c, d) => { c.lvl += d; c.train = c.fought = null; return true; };
   const worn = c => Object.values(c.gear).map(x => g.gear[x]).filter(Boolean), slack = Math.min(15, Math.floor(${n} / 3));
   const up = c => { const slot = ['weapon', 'armor', 'charm'].find(s => c.gear[s] == null), w = worn(c); let x;
     if (slot) return Champs.equip(c.id, Champs.makeGear(slot, Math.min(4, Math.floor(${n} / 20)), ${n}));

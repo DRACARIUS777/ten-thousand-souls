@@ -271,3 +271,22 @@ Seven things in one file, `src/life.js` (words in `src/data-life.js`, numbers in
 120 simulated worlds with and 120 without: 54 against 69 pass floor 30, 15 against 22 reach floor 60, deaths per fight the same (0.45 and 0.44). The risk labels stay honest. The climb is harder, probably because veterans carry scars. This was measured with the shorter promises. That fits the game, so no foe was changed. The bot does not run Earth; with Earth at normal speed twelve champions get news about 1.4 times an hour.
 Known from the same run: hardly any fear is ever overcome by the bot (28 in 120 worlds), because it keeps sending the same people at floors they cannot win and loses four fights in five. Traced in real fights: somebody who does keep winning loses the fear within a few floors.
 Rejected: more than two scars (old champions would become useless), letting the player order somebody to step in (it would be used as a tool), and punishing promises that time out while the game is closed.
+
+## 2026-12-29: Battle experience cannot be bought
+Essence and offerings give levels at once, so a lost party could be replaced by people who had never fought. Now every champion has battle experience (`fought`), apart from level and from training. It comes from floors on the Stair: a win counts 1, a defeat half, a retreat nothing, and floors far below their level count little. Rules in `src/champs.js` and `src/arena.js`, numbers in `Balance.exp`.
+- **Too little for the level.** Each level asks for an amount a little under what people who fought their way up have (measured: 4 at level 10, 11 at 16, 23 at 22). With less, health, attack and defence drop, by up to about a third. This is part of the shown power, so the risk labels and "Best party" know it. One more level never makes anybody weaker, even without a single fight.
+- **Ranks** at 5, 15, 35 and 75: Blooded starts with energy, Seasoned steps off marked ground, Veteran finishes off whoever is nearly down, Master takes less from every blow. Each rank also makes their own moves 6% stronger, and counts as 3% more power.
+- **Known enemies**: 2% more damage for each fight against that kind, 12% at most; a boss counts as three fights. Defeats count, retreats do not. Fear of an enemy still wins over knowing it; "has faced" from a beaten fear comes on top.
+- The arena can give half of what a level asks for, and all of it to people who chose to stay. Resting must not make veterans.
+- People in saves from before this count as usual for their level or better, so nobody wakes up weaker. They start without known enemies.
+- Legends follow the same rule. The Undercroft and the Titans teach nothing, as before.
+The same party at floor 17 with the same level, stars and gear: never fought 0% wins, usual 37%, veterans 70%, masters 86%. One new face among four veterans: 32%.
+It made the climb easier for parties that stay alive (43 instead of 34 of 60 worlds passed floor 30), so foes on the Stair are 8% stronger from floor 12 and half of that on 11. Now 65 against 66 of 120 worlds pass floor 30, with 0.17 against 0.18 deaths a fight. Advised power went up on the same floors. The Undercroft is unchanged: `Balance.underBlow` now has its own numbers for all floors.
+This does not reverse "Losing must not snowball": in 48 worlds the whole main party was killed at floor 18, and 40 were past floor 19 again after about 16 fights, against 39 after 15 without this.
+The bot in `tools/balance.js` now farms the highest floor its people would find comfortable, and not always three below the best. After a wipe it used to lose the same floor again and again. Its older results cannot be compared with new ones.
+Rejected: raising the training limits instead (the arena fills them without a fight), counting only wins near the best floor (after a wipe the new people could never catch up), and a hidden penalty that the shown power leaves out.
+
+## 2026-12-29: Three older bugs
+- Closing the page after somebody had tried to save a fallen champion cost the full loyalty, a retreat only a third. The note in `tts-battle` now remembers who was being helped (`tried`).
+- Pulling out while paused showed nothing until Resume was pressed. The end of a fight now ends the pause.
+- People down in the Undercroft could be given a post, sent on an errand or put to bed. `Champs.descending` is now asked in all of these places, and for visits home. They may still climb the Stair in between, as before.

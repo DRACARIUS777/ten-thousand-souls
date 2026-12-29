@@ -133,6 +133,17 @@
       <small class="dim">Each level raises the limit, and harder floors teach faster.</small>${Champs.drives(c) ? `<p>${Champs.settled(c) ? 'They chose to stay, so they can train twice as far, and get there alone in the arena.' : `They practise alone in the arena whenever they are free, up to about half of this. ${Champs.stays(c) ? `Clear floor ${Balance.train.stayFloor} and they will go much further: this is their home now.` : 'The rest takes real floors.'}`}</p>` : ''}</section>`;
   }
 
+  // what real floors have made of them; levels bought with essence do not count
+  function battles(c) {
+    const R = D().RANKS, at = Balance.exp.ranks, r = Champs.rank(c), has = Champs.fought(c), short = Math.round(Champs.green(c) * 100), T = TowerData, per = Math.round(Balance.exp.craft * 100 * r);
+    const knows = Object.keys(c.knows || {}).map(id => [T.BOSSES[id]?.name || T.ENEMIES[id]?.name, Math.round(Champs.known(c, id) * 100)]).filter(k => k[0] && k[1]).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    return `<section class="panel"><h3 class="h3">Battle experience: ${R[r][0]}</h3>
+      ${short ? `<p class="sc-no">Green for level ${c.lvl}: health, attack and defence are ${short}% lower. Essence cannot fix this, floors do.</p>` : ''}
+      ${r ? R.slice(1, r + 1).map(x => `<p><b>${x[0]}.</b> <small>${x[1]}</small></p>`).join('') + `<p><small>They know their own moves: ${per}% stronger.</small></p>` : `<p><small>${R[0][1]}</small></p>`}
+      ${r < at.length ? meter(`To ${R[r + 1][0]}, at ${at[r]}`, Math.floor(has), at[r]) : ''}<small class="dim">A won floor counts in full, a lost one half, a retreat not at all. Floors far below their level teach little.</small>
+      ${knows.length ? `<h3 class="h3">Knows how to fight</h3><p><small>${knows.map(k => `${esc(k[0])} +${k[1]}%`).join(', ')}</small></p>` : ''}</section>`;
+  }
+
   function feeling(c) { // how they are, why, and what can be done
     const F = globalThis.Feel, list = F?.of(c) || [], bed = c.busy === 'bed';
     return (list.map(f => `<p><b>${esc(f.name)}.</b> ${esc(f.why)}<br><small>${esc(bed && f.k === 'sick' ? 'In the infirmary, where nobody can catch it, and well again much sooner.' : f.text)}</small></p>`).join('') || '<p class="dim">Nothing out of the ordinary.</p>')
@@ -156,6 +167,7 @@
     for (const slot in c.gear) { const it = g.gear[c.gear[slot]]; if (it) sources.push(`${it.name}: ${gearText(it)}`); }
     for (const t of c.traits) { const tr = D().TRAITS[t]; if (tr) sources.push(`${tr.name}: ${tr.effect}`); }
     if (inParty(c.id) && g.party.some(x => (c.bonds[x] || 0) > 0)) sources.push('Friends in the party add attack and defence.');
+    if (Champs.rank(c)) sources.push(`${D().RANKS[Champs.rank(c)][0]}: counts as ${Math.round(Balance.exp.power * 100 * Champs.rank(c))}% more power.`);
     if (c.morale >= 75) sources.push('High spirits: attack +5%.'); else if (c.morale < 25) sources.push('Miserable: attack -15%, defence -10%.');
     const cost = c.star < 7 ? Champs.promoteCost(c.id) : null, cant = Champs.canPromote(c.id);
     const bonds = Object.entries(c.bonds).filter(([id]) => Champs.get(+id)).sort((a, b) => b[1] - a[1]);
@@ -168,7 +180,7 @@
       ${said ? `<p class="sc-line">“${esc(said)}”</p>` : ''}${soul ? `<p>Good at: ${Meta.suits(c).map(k => MetaData.POSTS.find(p => p.id === k).name.toLowerCase()).join(', ')}.</p>` : ''}<button class="btn" data-do="ch-talk">Talk</button>${soul && c.busy !== 'exped' && c.busy !== 'visit' && G().floor.best >= 1 ? ` <button class="btn" data-do="ch-post">${c.busy === 'post' ? 'Take off the post' : 'Give a post'}</button>` : ''}${no ? `<p class="sc-no">${esc(no)}</p>` : ''}</section>
     <section class="panel"><h3 class="h3">Level ${c.lvl} of ${cap}</h3>${meter('XP', capped ? 1 : c.xp, capped ? 1 : Champs.xpNeed(c.lvl))}
       <div class="row">${lvlBtn(1, 'Level up')}${lvlBtn(10, 'Ten levels')}${lvlBtn(999, 'Max')}</div>
-      <small class="dim">${capped ? 'At the level cap. Promote to go on.' : `Next level costs about ${UI.num(Math.max(1, Math.ceil((Champs.xpNeed(c.lvl) - c.xp) / Balance.essenceXp)))} essence. You have ${UI.num(g.res.essence)}.`}</small>
+      <small class="dim">${capped ? 'At the level cap. Promote to go on.' : `Next level costs about ${UI.num(Math.max(1, Math.ceil((Champs.xpNeed(c.lvl) - c.xp) / Balance.essenceXp)))} essence. You have ${UI.num(g.res.essence)}. It buys levels, not battle experience.`}</small>
       <h3 class="h3">Promotion</h3><p class="sc-pot">${UI.grade(c)}<span>Potential: up to <b class="num">${UI.num(Champs.ceiling(c.id))}</b> power at ${c.pot} star${c.pot > 1 ? 's' : ''}, before gear.</span></p>
       ${cost ? `<p class="row">${UI.icon('essence')}<b>${UI.num(cost.essence)}</b>${UI.icon('faith')}<b>${UI.num(cost.faith)}</b></p><button class="btn${cant ? '' : ' go'}" data-do="ch-promote"${cant ? ' disabled' : ''}>Promote to ${c.star + 1} stars</button>${cant ? `<p class="dim">${esc(cant)}</p>` : ''}` : '<p>There is nowhere higher.</p>'}
       ${meter('Morale', c.morale)}${meter('Loyalty', c.loyalty)}
@@ -176,6 +188,7 @@
     <section class="panel"><h3 class="h3">Gear</h3><div class="sc-gear">${['weapon', 'armor', 'charm'].map(slot => { const it = g.gear[c.gear[slot]]; return `<button class="card r${it ? it.rar : 0}" data-do="ch-gear" data-id="${slot}">${it ? `<canvas width="72" height="72" data-art="gear:${it.id}"></canvas><small>${esc(it.name)} +${it.lvl}</small>` : `<span class="sc-hole">${UI.icon(slot)}</span><small>No ${slot === 'armor' ? 'armour' : slot}</small>`}</button>`; }).join('')}</div>
       <h3 class="h3">Skills</h3>${c.skills.map(id => { const s = D().SKILLS[id]; return `<p><b>${esc(s.name)}</b>${s.kind === 'ult' ? ' <span class="tag">Ultimate</span>' : ''}<br><small>${esc(s.text)}</small></p>`; }).join('')}${(w => w ? `<p class="dim">${w} more win${w > 1 ? 's' : ''} near your highest floor and they learn another.</p>` : '')(Champs.nextSkill(c))}${c.star < 5 ? `<p class="dim">${c.star < 3 ? 'Promotion to 3 stars teaches one more. ' : ''}An ultimate at 5.</p>` : ''}</section>
     ${carried(c)}
+    ${battles(c)}
     ${training(c)}
     <section class="panel"><h3 class="h3">Numbers</h3><dl class="sc-stats">${Object.entries(STATS).map(([k, v]) => `<dt>${v}</dt><dd>${k === 'crit' ? Math.round(st[k] * 100) + '%' : k === 'critDmg' || k === 'haste' ? 'x' + st[k].toFixed(2) : Math.round(st[k])}</dd>`).join('')}</dl><ul>${sources.map(s => `<li><small>${esc(s)}</small></li>`).join('')}</ul></section>
     <section class="panel"><h3 class="h3">Bonds</h3>${bonds.map(([id, v]) => `<button class="sc-bond" data-do="ui-champ" data-id="${id}">${v < 0 ? `<b class="sc-no">${esc(first(Champs.get(+id).name))}: at odds</b>` : meter(esc(first(Champs.get(+id).name)), v)}</button>`).join('') || '<p class="dim">Fight together and they grow close.</p>'}
