@@ -45,7 +45,7 @@ const Arena = (() => {
     const tg = bal.target(n), c = bal.champ(tg.lvl, tg.star), r = bal.reward(n);
     return {
       n, act: ai + 1, name: `${act.name}, floor ${n}`, kind, objective, waves,
-      power: Math.round(bal.power({ ...c, haste: 1 }) * tg.party * bal.advise(n)),
+      power: Math.round(Math.max(bal.power({ ...c, haste: 1 }) * tg.party * bal.advise(n), bal.adviseHigh(n) * (kind !== 'boss' && act.soft || 1))),
       enemies: [...new Set(waves.flat())], boss: kind === 'boss' ? act.boss : null, mods,
       rewards: { faith: r.faith, essence: r.essence, ore: r.ore, dust: r.dust, gear: bal.gearChance(n) },
       intro: td.INTROS[(n - 1) % td.INTROS.length],

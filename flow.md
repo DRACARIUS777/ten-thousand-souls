@@ -73,4 +73,5 @@ From floor 30, `scr-goals` → `Meta.genesis` returns a new world that keeps ech
 ## Checks
 - Rules: `node tests/<name>.test.js` for `sim`, `story`, `champs`, `feel`, `life`, `arena`, `meta`, `under`.
 - Screens: `node tools/play.js tools/<driver>.js [WxH]` runs the page in a hidden browser. Pictures go to `tools/out/`.
+- Floors: `node tools/playtest.js [quick | floors] [WxH]` starts up to 4 `play.js` browsers, each with a share of the floors. Per floor: `rig` (world and party) → floor page → Climb → `WATCH` checks every `Arena.step` and `Arena.settle` → result → next floor. It ends with a list of bugs. `--selftest` proves it notices faults.
 - Balance: `node tools/balance.js` plays from a new game and prints a table per floor.

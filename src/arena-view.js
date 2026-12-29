@@ -530,9 +530,11 @@ if (globalThis.UI) {
     const power = s.power, need = b.info?.power || 0, obj = b.info?.objective?.type || b.info?.objective;
     const left = `${foes.length} ${foes.length === 1 ? 'enemy' : 'enemies'}`;
     const why = d.withdrew ? 'You pulled them out.' : b.prop && b.prop.hp <= 0 ? `The ${b.prop.kind} was destroyed.` : b.timeLeft != null && b.timeLeft <= 0 ? `Time ran out with ${left} still standing.` : `Everyone went down with ${left} still standing.`;
+    const home = s.party.map(id => C().get(id)).filter(Boolean), who = home.length ? home : C().list(); // the dead can learn nothing more
+    const more = !who.length || who.some(c => c.lvl < Balance.cap(c.star)) ? 'Feed essence to your champions, or replay a floor you know.' : who.some(c => c.star < Math.min(7, c.pot)) ? 'Your champions are at their level cap. Promote them, or replay a floor you know.' : 'Your champions cannot level any further. Better gear and new skills are what is left.';
     const has = cls => ours.some(u => u.cls === cls), max = C().partyMax();
     const tip = s.party.length < max && C().list().length > s.party.length ? `You had room for ${max - s.party.length} more. Fill the party.`
-      : need && power < need ? `Your party has ${UI.pair(power, need).join(' power and this floor wants about ')}. Feed essence to your champions, or replay a floor you know.`
+      : need && power < need ? `Your party has ${UI.pair(power, need).join(' power and this floor wants about ')}. ${more}`
         : !has('mender') && C().list(c => c.cls === 'mender').length ? 'Take a mender. A touch gets the bleeding back up for free.'
           : !has('warden') && C().list(c => c.cls === 'warden').length ? 'Put a warden in front to take the hits.'
             : obj === 'guard' || obj === 'escort' ? 'Smite what reaches the thing you are protecting before anything else.'

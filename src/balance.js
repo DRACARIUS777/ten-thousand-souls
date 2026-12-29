@@ -49,6 +49,8 @@ const Balance = (() => {
     foe: n => ({ hp: along(FOE_HP, n), atk: along(FOE_ATK, n), def: 4 + n * 1.1 }),
     elite: { hp: 3, atk: 1.4 }, boss: { hp: 11, atk: 1.9 },
     advise: n => ADVISE.find(r => n <= r[0])[n % 5 ? 1 : 2],
+    // from 71 on the typical party has stopped growing and the foes have not, so there the advice follows the foes. Measured on floors 71 to 200: the four labels win about 23, 54, 84 and 97%
+    adviseHigh: n => n > 70 ? 2.7 * Math.sqrt(along(FOE_HP, n) * along(FOE_ATK, n)) * (n % 5 ? 1 : 1.25) : 0,
     foeCount: n => Math.min(16, 5 + Math.floor(n / 4)), // whole floor, spread over its waves
     floorTime: 75, // seconds before a floor is lost
     // rewards for a first clear; later clears give `repeat` of it and no stardust

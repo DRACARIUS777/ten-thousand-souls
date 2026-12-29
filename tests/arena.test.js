@@ -205,6 +205,19 @@ if (!only) {
   assert.strictEqual(A.make({ titan: { week: '2027-W01', name: 'Mount Regret' }, party: fighters(10, 0), seed: 1 }).info.boss, A.make({ titan: { week: '2027-W01', name: 'Mount Regret' }, party: fighters(10, 0), seed: 2 }).info.boss);
 }
 
+// the advised power keeps up with the foes: a party well above it nearly always wins high up, and one well below it does not
+{
+  for (let n = 71; n <= 220; n++) assert(A.floorInfo(n + 100).power > A.floorInfo(n).power * 3 && (n % 10 || A.floorInfo(n + 10).power > A.floorInfo(n).power * 1.1), 'the advice stands still at floor ' + n);
+  const odds = k => { let win = 0, all = 0;
+    for (const n of [90, 100, 110, 125, 150]) for (let s = 0; s < 12; s++, all++) {
+      const party = fighters(n, s), mine = party.reduce((p, f) => p + Balance.power({ ...f.stats, crit: 0.06, critDmg: 1.6 }) * (1 + Balance.skillPower * (f.skills.length - 2)), 0), m = k * A.floorInfo(n).power / mine;
+      for (const f of party) Object.assign(f.stats, { hp: f.stats.hp * m, atk: f.stats.atk * m, def: f.stats.def * m });
+      const b = A.make({ floor: n, party, seed: s * 7919 + n, powers: powers(n) }); A.auto(b, true); while (!b.over) A.step(b); win += !!b.win; }
+    return win / all; };
+  const high = odds(1.4), low = odds(0.5); /* these stand-ins know more skills than the number credits them for */ console.log('floors 90 to 150: 1.4 x advised wins', high.toFixed(2) + ', 0.5 x wins', low.toFixed(2));
+  assert(high > 0.85 && low < 0.45, 'the risk labels are not honest high up');
+}
+
 // loose on purpose, Balance is still moving: the opening is safe and nothing later is a walkover or a wall
 for (const r of rows) {
   if (r.floor <= 4) assert(r.win > 0.9 && r.time >= 8 && r.time <= 45, 'early floor ' + JSON.stringify(r));

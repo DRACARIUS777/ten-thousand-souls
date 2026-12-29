@@ -60,7 +60,8 @@ const TowerData = (() => {
   ['aurelie', 'Aurelie', 'first voice of the choir', ['I sang for her until she stopped listening.', 'Hold still. This part is quiet.', 'Every note I hit comes back. So will yours.'],
     'ghost', '#f4eee6', '#8a3f55', 'salt veil', [{ type: 'mirror', every: 110, dur: 35, back: 0.4 }, { type: 'summon', every: 140, enemy: 'brinewisp', n: 1, max: 3 }]]);
 
-  act({ id: 'hive', name: 'The Hive of Lanterns', palette: pal('#3b2a1a', '#7a4a16', '#c4781a', '#4a2c0e', '#ffd23f', '#1a0f05'), blurb: 'Paper combs glowing from inside. Something hums in every one.' }, [
+  // soft: this act's foes, but not its boss, ask for less power than their numbers say (only used for the advised power above floor 70)
+  act({ id: 'hive', soft: 0.72, name: 'The Hive of Lanterns', palette: pal('#3b2a1a', '#7a4a16', '#c4781a', '#4a2c0e', '#ffd23f', '#1a0f05'), blurb: 'Paper combs glowing from inside. Something hums in every one.' }, [
     ['glowbee', 'Lamp Bee', 'swarmer', 'insect', '#ffd23f', '#3b2a1a', 'lit belly', 'Never alone.'],
     ['waxguard', 'Wax Guard', 'shielder', 'insect', '#e0a72e', '#7a4a16', 'wax plate', 'Holds the door.'],
     ['stinger', 'Needle Wasp', 'charger', 'insect', '#d6641a', '#1a0f05', 'long sting', 'Dives at the back line.'],
@@ -89,7 +90,7 @@ const TowerData = (() => {
   ['grimsby', 'Master Grimsby', 'who wrote every name down', ['Yours is here too. Page nine hundred.', 'My god stopped reading halfway. Rude.', 'I will file you under former.'],
     'book', '#8a3b2e', '#f3e9c6', 'open jaws', [{ type: 'devour', every: 70, mult: 0.04 }, { type: 'summon', every: 100, enemy: 'folio', n: 3, max: 6 }]]);
 
-  act({ id: 'upside', name: 'The Upside-Down City', palette: pal('#7fb4e8', '#e6e1d3', '#c65b7c', '#4b5468', '#ffd23f', '#171b28'), blurb: 'Rooftops below, pavements above. Nobody will explain.' }, [
+  act({ id: 'upside', soft: 0.72, name: 'The Upside-Down City', palette: pal('#7fb4e8', '#e6e1d3', '#c65b7c', '#4b5468', '#ffd23f', '#171b28'), blurb: 'Rooftops below, pavements above. Nobody will explain.' }, [
     ['pigeon', 'Roof Pigeon', 'swarmer', 'bird', '#8a8fa3', '#c65b7c', 'neck sheen', 'Flies in the wrong direction, at you.'],
     ['lamppost', 'Bent Lamppost', 'shielder', 'machine', '#4b5468', '#ffd23f', 'glass head', 'Stands where you want to stand.'],
     ['tenant', 'Falling Tenant', 'bomber', 'humanoid', '#c65b7c', '#e6e1d3', 'suitcase', 'Arrives from above, loudly.'],

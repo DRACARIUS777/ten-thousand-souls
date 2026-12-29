@@ -3,6 +3,7 @@
 Read `docs/design.md` first (design + code contracts, section 4 = settled conventions), then this file.
 Tests: `node tests/<name>.test.js`. Play it headless: `node tools/play.js tools/<driver>.js [WxH]`, screenshots land in `tools/out/`. Balance bot: `node tools/balance.js`.
 New game by taps alone, to floor 10: `node tools/play.js tools/natural.js [WxH]`. From a saved world on: add `START=world.json TOP=20 MINUTES=25`.
+Every floor in real browsers, with a list of bugs: `node tools/playtest.js [quick | floors] [WxH]`. Run it after every change to the game.
 
 ## Status
 All modules exist and all six test suites pass.

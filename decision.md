@@ -184,6 +184,16 @@ Being cruel takes nothing away: offerings give what they always gave, and normal
 Measured over 32 simulated worlds each: a kind player got a lucky win on 7 to 8% of wins from floor 20 (25% more on average), a cruel one met a stronger boss on 16 to 26% of boss fights (12% stronger on average). Deaths, kind: 619 in steady play, 525 with one session a day, 2051 without legends. Deaths, cruel: 537 and 423, so being cruel is no punishment. (The bot only counts as cruel there; it did not get the strength real offerings give.)
 Rejected: fixed bonuses, because players would work them out; lower rewards for cruel players, because kindness should be rewarded without punishing the rest; and showing it through Grace and Dread, which are the public side and stay as they were.
 
+## 2026-12-28: Every change is played on real floors before it counts as done
+`tools/playtest.js` opens the game in hidden browsers and plays floors the way a player does: floor page, Climb, the fight on auto, memorials, result, back to the Stair. For each floor it builds a party of about 1.15 times the advised power, because a party that is too strong ends a boss before its tricks start and then nothing has been tested. If the party loses, it tries again at 1.6 and 2.2 times. One floor per act is climbed with about a third of the advised power, so deaths are tested too (floor 7 is won even by the weakest party that can be built, so the first act has no such loss).
+On every tick it checks that no number is broken and nobody leaves the field, and after the fight that it was settled once, paid what the floor page said (within the known chance), removed the dead and opened the next floor. Boss floors are also saved and reloaded.
+`--selftest` breaks the page on purpose in three ways and fails if that goes unnoticed. A checker that never fails proves nothing.
+Alternatives: only the rule tests (they never draw anything, and past bugs were on the screen); one long natural game (`tools/natural.js` still does this, but it takes most of half an hour to reach floor 10, so high floors would never be seen); a test library such as Playwright (a dependency for what `tools/play.js` already does).
+Known limits: the parties are built for the test and not grown by play, so it says little about how hard the climb feels. That stays the job of `tools/balance.js` and `tools/natural.js`. Sweeps run the clock six times faster; `REAL=1` plays at normal speed.
+Pictures go to the temp folder, because hundreds of new files in a synced project folder slowed the whole computer down.
+A floor up to 100 that cannot be won at 2.2 times the advised power counts as a bug, because it may be impossible. Above 100 it is only a remark under balance: the endless floors are meant to stop people somewhere.
+The first full run finished all 104 floors without a malfunction. It did show that the advised power stands still from floor 75 on (`Balance.target` stops at level 50), so floor 150 called a party "Comfortable" that lost every try there. Fixed the same day, see "The advised power keeps up with the foes above floor 70".
+
 ## 2026-12-28: Floors 10 to 20 are played by taps from worlds the bot brought there
 `tools/natural.js` can go on from a saved world (`START=world.json TOP=20`). A new game needs most of its time to reach floor 10, so the floors after it were never seen by taps. The worlds come from `tools/balance.js`, saved the moment floor 10 falls, so nothing in them is made up. The tapped player also does what people do after floor 10: pull legends, claim deeds, put up buildings, improve gear, call ten.
 What the first play found, and what was done:
@@ -192,6 +202,15 @@ What the first play found, and what was done:
 - Gear whose special power is a plain stat named it twice. The sum already holds it, so the text is left out.
 - "Best party" could choose a legend who was in a battle on Earth, and `setParty` then dropped them and left the place empty. `Champs.ready` now says they are fighting.
 Rejected: making the strolling people impossible to tap. Talking to them is worth keeping.
+
+## 2026-12-28: The advised power keeps up with the foes above floor 70
+The advised power was built from what a typical party owns. That party stops growing at level 50, so every floor from 71 on advised about 4300 while the foes went on growing. On floor 150 an even fight takes about 17000, and "Comfortable" won one fight in five on floors 101 to 150 and almost none after that.
+From floor 71 the advice now follows the foes: 2.7 times the square root of an ordinary foe's health times attack, a quarter more on elite and boss floors (`Balance.adviseHigh`), and never less than before. Two acts, the Hive of Lanterns and the Upside-Down City, get 0.72 of it on every floor but the boss (`soft` in `TowerData.ACTS`), because their foes proved easier than their numbers.
+Measured on every floor from 71 to 200 with parties built from real champions, 12 fights at each of up to 16 strengths: the labels "They may not come back", "Risky", "Could go either way" and "Comfortable" win about 23%, 54%, 84% and 97%. Checked again with other parties, 40 fights each: on floors 75, 90, 100, 110, 125 and 150 "Comfortable" won 98 to 100%.
+Only the advice changed. Foes, rewards and floors up to 70 are as they were.
+The tip after a lost floor told a party at its level cap to feed essence, which does nothing. It now names what they can still do: feed, promote, or look for gear and skills.
+Known limits: it is one curve, so single floors stray from it. The advice is still too low on 111, 119, 142 and 180 (there "Comfortable" won 53 to 80%) and too high on 90 and 110. On 160 "Risky" is nearer to "They may not come back". The best party the test runner can build has about 22000 power, so somewhere past floor 150 every label is a warning. That is meant: the endless floors have to stop people somewhere.
+Rejected: a share for each modifier (measured, on average they hardly matter); working out each floor's line-up (it predicted worse than the plain curve); a table with a number for every floor (it would be wrong again after the next balance change).
 
 ## 2026-12-28: One person mourns, for the right person, and only after the death
 When somebody went down, everybody close to them said a mourning line at once, about whoever had died last on an earlier floor, while the one on the ground could still be saved. The roster only learns of a death after the fight, so the line could not know better.
