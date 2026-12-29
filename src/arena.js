@@ -62,7 +62,7 @@ const Arena = (() => {
     const u = {
       uid: ++b.uid, side, id: o.id, name: o.name, cls: o.cls || null, enemy: o.enemy || null, legend: o.legend || null, look: o.look || null, star: o.star || 1,
       x: 0, y: 0, face: side === 'us' ? 1 : -1, hp: o.stats.hp, max: o.stats.hp, shield: 0, energy: 0, state: 'idle', st: 0, bleed: 0, buffs: [], boss: false, scale: o.scale || 1,
-      stats: o.stats, skills: o.skills || [], si: 0, cd: 0, tgt: 0, traits: o.traits || [], passive: {}, extra: (o.skills || []).filter(k => k?.kind === 'any').length, loyalty: o.loyalty ?? 70, bonds: o.bonds || {}, role: o.role || null,
+      stats: o.stats, skills: o.skills || [], si: 0, cd: 0, tgt: 0, traits: o.traits || [], passive: {}, extra: (o.skills || []).filter(k => k?.kind === 'any').length, loyalty: o.loyalty ?? 70, bonds: o.bonds || {}, fears: o.fears || [], faced: o.faced || [], role: o.role || null,
     };
     b.units.push(u);
     return u;
@@ -134,6 +134,7 @@ const Arena = (() => {
       t: 0, tick: 0, seed, rs: seed || 1, floor: n, info, blow: c?.blow || B().foe(n), /* one ordinary foe: hazards and smite scale off it */ energy: 30 + (o.perks?.energyStart || 0), powers: (o.powers || []).filter(id => T().POWERS[id]).map(id => ({ id, cd: 0 })),
       units: [], shots: [], zones: [], wave: 0, waves: info.waves.length, timeLeft: titan ? 60 : info.objective === 'hold' ? (n < 6 ? 22 : 32) : B().floorTime, prop: null, ev: [], q: [], over: false,
       uid: 0, titan, perks: o.perks || {}, energyRate: effect('energyRate', 1), bleed: B().bleedTicks + effect('bleedTicks', 0), party: party.map(f => f.id), downed: [], dead: [], kills: {}, damage: 0, auto: false, win: false, withdrew: false, settled: false, grudge: 1,
+      guarded: titan || c ? {} : null, // who stepped in front of whom, once a fight, and only where people can die
     };
     if (c) setup(b, c);
     party.forEach((f, i) => champion(b, f, i));
@@ -256,7 +257,9 @@ const Arena = (() => {
       if (src?.side === 'us' && u.side === 'them') dmg *= 1 + rules(b, 'dmg', src, u);
       else if (u.side === 'us') dmg *= 1 - Math.min(0.8, rules(b, 'taken', u, src));
     }
+    if (src?.side === 'us' && u.enemy) { const l = B().life; if (src.fears?.includes(u.enemy)) dmg *= 1 - l.scar.weak; else if (src.faced?.includes(u.enemy)) dmg *= 1 + l.scar.strong; }
     dmg = Math.max(1, Math.round(dmg * (0.92 + rnd(b) * 0.16)));
+    if (!b.guarded && u.side === 'us' && !u.summon && dmg >= u.hp + u.shield && guard(b, src, u, dmg)) return 0;
     if (u.side === 'us') u.took = (u.took || 0) + dmg; else if (src) src.dealt = (src.dealt || 0) + Math.min(dmg, u.hp);
     if (u.side === 'them') b.damage += b.titan ? dmg * (T().BOSSES[b.info.boss].titan || 1) : Math.min(dmg, u.hp); // evened out between Titans here, so the counter, the result page and the saved best agree
     const mirror = u.buffs.find(f => f.k === 'reflect');
@@ -284,6 +287,16 @@ const Arena = (() => {
     return dmg;
   }
 
+  // a very close friend steps in front of the blow that would have brought them down. Nobody asks them to
+  function guard(b, src, u, dmg) {
+    const G = B().life.guard, a = living(b, 'us').filter(v => v !== u && !v.summon && (v.bonds[u.id] || 0) >= G.bond).sort((x, y) => y.bonds[u.id] - x.bonds[u.id])[0];
+    if (!a || rnd(b) >= G.chance * (has(a, 'brave') || has(a, 'loyal') ? 1.5 : has(a, 'anxious') ? 0.5 : 1)) return false;
+    b.guarded = { by: a.id, for: u.id };
+    a.x = clamp(u.x + 24, 20, W - 20); a.y = u.y; emit(b, 'guard', a, { by: u.uid, id: a.id }); say(b, a, 'stepin', u.id);
+    hurt(b, src, a, Math.max(dmg, a.max * G.least), { flat: true });
+    return true;
+  }
+
   function grieve(b, u) {
     let closest = null, most = 0;
     for (const a of living(b, 'us')) {
@@ -296,7 +309,7 @@ const Arena = (() => {
   }
 
   function fall(b, src, u) {
-    u.burnt = u.buffs.some(f => f.k === 'dot');
+    u.burnt = u.buffs.some(f => f.k === 'dot'); u.felled = src?.enemy || null; // hazards have no name
     u.shield = 0; u.buffs = []; u.st = 0;
     if (u.side === 'us') {
       if (u.summon) { u.state = 'gone'; return; }
@@ -771,6 +784,7 @@ const Arena = (() => {
       C?.morale?.(id, r.win ? 4 : -6);
     }
     for (let i = 0; i < alive.length; i++) for (let j = i + 1; j < alive.length; j++) if (!r.withdrew) C?.bond?.(alive[i], alive[j], (r.win ? 4 : 2) * effect('bondGain', 1));
+    const lost = r.dead.map(id => globalThis.Life?.remember(id, b)); // before they are buried
     for (const id of r.saved) { C?.wound?.(id, bal.woundMinutes * 60000, now); M?.emit?.('saved', { id }); addLine(id, 'saved'); }
     for (const id of r.dead) C?.kill?.(id, n, `fell on floor ${n} of the Stair`, now, b.units.some(u => u.side === 'us' && u.id === id && u.tried));
     if (r.win && alive.length) addLine(alive[rnd(b) * alive.length | 0], 'win');
@@ -779,6 +793,7 @@ const Arena = (() => {
       g.floor.stars[n] = Math.max(g.floor.stars[n] || 0, r.stars); g.floor.best = Math.max(g.floor.best, n);
     }
     out.feels = globalThis.Feel?.floor(b.party, r, { n }, out.first, now) || []; // who was worn down, let down or infected by it
+    const life = globalThis.Life?.floor(b, r, { n }, lost, now); if (life) { out.feels.push(...life.said); out.words = life.words; }
     for (const [c, was] of heart) c.morale = Math.max(c.morale, was - bal.loseMorale); // one bad floor cannot break a roster
     for (const [enemy, k] of Object.entries(r.kills)) M?.emit?.('kill', { enemy, n: k });
     M?.emit?.('floor', { n, win: r.win, first: out.first, stars: r.stars });

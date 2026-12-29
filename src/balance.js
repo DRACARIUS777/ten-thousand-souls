@@ -65,6 +65,12 @@ const Balance = (() => {
     // feelings and sickness (src/feel.js). A day is real minutes. The three numbers of `eager`: a missed floor counts, and at `floors` in a row the wish turns
     feel: { from: 2, day: 15, tired: 6, cheer: 2, eager: { floors: 3, morale: -15, crowd: 12 }, drag: { chance: 0.6, morale: -8 }, // from: floor to clear first; drag: an unwilling fighter on the party
       sick: { chance: 0.04, minutes: 30, bed: 0.5, spread: 0.15, immune: 30 } }, // spread: per sick champion outside the infirmary, each floor
+    // what stays with people (src/life.js). Chances are per event, floor or day; shares of strength otherwise
+    life: { scar: { chance: 0.25, fear: 0.4, most: 2, cure: 3, weak: 0.15, strong: 0.1 },
+      feud: { most: 2, from: -30, after: 30, friends: 40, cost: 0.05, thaw: 2, clash: 0.08, passed: 0.35, blame: 0.35 }, // from/after: the bond it starts at and the one peace leaves
+      vow: { chance: 0.6, hears: 20, floors: 25, child: 60, kept: 0.03, most: 2, guilt: 0.04, ward: 60 }, // hears: bond needed to be told; floors: fought before it counts as broken, child: the same for a child of the fallen, who starts at level 1
+      guard: { bond: 75, chance: 0.25, least: 0.5 }, // least: share of their own health the blow costs whoever steps in
+      turns: 2, baby: 0.2, wait: 2, leaves: 0.04, found: 0.08, visit: 30, mail: 10, heir: 0.06 }, // wait: years on Earth before a partner may leave; visit and mail: real minutes
     loseMorale: 15, // most morale one floor can take from a champion who survives it
     woundMinutes: 5, legendAwayHours: 6, bleedTicks: 120,
     // tools/balance.js aims (bot minutes, about half a person's): floor 5 first try 85%, floor 10 about half, 11-19 65-90%, elites and bosses 40-70%.

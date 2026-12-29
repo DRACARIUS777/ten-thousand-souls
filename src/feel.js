@@ -21,7 +21,7 @@ const Feel = (() => {
 
   // ---- sickness ----
   const below = c => c.kind === 'legend' && (G().floor.best < globalThis.Balance.legendFloor || ['earth', 'out'].includes(Si().S.roster[c.key]?.st)); // not living up here, or not now
-  const home = (c, now) => c.busy !== 'exped' && c.busy !== 'bed' && !(c.away > now) && !below(c); // somewhere others can catch it from them, or they from others
+  const home = (c, now) => c.busy !== 'exped' && c.busy !== 'bed' && c.busy !== 'visit' && !(c.away > now) && !below(c); // somewhere others can catch it from them, or they from others
   const beds = () => ({ all: 1 + (G().build.infirmary || 0), used: C().list(c => c.busy === 'bed').length });
   function infect(c, now, from) {
     if (c.sick || c.immune > now || c.busy === 'bed') return false;
@@ -87,7 +87,8 @@ const Feel = (() => {
       if (c.sick && c.sick <= now) { c.sick = 0; c.immune = now + B().sick.immune * MIN; if (c.busy === 'bed') c.busy = null; log(c, now, 'Well again.'); }
       if (c.feel && c.feel.until <= now) c.feel = null;
     }
-    if (started() && now >= (g.dawn || 0)) { g.dawn = now + B().day * MIN; dawn(now); }
+    globalThis.Life?.tick(now);
+    if (started() && now >= (g.dawn || 0)) { g.dawn = now + B().day * MIN; dawn(now); globalThis.Life?.dawn(now); }
   }
 
   // ---- what happens to them ----
@@ -100,7 +101,7 @@ const Feel = (() => {
   // after a floor is settled. went: who climbed. Answers what the player should hear about, most important first
   function floor(went, r, info, first1, now) {
     if (!started()) return [];
-    const names = {}, crew = went.map(C().get).filter(Boolean), say = (k, c) => (names[k] ||= []).push(first(c));
+    const names = {}, grudges = [], crew = went.map(C().get).filter(Boolean), say = (k, c) => (names[k] ||= []).push(first(c));
     for (const c of crew) {
       if (is(c, 'unwilling')) {
         if (R() < B().drag.chance) {
@@ -120,6 +121,7 @@ const Feel = (() => {
       if (++c.feel.missed < B().eager.floors) continue;
       set(c.id, 'letdown', 2, now, `Wanted to fight and was passed over ${B().eager.floors} times.`); C().morale(c.id, B().eager.morale);
       log(c, now, 'Asked to fight. Was never picked.'); say('letdown', c);
+      const text = globalThis.Life?.passed(c.id, went, now); if (text) grudges.push({ k: 'feud', text });
     }
     const caught = spread(went, now); for (const [o] of caught) say('sick', o);
     // one sentence for each thing that happened, however many it happened to
@@ -130,13 +132,13 @@ const Feel = (() => {
       letdown: () => `${who('letdown')} ${many('letdown') ? 'were' : 'was'} passed over ${B().eager.floors} floors in a row and ${many('letdown') ? 'have' : 'has'} lost heart.`,
       merry: () => `${who('merry')} ${many('merry') ? 'are' : 'is'} glad they came after all.`,
     };
-    return Object.keys(tell).filter(k => names[k]).map(k => ({ k, text: tell[k]() }));
+    return Object.keys(tell).filter(k => names[k]).map(k => ({ k, text: tell[k]() })).concat(grudges);
   }
 
   // for the screens: who is missing and who needs something, right now
   function today(now) {
     const all = C().list(), sick = all.filter(c => c.sick > now && home(c, now));
-    return { away: all.filter(c => (c.away > now || c.wound > now) && c.busy !== 'bed' && !sick.includes(c)).sort((a, b) => Math.max(a.away, a.wound) - Math.max(b.away, b.wound)), bed: all.filter(c => c.busy === 'bed'),
+    return { away: all.filter(c => (c.away > now || c.wound > now) && c.busy !== 'bed' && !sick.includes(c)).sort((a, b) => Math.max(a.away, a.wound) - Math.max(b.away, b.wound)), bed: all.filter(c => c.busy === 'bed'), visit: all.filter(c => c.busy === 'visit'),
       sick, unwilling: all.filter(c => is(c, 'unwilling') && G().party.includes(c.id) && !C().ready(c.id, now)), eager: all.filter(c => is(c, 'eager') && !G().party.includes(c.id) && !C().ready(c.id, now)) };
   }
 

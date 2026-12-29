@@ -37,7 +37,7 @@ const UI = (() => {
   }
 
   function champCard(c, o = {}) {
-    const cls = globalThis.HeroData?.CLASSES?.[c.cls]?.name || c.cls || '', state = c.died ? 'Fallen' : c.busy === 'exped' ? 'Away' : c.busy === 'bed' ? 'Infirmary' : c.busy === 'post' ? Meta().postHeld(c.id)?.name || '' : c.wound > Date.now() ? 'Wounded' : c.away > Date.now() ? 'Away' : !G()?.party?.includes(c.id) && globalThis.Champs?.training?.(c) ? 'Arena' : '';
+    const cls = globalThis.HeroData?.CLASSES?.[c.cls]?.name || c.cls || '', state = c.died ? 'Fallen' : c.busy === 'exped' ? 'Away' : c.busy === 'bed' ? 'Infirmary' : c.busy === 'visit' ? 'At home' : c.busy === 'post' ? Meta().postHeld(c.id)?.name || '' : c.wound > Date.now() ? 'Wounded' : c.away > Date.now() ? 'Away' : !G()?.party?.includes(c.id) && globalThis.Champs?.training?.(c) ? 'Arena' : '';
     return `<button type="button" class="card champ r${Math.max(0, Math.min(4, c.star - 1))}${o.small ? ' small' : ''}${c.died ? ' gone' : ''}" data-do="${esc(o.do || 'ui-champ')}" data-id="${esc(c.id)}"${o.sel === undefined ? '' : ` aria-pressed="${!!o.sel}"`}>
       <canvas width="160" height="180" data-art="champ:${esc(c.id)}"></canvas>${c.died ? '' : grade(c)}<b>${esc(c.name)}</b>${stars(c.star)}${o.small ? '' : `<small>Level ${c.lvl} ${esc(cls)}${!c.died && globalThis.Champs?.adept?.(c) ? ', adept' : ''}</small>`}${state ? `<em class="tag">${state}</em>` : ''}</button>`;
   }

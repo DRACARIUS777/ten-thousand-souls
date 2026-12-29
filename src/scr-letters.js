@@ -19,10 +19,13 @@
   function costs(fx, l) {
     const out = [];
     for (const k of ['faith', 'essence']) if (fx[k] < 0) out.push(`${UI.icon(k)}${-fx[k]} ${k}`);
+    const c = G().champs[l.from.cid]; if (fx.news && !c) out.push('they are gone');
+    else if (fx.news === 'visit') out.push(Life.canVisit(c.id) ? `away for ${Balance.life.visit} min` : Champs.stays(c) ? 'they do not want to go' : 'cannot go just now');
+    else if (fx.news === 'hide') out.push('they may find out');
     if (fx.home) out.push(stays(l, fx) ? 'they do not want to go' : 'sends them home');
     return out.length ? `<span class="ea-cost">${out.join(' ')}</span>` : '';
   }
-  const blocked = (l, fx) => ['faith', 'essence'].some(k => fx[k] < 0 && (G().res[k] || 0) < -fx[k]) || fx.home && (!G().champs[l.from.cid] || G().champs[l.from.cid].busy === 'exped' || stays(l, fx));
+  const blocked = (l, fx) => fx.news === 'visit' && !Life.canVisit(l.from.cid) || ['faith', 'essence'].some(k => fx[k] < 0 && (G().res[k] || 0) < -fx[k]) || fx.home && (!G().champs[l.from.cid] || G().champs[l.from.cid].busy === 'exped' || stays(l, fx));
 
   function paper() {
     const l = post().find(x => x.id === open), box = q('.ea-paper');
@@ -80,6 +83,7 @@
 
   // a new letter taps you on the shoulder wherever you are (except mid-battle)
   setTimeout(() => globalThis.Meta?.listeners?.push((type, d) => {
+    if (type === 'found') { const c = Champs.get(d.id); return c && UI.toast(`${c.name.split(' ')[0]} has found out about ${d.name}, and that you knew.`, { label: 'See', act: () => UI.go('champ', { id: d.id }) }); }
     if (type !== 'letter' || UI.current === 'battle' || UI.current === 'letters') return;
     const l = post().find(x => x.id === d.id);
     if (l) UI.toast(`A letter from ${l.from.name}.`, { label: 'Read', icon: 'letters', act: () => UI.go('letters', { id: l.id }) });

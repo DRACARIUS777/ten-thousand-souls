@@ -59,6 +59,7 @@ Every file defines one global const with an IIFE and ends with `globalThis.X = X
 | src/balance.js (all numbers and curves: use it, never invent your own; suggest changes in your report) | Balance | engine | lead |
 | src/data-heroes.js, src/champs.js | HeroData, Champs | engine | A |
 | src/feel.js (feelings, sickness, the infirmary's beds) | Feel | engine | A |
+| src/life.js, src/data-life.js (scars, feuds, promises, changed characters, news from home, children of the fallen) | Life, LifeData | engine | A |
 | src/data-tower.js, src/arena.js | TowerData, Arena | engine | B |
 | src/data-meta.js, src/meta.js | MetaData, Meta | engine | C |
 | src/data-story.js, src/story.js | StoryData, Story | engine | G |
@@ -108,6 +109,7 @@ S.g = {
 Champion = { id, kind:'soul'|'legend', pid, key, name, cls, star, pot, lvl, xp, seed, traits:[2], skills:[skillId], train:{hp,atk,def,crit} (% gained; missing in old saves, use `Champs.trained(c)`), wins, taught (skills learned in battle),
   morale, loyalty, bonds:{[id]:0-100}, gear:{weapon:gid|null,armor,charm}, wound:0|ts, away:0|ts, busy:null|'exped'|'post'|'bed',
   feel:null|{k,until,why,missed}, sick:0|ts (well again at), immune:ts, bed (infirmary speed), climbed (floors today): all of src/feel.js, missing in old saves,
+  scars:[{k,vs,wins,floor}], vow:null|{k,of,left,n|vs|pid|cid}, kept:0-2, guilt:null|{of}, did:{counters}, turned:[{from,to}], news:[hidden from them], fam, baby, mourned, heir, back (from a visit): all of src/life.js, missing in old saves,
   trial:false, kills:0, climbs:0, joined:now, look:{skin,hair,sex}, from:{city,job,age,stays}, log:[[now,text]], died:null|{now,floor,how} }
 Gear = { id, slot:'weapon'|'armor'|'charm', base, name, rar:0-4, lvl:0, affix:[{k,v}], unique:null|id, who:null|champId, lock:false }
 Letter = { id, from:{name,pid,cid}, title, body, choices:[{label,fx}], at:now, read:false, chosen:null }

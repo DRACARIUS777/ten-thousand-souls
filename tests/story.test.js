@@ -61,6 +61,8 @@ for (let i = 0; i < 1500; i++) {
   if (i % 11 === 0) Meta.emit('death', { id: 3 });
   if (i % 13 === 0) Meta.emit('offer', { id: 1, pids: [S.g.dead[0].pid] });
   if (i % 17 === 0) Meta.emit('release', { id: 1 });
+  if (i % 23 === 0) for (const c of Object.values(S.g.champs)) { const by = S.people[c.pid].partner; if (by != null && !S.people[by].away) { Meta.emit('home', { id: c.id, pid: c.pid, news: { k: ['birth', 'death', 'left'][i % 3], name: 'Mira', rel: 'mother' }, by }); break; } }
+  if (i % 29 === 0) Meta.emit('changed', { id: 1 });
   if (i % 19 === 0) S.g.champs[2].wound = now + 1e7 + i;
   Story.tick(now += 241000);
 }

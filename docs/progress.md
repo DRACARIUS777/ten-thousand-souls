@@ -43,5 +43,9 @@ Advised power raised on floors 12 to 30 and 40 to 44 so the labels are honest (f
 Two different powers never show as the same rounded number. Smaller rewards on floors 31 to 60 were tried and rejected (see decision.md).
 Feelings and sickness (`src/feel.js`): eager, unwilling, sick and nine more, sick beds in the infirmary, and a list of who is recovering, sick or eager on the floor page. `tools/balance.js --nofeel` plays without them.
 
+## Done 2026-12-29
+What stays with people (`src/life.js`): scars and fears, feuds, last words and promises, changed characters, stepping in front of a blow, news from home by letter, children of the fallen. `tools/balance.js --nolife` plays without them. 120 worlds: 54 instead of 69 pass floor 30.
+The full play test found five bugs in the letters from home, the Undercroft and the reload in a fight; all fixed (see decision.md).
+
 ## Next
 Nothing is waiting. Ideas, if the climb should change: a longer way from floor 30 to 60 needs something new to do there, not smaller rewards; more worlds past floor 30 would need softer foes on 20 to 25.

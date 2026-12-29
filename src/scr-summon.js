@@ -34,12 +34,12 @@
         const { c, isNew } = cards[i], rare = c.star >= 4 || c.pot >= 6;
         stage = 'person'; grace = performance.now() + 250; m.el.classList.toggle('sc-rare', rare); sound('call' + Math.min(7, c.star));
         box.innerHTML = `<div class="sc-person r${Math.min(4, c.star - 1)}">
-          ${rare ? `<p class="sc-shout">${c.star >= 4 ? 'Somebody extraordinary' : 'A rare gift'}</p>` : ''}
+          ${rare || c.heir ? `<p class="sc-shout">${c.heir ? `${esc(c.heir.of)}’s child` : c.star >= 4 ? 'Somebody extraordinary' : 'A rare gift'}</p>` : ''}
           <canvas class="sc-face" width="240" height="270" data-art="champ:${c.id}"></canvas>
           <div class="sc-about"><p>${cards.length > 1 ? `${i + 1} of ${cards.length}` : esc(title)}</p><h2 class="h1">${esc(c.name)}</h2>${UI.stars(c.star)}
           <p><span class="tag">${esc(HeroData.CLASSES[c.cls].name)}</span>${UI.marks(c)}${isNew ? '' : ' <span class="tag">Seen before</span>'}</p>
           <p class="sc-pot">${UI.grade(c)}<span>Potential: up to <b class="num">${UI.num(Champs.ceiling(c.id))}</b> power at ${c.pot} star${c.pot > 1 ? 's' : ''}.<br><small>Now ${UI.num(Champs.power(c.id))}. ${suited(c)}</small></span></p>
-          <p class="sc-who">${esc(who(c))}</p><p class="sc-line">“${esc(Champs.line(c.id, 'call'))}”</p></div></div>
+          <p class="sc-who">${esc(who(c))}</p><p class="sc-line">“${esc(c.heir?.line || Champs.line(c.id, 'call'))}”</p></div></div>
           <div class="row end">${cards.length > 1 ? '<button class="btn" data-skip>Skip</button>' : ''}<button class="btn go big" data-next>${i < cards.length - 1 ? 'Next' : 'Continue'}</button></div>`;
         UI.paint(box); box.querySelector('[data-next]').focus({ preventScroll: true }); m.el.scrollTop = 0;
       }

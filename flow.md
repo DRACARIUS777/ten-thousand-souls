@@ -1,6 +1,6 @@
 # How it runs
 
-`index.html` loads plain scripts in order: numbers (`balance`), world (`land`, `sim`), data (`data-*`), rules (`champs`, `feel`, `arena`, `story`, `meta`, `under`), picture and sound (`art`, `audio`), the shell (`ui`), screens (`earth`, `arena-view`, `scr-*`, `opening`) and last `main`.
+`index.html` loads plain scripts in order: numbers (`balance`), world (`land`, `sim`), data (`data-*`), rules (`champs`, `feel`, `life`, `arena`, `story`, `meta`, `under`), picture and sound (`art`, `audio`), the shell (`ui`), screens (`earth`, `arena-view`, `scr-*`, `opening`) and last `main`.
 All saved data is one object, `Sim.S`. The game part is `S.g`.
 
 ```mermaid
@@ -46,6 +46,15 @@ A button carries `data-do` and `data-id`. `ui.js` finds the handler of the open 
 4. `Arena.settle` calls `Feel.floor` last: unwilling fighters may cost the party morale, eager people left out are counted, `spread` passes sickness on. Its sentences, one for each kind of event, go to the result page as `out.feels`. From there `climb` (arena-view) goes straight into the next fight only if `Feel.today` has nobody to report.
 5. The floor page (`scr-stair:people`), the infirmary sheet and the champion page call `Feel.toBed`, which marks them busy (`bed`) until `Feel.tick` finds them well. `Champs.ready` and `Meta.appoint` say so.
 
+## What stays with people (`life.js`, words in `data-life.js`, numbers in `Balance.life`)
+1. In numbers: `Champs.stats` multiplies by `Life.force` (scars, a rival in the party, promises kept or broken) beside `Feel.force`. Fear of one enemy, or having got over it, goes `Champs.fighter` → `Arena.make` → `Arena.hurt`, because it only counts against that enemy.
+2. In a fight: `Arena.hurt` asks `guard` before a blow that would bring somebody down. A very close friend may take it instead, once a fight. `Arena.fall` writes down which enemy did it (`felled`).
+3. After a fight: `Arena.settle` calls `Life.remember` for the dead before `Champs.kill` removes them, and `Life.floor` last. It settles promises, gives out last words, starts feuds, scars whoever was saved, counts beaten fears and changes characters. Its sentences join `out.feels`; the last words go to the memorial card as `out.words` and stay with the name in `g.dead`.
+4. Feuds: a bond below zero, listed in `g.feuds`. `Life.feud` starts one, `Champs.bond` raises it with every floor won together, `Life.dawn` a little each day, `peace` ends it at zero. `Champs.autoParty` counts it against them.
+5. Home: `Feel.tick` calls `Life.tick` each minute, which compares every champion's family with a minute ago and brings home whoever was on a visit. `Life.dawn`, once a day, may end a waiting partner's patience (`Sim.part`) or let a hidden letter come out. A birth is a real new person (`Sim.newborn`).
+6. That news goes `Meta.emit('home')` → `Story.on` → a letter → `Life.arrived` (you know, they do not) → your answer, `Story.choose` → `Life.answer`: tell, hide, or a visit home (`busy: 'visit'`). No room in the queue: `Life.direct`, they hear it themselves.
+7. The child of a fallen champion: `Champs.call` asks `Life.heir` first; `enlist` calls `Life.arrive`, which gives them their reason, and the parent's weapon if it is still there and nobody wears it.
+
 ## Staff
 1. `scr-sanctum` (Staff button) lists `Meta.posts()`. Appoint shows everyone free, best first by `Meta.postPower`.
 2. `Meta.appoint(post, id)` takes the person out of the party, marks them busy and stores them in `S.g.staff`.
@@ -62,6 +71,6 @@ A button carries `data-do` and `data-id`. `ui.js` finds the handler of the open 
 From floor 30, `scr-goals` → `Meta.genesis` returns a new world that keeps echoes and perks → `UI.adopt` saves it and reloads the page.
 
 ## Checks
-- Rules: `node tests/<name>.test.js` for `sim`, `story`, `champs`, `feel`, `arena`, `meta`, `under`.
+- Rules: `node tests/<name>.test.js` for `sim`, `story`, `champs`, `feel`, `life`, `arena`, `meta`, `under`.
 - Screens: `node tools/play.js tools/<driver>.js [WxH]` runs the page in a hidden browser. Pictures go to `tools/out/`.
 - Balance: `node tools/balance.js` plays from a new game and prints a table per floor.

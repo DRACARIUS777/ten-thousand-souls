@@ -77,13 +77,15 @@ const Story = (() => {
   }
   function send(family, sub, now) {
     const s = state(), fam = D().LETTERS[family], h = sub?.pid != null ? W().S.people[sub.pid] : null;
+    if (sub?.news && !G().champs?.[sub.cid]) return false; // they died or went home while it waited: nobody left to tell
     let w = null, rel = '', city = sub?.city, name;
     if (fam.who === 'citizen') w = W().candidates();
     else if (fam.who === 'kid') w = weatherChild();
+    else if (sub?.by != null && fam.who === 'left') { w = W().S.people[sub.by]; rel = sub.news.rel; }
     else if (fam.who !== 'city') { if (!h) return false; const got = writer(fam.who, h); if (got) ({ p: w, rel } = got); }
     if (fam.who === 'city') { if (city == null) return false; name = pick(['City hall, ', 'The evening paper, ']) + W().CITIES[city].name; }
     else if (!w) return false; else name = w.name;
-    const t = facts(fam.who, h, w, rel, city, sub?.cid);
+    const t = { ...facts(fam.who, h, w, rel, city, sub?.cid), ...(sub?.news && { name: sub.news.name, kin: sub.news.rel }) };
     const asks = sub?.cid != null && family === 'request' && C()?.stays?.(champ(sub.cid)); // somebody who wants to stay does not ask to go home
     const can = fam.list.map((tpl, i) => [i, render(tpl, t)]).filter(x => x[1] && !(asks && x[1].choices.some(o => o.fx.home)));
     let used = s.used[family] || [], fresh = can.filter(x => !used.includes(x[0]));
@@ -92,7 +94,8 @@ const Story = (() => {
     if (!fresh.length) return false;
     const [i, r] = pick(fresh);
     s.used[family] = [...used, i];
-    post({ family, from: { name, pid: w ? w.id : null, cid: sub?.cid ?? null }, city: city ?? (h || w).city, ...(rel && { about: about(family, h, rel, sub.cid) }), ...r }, now);
+    post({ family, from: { name, pid: w ? w.id : null, cid: sub?.cid ?? null }, city: city ?? (h || w).city, ...(rel && { about: about(family, h, rel, sub.cid) }), ...(sub?.news && { news: sub.news }), ...r }, now);
+    if (sub?.news) globalThis.Life?.arrived(sub.cid, sub.news, now); // from here on it is you who knows, and not they
     if (family === 'weather') s.wn = s.n;
     return true;
   }
@@ -115,7 +118,7 @@ const Story = (() => {
   // ---- events ----
   const pend = id => { const s = state(); if (!s.seen[id]) { s.seen[id] = 1; s.pending.push(id); } };
   const who = (pid, cid) => pid != null ? { pid, cid: cid ?? G().dead?.find(c => c.pid === pid)?.id ?? null } : snap(cid); // released people are already off the roster
-  const queue = (family, sub) => { const q = state().queue; if (sub && q.length < 12) q.push({ family, sub }); };
+  const queue = (family, sub) => { const q = state().queue; if (sub && q.length < 12) q.push({ family, sub }); else if (sub?.news) globalThis.Life?.direct(sub.cid, sub.news, G().seen); }; // no room for the letter: they hear by themselves
   function on(type, d = {}) {
     if (!G()) return;
     if (type === 'call' && d.ids?.some(i => champ(i)?.star >= 4)) pend('first-4star');
@@ -124,6 +127,8 @@ const Story = (() => {
     else if (type === 'offer') { pend('first-offering'); queue('offered', who(d.pids?.[0])); }
     else if (type === 'release' && !d.unwilling) queue('released', who(d.pid, d.id));
     else if (type === 'promote') { pend('first-promotion'); queue('promoted', snap(d.id)); }
+    else if (type === 'changed') queue('changed', snap(d.id));
+    else if (type === 'home') queue({ birth: 'homebirth', death: 'homedeath', left: 'homeleft' }[d.news.k], { cid: d.id, pid: d.pid, news: d.news, by: d.by });
     else if (type === 'breach') queue(d.win ? 'breachWon' : 'breachLost', { city: d.city });
     else if (type === 'genesis') { const s = state(); s.queue = []; delete s.weather; pend('first-genesis'); } // old ids point at the old Earth
   }
@@ -141,7 +146,7 @@ const Story = (() => {
     if (Object.values(g.champs || {}).some(c => c.feel || c.sick)) pend('first-feelings');
     if ((g.floor?.best || 0) >= 2 && now - s.last >= GAP && g.letters.filter(l => !l.read).length < MAX_UNREAD) {
       let sent = false;
-      while (s.n && s.queue.length && !sent) { const q = s.queue.shift(); sent = send(q.family, q.sub, now); }
+      while (s.n && s.queue.length && !sent) { const q = s.queue.shift(); sent = send(q.family, q.sub, now); if (!sent && q.sub.news) globalThis.Life?.direct(q.sub.cid, q.sub.news, now); } // nobody left to write it: they hear by themselves
       if (!sent) sent = ambient(now);
       if (sent) s.last = now;
     }
@@ -153,6 +158,7 @@ const Story = (() => {
     if (!c || l.chosen != null) return false;
     const fx = c.fx, cost = {}, gain = {};
     if (fx.home && l.from.cid != null && G().champs?.[l.from.cid] && C()?.stays?.(G().champs[l.from.cid])) return false; // they will not go; the screen greys this out
+    if (fx.news === 'visit' && globalThis.Life && !Life.canVisit(l.from.cid)) return false;
     for (const k of ['faith', 'essence']) if (fx[k] < 0) cost[k] = -fx[k]; else if (fx[k] > 0) gain[k] = fx[k];
     if (Object.keys(cost).length && M()) { if (M().can?.(cost) === false) return false; M().pay?.(cost); }
     if (Object.keys(gain).length) M()?.gain?.(gain);
@@ -165,6 +171,7 @@ const Story = (() => {
     if (fx.align) M()?.align?.(fx.align);
     if (fx.flag) state().flags[fx.flag] = true;
     if (fx.home && who) C()?.release?.(who.id, now);
+    if (fx.news && l.news) globalThis.Life?.answer(l.from.cid, l.news, fx.news, now);
     return true;
   }
 

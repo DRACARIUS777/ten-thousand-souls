@@ -106,6 +106,7 @@ const Meta = (() => {
       if (c.kind !== 'soul') return 'Legends do not do chores.';
       if (c.busy === 'exped') return 'Away on an errand.';
       if (c.busy === 'bed') return 'In the infirmary until they are well.';
+      if (c.busy === 'visit') return 'At home for a while.';
     }
     const was = G.champs[G.staff[post]]; if (was) was.busy = null;
     delete G.staff[post];

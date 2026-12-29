@@ -127,7 +127,7 @@ module.exports = async ({ page }) => {
     assert.strictEqual(await rec(), null, 'record with nobody down');
     const ids = await page.eval('const [a, b, c] = __b.units.filter(u => u.side === "us"); a.hp = 0; a.state = "dead"; __b.dead.push(a.id); b.hp = 0; b.state = "down"; b.bleed = 900; __b.downed.push(b.id, c.id); return [a.id, b.id, c.id]');
     await page.wait(400);
-    const r = JSON.parse(await rec()); assert.deepStrictEqual([r.dead, r.downed], [[ids[0]], [ids[1]]], 'the rescued one must not be listed');
+    const r = JSON.parse(await rec()); assert.deepStrictEqual([r.dead, r.downed], [[ids[0]], [ids[1]]], 'the rescued one must not be listed'); assert(r.up.includes(ids[2]), 'who is standing hears the last words');
     const tries = await page.eval('return Sim.S.g.floor.tries[5] || 0');
     await reload(); await shot('recovered');
     assert.strictEqual(await rec(), null);

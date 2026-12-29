@@ -81,6 +81,7 @@ const ArenaView = (() => {
         fx(kind, px, py - size * 0.4, 0.6, size * 1.6); add({ k: 'ring', x: px, y: py, color: id === 'smite' ? '#ffd23f' : id === 'slow' ? '#8fd3e6' : '#ffffff', r: size * 1.5, life: 0.45 });
         spray(px, py, id === 'mend' ? '#9ccb5e' : '#ffd23f', 18, 260); if (id === 'smite') { shake = 11; return 0.08; }
       } else if (e.k === 'down') { if (u) { bleedMax.set(u.uid, u.bleed || globalThis.Balance?.bleedTicks || 120); shake = Math.max(shake, 8); spray(x, y, '#d02622', 14); return 0.12; } }
+      else if (e.k === 'guard') { fx('ward', x, y, 0.8, size); word(x, y - 34, 'Steps in!', '#ffd23f', 26); shake = Math.max(shake, 9); return 0.45; }
       else if (e.k === 'rise') { if (u) { bleedMax.delete(u.uid); fx('levelup', x, y, 0.8, size); word(x, y - 20, 'Back!', '#ffd23f', 24); spray(x, y, '#ffd23f', 20, 220); } }
       else if (e.k === 'dead') {
         fx('soul', x, y, 0.9, size); spray(x, y, u?.side === 'us' ? '#d02622' : '#ffd23f', 12);
@@ -418,7 +419,8 @@ if (globalThis.UI) {
   function record() {
     if (!atStake(st)) return;
     const downed = st.b.units.filter(u => u.side === 'us' && !u.summon && u.state === 'down').map(u => u.id), dead = [...st.b.dead];
-    const json = downed.length || dead.length ? JSON.stringify({ born: G().born, floor: st.floor, downed, dead }) : '';
+    const up = st.b.party.filter(id => !downed.includes(id) && !dead.includes(id)); // they hear the last words
+    const json = downed.length || dead.length ? JSON.stringify({ born: G().born, floor: st.floor, downed, dead, up }) : '';
     if (json === st.stored) return;
     st.stored = json; store(json);
   }
@@ -433,13 +435,13 @@ if (globalThis.UI) {
       store('');
       if (rec.born !== G().born) return false;
       const known = ids => (ids || []).filter(id => C().get(id));
-      const dead = known(rec.dead), downed = known(rec.downed), party = [...downed, ...dead];
-      if (!party.length) return false;
+      const dead = known(rec.dead), downed = known(rec.downed), hurt = [...downed, ...dead], party = [...hurt, ...known(rec.up)];
+      if (!hurt.length) return false;
       const snaps = Object.fromEntries(party.map(id => [id, remember(id)])), power = party.reduce((n, id) => n + C().power(id), 0);
       const fallen = [...dead, ...downed.filter(() => W().rand() >= 0.6)];
       // a stand-in for the lost battle, so Arena settles it exactly as it settles a retreat
       const b = { over: true, win: false, withdrew: true, floor: rec.floor, party, units: party.map(id => ({ side: 'us', id, uid: id, hp: 1 })),
-        downed: party, dead: fallen, kills: {}, damage: 0, t: 0, tick: 0, info: A().floorInfo(rec.floor) };
+        downed: hurt, dead: fallen, kills: {}, damage: 0, t: 0, tick: 0, info: A().floorInfo(rec.floor) };
       const done = A().done(b), out = A().settle(b, now) || {}, scene = globalThis.Story?.onFloor?.(rec.floor, false);
       UI.save();
       UI.go('battle', { result: { b, done, out, scene, snaps, power, party, floor: rec.floor, recovered: true } });
@@ -545,18 +547,18 @@ if (globalThis.UI) {
     const box = s.q('.st-result'); box.hidden = false;
     s.q('.st-battle').classList.add('st-over');
     const graves = lost(s).map(id => s.snaps[id]).filter(Boolean);
-    const next = () => { const g = graves.shift(); if (g) return grave(box, g, next); Snd()?.music?.('sanctum'); summary(box, s); };
+    const next = () => { const g = graves.shift(); if (g) return grave(box, g, next, s.out.words?.[g.id]); Snd()?.music?.('sanctum'); summary(box, s); };
     if (graves.length) Snd()?.music?.('memorial');
     next();
   }
-  function grave(box, c, next) {
+  function grave(box, c, next, words) { // words: the last ones, and who heard them
     const days = Math.max(0, Math.floor((Date.now() - c.joined) / 86400000));
     const served = `${days ? `${days} day${days > 1 ? 's' : ''}` : 'Less than a day'} in your service${c.climbs ? `, ${c.climbs} climb${c.climbs > 1 ? 's' : ''}` : ''}.`;
     const fam = [c.partner, ...c.kids].filter(Boolean), alike = new Set(fam).size < fam.length; // namesakes read like a mistake, so say who they are instead
     const kin = [c.partner && 'a partner', c.kids.length && `${c.kids.length} ${c.kids.length > 1 ? 'children' : 'child'}`].filter(Boolean).join(' and ');
     const left = alike ? `They leave ${kin} in ${c.city}.` : fam.length ? `${fam.length > 1 ? fam.slice(0, -1).join(', ') + ' and ' + fam.at(-1) : fam[0]} ${fam.length > 1 ? 'are' : 'is'} still in ${c.city}.` : c.city ? `Somebody in ${c.city} will notice the empty chair.` : '';
     box.innerHTML = `<div class="st-grave" role="alertdialog" aria-label="${esc(c.name)} has died"><canvas width="160" height="180" data-art="champ:${esc(c.id)}"></canvas><h2 class="h1">${esc(c.name)}</h2>
-      <p>${[c.age ? esc(c.age) + ' years old' : '', esc(c.job)].filter(Boolean).join('. ')}</p><p>${esc(left)}</p><p class="st-served">${esc(served)}</p><button class="btn big">Remember them</button></div>`;
+      <p>${[c.age ? esc(c.age) + ' years old' : '', esc(c.job)].filter(Boolean).join('. ')}</p><p>${esc(left)}</p>${words?.text ? `<p>“${esc(words.text)}”</p><p class="st-served">${esc(words.who)} heard it, and promised.</p>` : ''}<p class="st-served">${esc(served)}</p><button class="btn big">Remember them</button></div>`;
     UI.paint(box); box.scrollTop = 0;
     const btn = box.querySelector('button'); btn.focus({ preventScroll: true }); btn.onclick = () => { snd('tap'); next(); };
   }

@@ -30,7 +30,7 @@
     },
     tavern: () => {
       const list = Champs.list().sort((a, b) => a.morale - b.morale), pairs = [];
-      for (const a of list) for (const [id, v] of Object.entries(a.bonds)) { const b = Champs.get(+id); if (b && a.id < b.id) pairs.push([a, b, v]); }
+      for (const a of list) for (const [id, v] of Object.entries(a.bonds)) { const b = Champs.get(+id); if (b && a.id < b.id && v > 0) pairs.push([a, b, v]); }
       return `<p>Morale comes back on its own, faster with a bigger tavern.</p><div class="list">${list.slice(0, 12).map(c => champRow(c, `Morale ${Math.round(c.morale)} ${bar(c.morale)}`)).join('')}</div>${pairs.length ? `<h3 class="h3">Friends</h3>${pairs.sort((a, b) => b[2] - a[2]).slice(0, 6).map(([a, b, v]) => `<p>${esc(first(a.name))} and ${esc(first(b.name))}${bar(v)}</p>`).join('')}` : ''}`;
     },
     library: () => `<p>Trade a learnt skill for a different one.</p><div class="list">${Champs.list().map(c => { const own = c.skills.filter(id => HeroData.SKILLS[id]?.kind === 'any'); return own.length ? champRow(c, own.map(id => `${esc(HeroData.SKILLS[id].name)} <button class="btn sm" data-sa="reroll" data-id="${c.id}" data-skill="${id}">Restudy: ${40 * c.star} essence</button>`).join(' ')) : ''; }).join('') || '<p class="empty">Nobody has a learnt skill yet. They come at 3 stars.</p>'}</div>`,
@@ -53,7 +53,7 @@
     if (!p) return `<p class="dim">Whoever takes a post stays off the Stair. More stars do it better, and the right person half as well again.</p><div class="list">${list.map(q => `<div class="item">${q.who ? face(q.who) : `<canvas class="sc-thumb" width="56" height="56" data-art="building:${q.at}"></canvas>`}<span class="sc-grow"><b>${esc(q.name)}</b>${q.who ? ` <small>${esc(q.who.name)}</small>` : ''}<br><small>${esc(q.who ? q.text : q.open ? q.blurb : `Needs the ${nameOf(q.at)}.`)}</small></span>
       <span class="row">${q.who ? `<button class="btn sm ghost" data-sa="dismiss" data-id="${q.id}">Relieve</button>` : ''}<button class="btn sm${q.who ? '' : ' go'}" data-sa="hire" data-id="${q.id}"${q.open ? '' : ' disabled'}>${q.who ? 'Change' : 'Appoint'}</button></span></div>`).join('')}</div>`;
     // best first; between equals, whoever the Stair will miss least
-    const can = Champs.list(c => c.kind === 'soul' && c.busy !== 'exped' && c !== p.who).map(c => ({ c, v: Math.abs(M.postPower(c, p)), pw: Champs.power(c.id) })).sort((a, b) => b.v - a.v || a.pw - b.pw);
+    const can = Champs.list(c => c.kind === 'soul' && c.busy !== 'exped' && c.busy !== 'visit' && c !== p.who).map(c => ({ c, v: Math.abs(M.postPower(c, p)), pw: Champs.power(c.id) })).sort((a, b) => b.v - a.v || a.pw - b.pw);
     return `<p class="dim">${esc(p.blurb)}</p><div class="list">${can.map(({ c }) => `<button class="item" data-sa="appoint" data-id="${c.id}">${face(c)}<span class="sc-grow"><b>${esc(c.name)}</b> ${UI.stars(c.star)}<br><small>${M.suits(c).includes(p.id) ? `<b>${p.jobs.includes(c.from.job) ? `Was a ${esc(c.from.job.toLowerCase())}.` : 'A natural.'}</b> ` : ''}${esc(p.say(M.postPower(c, p)))}${G().party.includes(c.id) ? ' Leaves the party.' : c.busy === 'post' ? ` Now the ${esc(M.postHeld(c.id).name.toLowerCase())}.` : ''}</small></span></button>`).join('') || '<p class="empty">Nobody is free. Call someone.</p>'}</div>
       <div class="row end"><button class="btn" data-sa="hire">Back</button></div>`;
   }

@@ -294,7 +294,7 @@ const Sim = (() => {
   function leave(pid) {
     const p = P(pid); if (!p || p.dead || p.away) return false;
     for (const b of S.battles) { b.f = b.f.filter(f => f.pid !== pid); b.hits = b.hits.filter(h => h[0] !== 'p' + pid && h[1] !== 'p' + pid); }
-    p.away = 1; p.fly = 0; p.act = 'away'; p.t0 = p.t1 = S.t; due[pid] = Infinity;
+    p.away = 1; p.left = S.t; p.fly = 0; p.act = 'away'; p.t0 = p.t1 = S.t; due[pid] = Infinity;
     note(p, 'Was Called to the Stair.');
     tell(p, -0.5, rel => 'Watched the light take their ' + rel + ', ' + p.name + ', up to the Stair.');
     for (const k of p.kids) takeIn(P(k));
@@ -311,6 +311,10 @@ const Sim = (() => {
     tell(p, 0.6, rel => 'Their ' + rel + ', ' + p.name + ', came home from the Stair.');
     return true;
   }
+  // a couple with one of them on the Stair: the daily checks skip them, so Life asks for these
+  const expecting = pid => { const p = P(pid), q = p.partner != null && P(p.partner); return !!q && onEarth(q.id) && p.married && p.kids.length < 4 && Math.max(age(p), age(q)) < 43 && Math.min(age(p), age(q)) >= 20; };
+  function newborn(pid) { const p = P(pid), q = p?.partner != null ? P(p.partner) : null; return q && onEarth(q.id) ? birth(q, p) : null; }
+  function part(pid) { const p = P(pid), q = p?.partner != null ? P(p.partner) : null; if (!q || q.dead) return false; split(p, q); return true; }
   function fallen(pid, how) { const p = P(pid); if (!p || p.dead) return false; die(p, how || 'the Stair', true); return true; }
   function candidates() { // a random living adult the Call may take
     for (let i = 0; i < 5000; i++) { const p = P(ri(0, S.people.length - 1)); if (!p.dead && !p.away && age(p) >= 18 && age(p) < 56) return p; }
@@ -332,7 +336,7 @@ const Sim = (() => {
     const pool = CITIES[a.city].pool, sex = R() < 0.5 ? 'f' : 'm', c = person(firstName(pool, sex), a.last, sex, S.t, a.city, a.home, pool);
     c.skin = R() < 0.5 ? a.skin : b.skin; c.parents = [a.id, b.id]; a.kids.push(c.id); b.kids.push(c.id); c.health = 100;
     c.log.push([S.t, 'Was born in ' + CITIES[a.city].name + '.']);
-    mood(a, 20); mood(b, 20); note(a, 'Welcomed a baby, ' + c.name + '.'); note(b, 'Welcomed a baby, ' + c.name + '.'); S.stats.births++; S.alive++; living.push(c);
+    mood(a, 20); mood(b, 20); note(a, 'Welcomed a baby, ' + c.name + '.'); note(b, 'Welcomed a baby, ' + c.name + '.'); S.stats.births++; S.alive++; living.push(c); return c;
   }
   function daily(p) {
     const a = age(p), had = a - DAY / YEAR, passed = y => had < y && a >= y;
@@ -658,7 +662,7 @@ const Sim = (() => {
     index(); return S;
   }
 
-  return { create, step, load: s => { S = s; for (const p of S.people) if (p.dead) trim(p); due = S.people.map(p => p.dead || p.away ? Infinity : p.until); index(); }, get S() { return S; }, pull, deploy, abed, recall, stage, interfere, event, talk, pos, charPos, status, rand: R, leave, comeHome, fallen, candidates, breach, BEASTS, age, jobName, related, canPair, localMin, power, die, someone,
+  return { create, step, load: s => { S = s; for (const p of S.people) if (p.dead) trim(p); due = S.people.map(p => p.dead || p.away ? Infinity : p.until); index(); }, get S() { return S; }, pull, deploy, abed, expecting, newborn, part, recall, stage, interfere, event, talk, pos, charPos, status, rand: R, leave, comeHome, fallen, candidates, breach, BEASTS, age, jobName, related, canPair, localMin, power, die, someone,
     CITIES, CHARS, CHAR, JOBS, PLACE, RARITY, ODDS, ABILITY, PITY_EPIC, PITY_MYTHIC, COST, POP, DAY, YEAR, GRID, CELL, SIZE, ox, oy };
 })();
 globalThis.Sim = Sim;

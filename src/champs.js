@@ -1,6 +1,6 @@
 // Champions: calling, growth, loss, gear and party. Operates on Sim.S.g; every other module is reached at call time.
 const Champs = (() => {
-  const H = () => globalThis.HeroData, B = () => globalThis.Balance, Si = () => globalThis.Sim, M = () => globalThis.Meta, F = () => globalThis.Feel;
+  const H = () => globalThis.HeroData, B = () => globalThis.Balance, Si = () => globalThis.Sim, M = () => globalThis.Meta, F = () => globalThis.Feel, L = () => globalThis.Life;
   const G = () => Si().S.g;
   const HOUR = 3600000;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -90,7 +90,7 @@ const Champs = (() => {
     const c = blank({ pid: p.id, name: p.name, cls, star, pot: Math.min(7, star + extra), traits: p.traits.slice(), morale: 60 + Math.floor(R() * 21), loyalty: 40 + Math.floor(R() * 21),
       look: { skin: p.skin, hair: p.look, sex: p.sex }, from: { city: p.city, job: Si().jobName(p), age: Math.floor(Si().age(p)), stays: homesick(p) } }, now);
     log(c, now, 'Called to the Stair from ' + Si().CITIES[p.city].name + '.');
-    Si().leave(p.id);
+    Si().leave(p.id); L()?.arrive(c, p, now);
     G().calls++;
     return { id: c.id, star, isNew: true };
   }
@@ -99,7 +99,7 @@ const Champs = (() => {
     if (n < 1 || beds() + n > cap() || !can({ faith })) return null;
     const got = [];
     for (let i = 0; i < n; i++) {
-      const c = Si().candidates(), p = typeof c === 'number' ? person(c) : c;
+      const c = L()?.heir() || Si().candidates(), p = typeof c === 'number' ? person(c) : c;
       if (!p) break;
       got.push(enlist(p, now));
     }
@@ -207,7 +207,7 @@ const Champs = (() => {
       if (u && u.fx.type === 'passive') add(u.fx.stat, u.fx.v);
     }
     const inParty = !peak && g.party.includes(c.id), mates = inParty ? g.party.filter(x => x !== c.id && get(x)) : [];
-    const bonds = mates.map(x => c.bonds[x] || 0), p = person(c.pid);
+    const bonds = mates.map(x => Math.max(0, c.bonds[x] || 0)), p = person(c.pid);
     const met = { bonded: bonds.some(v => v >= 50), back: (g.formation[c.id] ?? rowOf(c.cls)) === 2, partner: p?.partner != null };
     for (const t of c.traits) {
       const tr = D.TRAITS[t];
@@ -216,14 +216,14 @@ const Champs = (() => {
     const close = Math.min(0.12, bonds.reduce((s, v) => s + v / 100 * 0.04, 0));
     pct.atk += close; pct.def += close;
     if (peak) ; else if (c.morale >= 75) pct.atk += 0.05; else if (c.morale < 25) { pct.atk -= 0.15; pct.def -= 0.1; }
-    const today = k => (peak ? 1 : F()?.force(c, k) ?? 1); // sick, eager, grieving...
+    const today = k => (peak ? 1 : (F()?.force(c, k) ?? 1) * (L()?.force(c, k) ?? 1)); // sick, eager, grieving... and what stays with them
     const s = {
       hp: Math.round(base.hp * cl.hp * tr('hp') * (1 + pct.hp) * mul('hpMul') * today('hp')),
       atk: base.atk * cl.atk * tr('atk') * (1 + pct.atk) * mul('atkMul') * today('atk'),
       def: base.def * cl.def * tr('def') * (1 + pct.def) * mul('defMul') * today('def'),
-      spd: base.spd * cl.spd * (1 + pct.spd),
+      spd: base.spd * cl.spd * (1 + pct.spd) * (peak ? 1 : L()?.force(c, 'spd') ?? 1),
       crit: clamp(base.crit + got('crit') + flat.crit + signed('critAdd'), 0, 0.75), critDmg: base.critDmg + flat.critDmg,
-      range: cl.range, haste: cl.haste * (1 + pct.haste),
+      range: cl.range, haste: cl.haste * (1 + pct.haste) * (peak ? 1 : L()?.force(c, 'haste') ?? 1),
     };
     s.power = Math.round(B().power(s) * (1 + B().skillPower * (peak ? room(c.pot) : extras(c))));
     return s;
@@ -282,7 +282,7 @@ const Champs = (() => {
     const x = get(a), y = get(b); if (!x || !y || a === b) return;
     if (d > 0) d *= mul('bondGain');
     if (d > 0) for (const c of [x, y]) for (const t of c.traits) d *= H().TRAITS[t]?.bond || 1;
-    const was = x.bonds[b] || 0, is = clamp(was + d, 0, 100);
+    const was = x.bonds[b] || 0, is = clamp(was + d, Math.min(0, was), 100); // below zero only by a feud (life.js)
     x.bonds[b] = y.bonds[a] = is;
     if (was < 50 && is >= 50) emit('bond', { a, b });
   }
@@ -302,9 +302,9 @@ const Champs = (() => {
     for (const o of list()) delete o.bonds[c.id];
   }
   function bury(c, floor, how, now) {
-    c.died = { now, floor, how };
+    c.died = { now, floor, how }; const arms = c.gear.weapon; // for a child who may come for it
     const { id, kind, pid, name, cls, star, lvl, kills, climbs, joined, look, from, traits, seed, died } = c;
-    G().dead.push({ id, kind, pid, name, cls, star, lvl, kills, climbs, joined, look, from, traits, seed, died, log: c.log.slice(0, 5) });
+    G().dead.push({ id, kind, pid, name, cls, star, lvl, kills, climbs, joined, look, from, traits, seed, died, arms, log: c.log.slice(0, 5) });
     remove(c);
     Si().fallen(pid, how);
   }
@@ -315,7 +315,7 @@ const Champs = (() => {
     const kin = kinOf(c), bonds = { ...c.bonds };
     bury(c, floor, how || 'the Stair', now);
     for (const o of list()) {
-      const close = bonds[o.id] || 0, family = kin.includes(o.id);
+      const close = Math.max(0, bonds[o.id] || 0), family = kin.includes(o.id);
       morale(o.id, -(6 + close * 0.25 + (family ? 30 : 0)));
       loyal(o.id, -(3 + close * 0.08 + (family ? 15 : 0)) * (tried ? 0.3 : 1));
       F()?.mourn(o.id, first(c.name), close, family, now);
@@ -422,6 +422,7 @@ const Champs = (() => {
     if (!c) return 'Gone.';
     if (c.busy === 'post') return `Works as the ${M().postHeld(id)?.name.toLowerCase()}.`;
     if (c.busy === 'bed') return 'In the infirmary, sick for ' + Math.max(1, Math.ceil((c.sick - now) / 60000)) + ' more min.';
+    if (c.busy === 'visit') return 'At home for ' + Math.max(1, Math.ceil((c.back - now) / 60000)) + ' more min.';
     if (c.busy) return 'Away on an expedition.';
     if (c.wound > now) return 'Wounded for ' + Math.ceil((c.wound - now) / 60000) + ' more min.';
     if (c.away > now) return 'Recovering for ' + Math.ceil((c.away - now) / 60000) + ' more min.';
@@ -434,7 +435,10 @@ const Champs = (() => {
   function autoParty(now = G().seen) {
     const max = partyMax(), out = [], worth = c => power(c.id) * (F()?.is(c, 'unwilling') || F()?.is(c, 'sick') ? 0.85 : 1); // left at home unless clearly the better choice
     const pool = list(c => !ready(c.id, now)).sort((a, b) => worth(b) - worth(a));
-    const take = test => { const c = pool.find(o => !out.includes(o.id) && test(o)); if (c && out.length < max) out.push(c.id); };
+    const take = test => { // the best that fits; a feud with somebody already picked weighs against them
+      let c = null, top = -1; for (const o of pool) if (!out.includes(o.id) && test(o)) { const w = worth(o) * (out.includes(L()?.rival(o.id)?.id) ? 0.85 : 1); if (w > top) [c, top] = [o, w]; }
+      if (c && out.length < max) out.push(c.id);
+    };
     take(c => c.cls === 'warden'); if (!out.length) take(c => rowOf(c.cls) === 0);
     take(c => c.cls === 'mender');
     take(c => rowOf(c.cls) === 2 && c.cls !== 'mender');
@@ -448,7 +452,7 @@ const Champs = (() => {
     const skills = c.skills.slice();
     for (const slot in c.gear) { const u = G().gear[c.gear[slot]]?.unique; if (u && H().SKILLS['u_' + u]) skills.push('u_' + u); }
     return { id: c.id, name: c.name, cls: c.cls, legend: c.key, look: c.look, star: c.star, lvl: c.lvl, stats: stats(id), skills, traits: c.traits.slice(),
-      row: G().formation[id] ?? rowOf(c.cls), morale: c.morale, loyalty: c.loyalty, bonds: { ...c.bonds } };
+      row: G().formation[id] ?? rowOf(c.cls), morale: c.morale, loyalty: c.loyalty, bonds: { ...c.bonds }, fears: L()?.fears(c), faced: L()?.faced(c) };
   }
 
   // ---- talk ----

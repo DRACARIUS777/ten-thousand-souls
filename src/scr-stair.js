@@ -74,13 +74,16 @@
   }
   // who is missing today and who wants something, above the party so it is seen
   function people(now) {
+    const feud = globalThis.Life?.feuds().find(f => G().party.includes(f.a) && G().party.includes(f.b));
     const F = globalThis.Feel; if (!F) return '';
     const t = F.today(now), rows = [], some = (list, f) => list.slice(0, 4).map(f).join(', ') + (list.length > 4 ? ` and ${list.length - 4} more` : ''), name = c => `<b>${esc(c.name)}</b>`;
     const wait = ms => { const m = Math.max(1, Math.ceil(ms / 60000)); return m < 60 ? m + ' min' : Math.ceil(m / 60) + ' h'; };
     if (t.away.length) rows.push(`Recovering: ${some(t.away, c => `${name(c)} (${wait(Math.max(c.away, c.wound) - now)})`)}.`);
     if (t.bed.length) rows.push(`In the infirmary: ${some(t.bed, c => `${name(c)} (${wait(c.sick - now)})`)}.`);
+    if (t.visit.length) rows.push(`At home for a while: ${some(t.visit, c => `${name(c)} (${wait(c.back - now)})`)}.`);
     if (t.sick.length) { const b = F.beds(), free = b.all - b.used; rows.push(`Sick: ${some(t.sick, c => name(c) + (c.wound > now ? ` (wounded too, ${wait(c.wound - now)})` : ''))}. ${t.sick.length > 1 ? 'Each has' : 'They have'} a ${Math.round(100 * Balance.feel.sick.spread)}% chance on every floor to pass it on.${free > 0 ? ' <button class="btn sm" data-do="st-bed">Send to the infirmary</button>' : ' The infirmary is full.'}`); }
     if (t.unwilling.length) rows.push(`In the party, but does not want to fight: ${some(t.unwilling, name)}.`);
+    if (feud) rows.push(`${name(C().get(feud.a))} and ${name(C().get(feud.b))} are at odds, and both fight ${Math.round(Balance.life.feud.cost * 100)}% worse together. Winning side by side mends it.`);
     if (t.eager.length) rows.push(`Eager to fight, not chosen: ${some(t.eager, c => name(c) + (c.feel.missed ? ` (left out ${c.feel.missed} of ${Balance.feel.eager.floors})` : ''))}.`);
     return rows.length ? `<ul class="st-people">${rows.map(r => `<li>${r}</li>`).join('')}</ul>` : '';
   }
@@ -91,9 +94,9 @@
     const rewards = Object.entries(A().pays(n, first)).filter(([, v]) => v > 0);
     const member = c => {
       const bad = C().ready(c.id, now), warn = bad || (c.morale < 45 ? 'Spirits are low.' : c.loyalty < 35 ? 'Not sure about you. May panic.' : '');
-      const row = g.formation[c.id] ?? 1, feels = globalThis.Feel?.of(c) || [];
+      const row = g.formation[c.id] ?? 1, feels = globalThis.Feel?.of(c) || [], stays = globalThis.Life?.warn(c, info) || [];
       return `<li class="st-member${bad ? ' st-out' : ''}"><canvas width="80" height="90" data-art="champ:${esc(c.id)}"></canvas>
-        <div><b>${esc(c.name)}</b><small>Level ${c.lvl} ${esc(globalThis.HeroData?.CLASSES?.[c.cls]?.name || c.cls)}, ${UI.num(C().power(c.id))} power</small>${warn ? `<small class="st-warn">${esc(warn)}${bad ? ' Stays behind.' : ''}</small>` : ''}${feels.map(f => `<small class="${f.bad ? 'st-warn' : 'st-glad'}">${esc(f.name)}. ${esc(f.text.split(/(?<=\.) /)[0])}</small>`).join('')}</div>
+        <div><b>${esc(c.name)}</b><small>Level ${c.lvl} ${esc(globalThis.HeroData?.CLASSES?.[c.cls]?.name || c.cls)}, ${UI.num(C().power(c.id))} power</small>${warn ? `<small class="st-warn">${esc(warn)}${bad ? ' Stays behind.' : ''}</small>` : ''}${feels.map(f => `<small class="${f.bad ? 'st-warn' : 'st-glad'}">${esc(f.name)}. ${esc(f.text.split(/(?<=\.) /)[0])}</small>`).join('')}${stays.map(w => `<small class="${w.bad ? 'st-warn' : 'st-glad'}">${esc(w.text)}</small>`).join('')}</div>
         <button class="btn sm" data-do="st-row" data-id="${esc(c.id)}" aria-label="Position of ${esc(c.name)}: ${ROWS[row]}. Change">${ROWS[row]}</button><button class="btn sm ghost" data-do="st-drop" data-id="${esc(c.id)}" aria-label="Remove ${esc(c.name)}">×</button></li>`;
     };
     const bench = C().list(c => !g.party.includes(c.id)).sort((a, b) => C().power(b.id) - C().power(a.id)).slice(0, 12);

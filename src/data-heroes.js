@@ -239,6 +239,8 @@ const HeroData = (() => {
     }),
   };
 
+  LINES.stepin = L(["Not {ally}. Me.", "Get behind me!", "Oh no you don't.", "I've got you, {ally}.", "Hit me instead, you great lump."], { brave: ["Over here! Pick on me!"], anxious: ["Why am I doing this? Why am I doing this?"], grumpy: ["Move, {ally}. Honestly."], loyal: ["Never. Not {ally}."], lazy: ["The one time I get up."] });
+
   // one set for each feeling, said when you talk to them
   Object.assign(LINES, {
     sick: L(["Don't come any closer. Can you even catch things?", "Everything aches. Even my hair.", "It's only a cold. It's a cold with ambitions.", "I sneezed and the lantern went out."], { kid: ["I caught this from {kid} every winter. At least that was a fair trade."], brave: ["I can still fight. Give me a minute. Give me an hour."], anxious: ["What if it's a tower disease? Is there a tower disease?"], lazy: ["Finally, a proper excuse, and I can't enjoy it."] }),

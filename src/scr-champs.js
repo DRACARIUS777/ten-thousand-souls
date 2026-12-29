@@ -136,7 +136,12 @@
   function feeling(c) { // how they are, why, and what can be done
     const F = globalThis.Feel, list = F?.of(c) || [], bed = c.busy === 'bed';
     return (list.map(f => `<p><b>${esc(f.name)}.</b> ${esc(f.why)}<br><small>${esc(bed && f.k === 'sick' ? 'In the infirmary, where nobody can catch it, and well again much sooner.' : f.text)}</small></p>`).join('') || '<p class="dim">Nothing out of the ordinary.</p>')
-      + (c.sick && c.busy !== 'exped' ? `<button class="btn${bed ? '' : ' go'}" data-do="ch-bed">${bed ? 'Get them up early' : 'Send to the infirmary'}</button>` : '');
+      + (c.sick && c.busy !== 'exped' && c.busy !== 'visit' ? `<button class="btn${bed ? '' : ' go'}" data-do="ch-bed">${bed ? 'Get them up early' : 'Send to the infirmary'}</button>` : '');
+  }
+
+  function carried(c) { // what stays with them
+    const all = globalThis.Life?.carries(c) || []; if (!all.length) return '';
+    return `<section class="panel"><h3 class="h3">What stays with them</h3>${all.map(x => `<p><b class="${x.bad ? 'sc-no' : ''}">${esc(x.name)}.</b><br><small>${esc(x.text)}</small>${x.vow === 'child' ? `<br><button class="btn sm go" data-do="ch-ward">See that the child is all right, ${Life.wardCost().faith} faith</button>` : ''}</p>`).join('')}</section>`;
   }
 
   function detail() {
@@ -144,7 +149,7 @@
     if (!c) {
       const d = g.dead.find(x => String(x.id) === String(cur));
       if (!d) return '<p class="empty">They are not here.</p><p class="row"><button class="btn" data-do="ch-back">All champions</button></p>';
-      return `<div><button class="btn sm" data-do="ch-back">All champions</button></div><section class="panel sc-epitaph"><canvas class="sc-face sc-gone" width="240" height="270" data-art="champ:${d.id}"></canvas><h2 class="h1">${esc(d.name)}</h2>${UI.stars(d.star)}<p>${esc(epitaph(d))}</p><ul>${(d.log || []).map(l => `<li>${esc(l[1])}</li>`).join('')}</ul></section>`;
+      return `<div><button class="btn sm" data-do="ch-back">All champions</button></div><section class="panel sc-epitaph"><canvas class="sc-face sc-gone" width="240" height="270" data-art="champ:${d.id}"></canvas><h2 class="h1">${esc(d.name)}</h2>${UI.stars(d.star)}<p>${esc(epitaph(d))}</p>${d.words ? `<p class="sc-line">“${esc(d.words)}”</p>` : ''}<ul>${(d.log || []).map(l => `<li>${esc(l[1])}</li>`).join('')}</ul></section>`;
     }
     const p = person(c), cl = D().CLASSES[c.cls], st = Champs.stats(c.id), no = reason(c.id), cap = Balance.cap(c.star), capped = c.lvl >= cap, soul = c.kind === 'soul';
     const sources = [`${cl.name}, level ${c.lvl} and ${c.star} stars set the base.`];
@@ -160,7 +165,7 @@
     <div class="sc-cols">
     <section class="panel sc-id r${Math.min(4, c.star - 1)}"><canvas class="sc-face" width="240" height="270" data-art="champ:${c.id}"></canvas><h2 class="h1">${esc(c.name)}</h2>${UI.stars(c.star, c.pot)}
       <p><span class="tag">${cl.name}</span>${UI.marks(c)}${UI.feels(c)} <span class="tag">Power ${UI.num(st.power)}</span></p><p>${esc(soul ? `${c.from.job} from ${Sim.CITIES[c.from.city].name}, called at ${c.from.age}.` : Sim.CHAR[c.key].line)}</p>
-      ${said ? `<p class="sc-line">“${esc(said)}”</p>` : ''}${soul ? `<p>Good at: ${Meta.suits(c).map(k => MetaData.POSTS.find(p => p.id === k).name.toLowerCase()).join(', ')}.</p>` : ''}<button class="btn" data-do="ch-talk">Talk</button>${soul && c.busy !== 'exped' && G().floor.best >= 1 ? ` <button class="btn" data-do="ch-post">${c.busy === 'post' ? 'Take off the post' : 'Give a post'}</button>` : ''}${no ? `<p class="sc-no">${esc(no)}</p>` : ''}</section>
+      ${said ? `<p class="sc-line">“${esc(said)}”</p>` : ''}${soul ? `<p>Good at: ${Meta.suits(c).map(k => MetaData.POSTS.find(p => p.id === k).name.toLowerCase()).join(', ')}.</p>` : ''}<button class="btn" data-do="ch-talk">Talk</button>${soul && c.busy !== 'exped' && c.busy !== 'visit' && G().floor.best >= 1 ? ` <button class="btn" data-do="ch-post">${c.busy === 'post' ? 'Take off the post' : 'Give a post'}</button>` : ''}${no ? `<p class="sc-no">${esc(no)}</p>` : ''}</section>
     <section class="panel"><h3 class="h3">Level ${c.lvl} of ${cap}</h3>${meter('XP', capped ? 1 : c.xp, capped ? 1 : Champs.xpNeed(c.lvl))}
       <div class="row">${lvlBtn(1, 'Level up')}${lvlBtn(10, 'Ten levels')}${lvlBtn(999, 'Max')}</div>
       <small class="dim">${capped ? 'At the level cap. Promote to go on.' : `Next level costs about ${UI.num(Math.max(1, Math.ceil((Champs.xpNeed(c.lvl) - c.xp) / Balance.essenceXp)))} essence. You have ${UI.num(g.res.essence)}.`}</small>
@@ -170,9 +175,10 @@
       <h3 class="h3">Today</h3>${feeling(c)}</section>
     <section class="panel"><h3 class="h3">Gear</h3><div class="sc-gear">${['weapon', 'armor', 'charm'].map(slot => { const it = g.gear[c.gear[slot]]; return `<button class="card r${it ? it.rar : 0}" data-do="ch-gear" data-id="${slot}">${it ? `<canvas width="72" height="72" data-art="gear:${it.id}"></canvas><small>${esc(it.name)} +${it.lvl}</small>` : `<span class="sc-hole">${UI.icon(slot)}</span><small>No ${slot === 'armor' ? 'armour' : slot}</small>`}</button>`; }).join('')}</div>
       <h3 class="h3">Skills</h3>${c.skills.map(id => { const s = D().SKILLS[id]; return `<p><b>${esc(s.name)}</b>${s.kind === 'ult' ? ' <span class="tag">Ultimate</span>' : ''}<br><small>${esc(s.text)}</small></p>`; }).join('')}${(w => w ? `<p class="dim">${w} more win${w > 1 ? 's' : ''} near your highest floor and they learn another.</p>` : '')(Champs.nextSkill(c))}${c.star < 5 ? `<p class="dim">${c.star < 3 ? 'Promotion to 3 stars teaches one more. ' : ''}An ultimate at 5.</p>` : ''}</section>
+    ${carried(c)}
     ${training(c)}
     <section class="panel"><h3 class="h3">Numbers</h3><dl class="sc-stats">${Object.entries(STATS).map(([k, v]) => `<dt>${v}</dt><dd>${k === 'crit' ? Math.round(st[k] * 100) + '%' : k === 'critDmg' || k === 'haste' ? 'x' + st[k].toFixed(2) : Math.round(st[k])}</dd>`).join('')}</dl><ul>${sources.map(s => `<li><small>${esc(s)}</small></li>`).join('')}</ul></section>
-    <section class="panel"><h3 class="h3">Bonds</h3>${bonds.map(([id, v]) => `<button class="sc-bond" data-do="ui-champ" data-id="${id}">${meter(esc(first(Champs.get(+id).name)), v)}</button>`).join('') || '<p class="dim">Fight together and they grow close.</p>'}
+    <section class="panel"><h3 class="h3">Bonds</h3>${bonds.map(([id, v]) => `<button class="sc-bond" data-do="ui-champ" data-id="${id}">${v < 0 ? `<b class="sc-no">${esc(first(Champs.get(+id).name))}: at odds</b>` : meter(esc(first(Champs.get(+id).name)), v)}</button>`).join('') || '<p class="dim">Fight together and they grow close.</p>'}
       ${soul && p ? `<h3 class="h3">At home</h3><p><small>${esc(waiting(c))}</small></p><div class="list">${rel.map(([i, r]) => { const q = S().people[i]; return `<button class="item" data-do="ch-kin" data-id="${i}"><span><b>${esc(q.name)}</b><br><small>${r}${q.dead ? ', died' : q.away ? ', on the Stair' : ''}${!q.dead && !q.away && globalThis.Story?.bark ? `: “${esc(Story.bark(i))}”` : ''}</small></span></button>`; }).join('')}</div><p><button class="btn sm" data-do="ch-kin" data-id="${c.pid}">Their life on Earth</button></p>` : ''}</section>
     <section class="panel"><h3 class="h3">On the Stair</h3><ul>${c.log.map(l => `<li>${esc(l[1])}</li>`).join('') || '<li>Nothing yet.</li>'}</ul>${p ? `<h3 class="h3">Before</h3><ul>${p.log.slice(0, 8).map(l => `<li>${esc(l[1])}</li>`).join('')}</ul>` : ''}</section>
     </div>
@@ -192,6 +198,7 @@
     'ch-level': b => levelUp(Champs.get(cur), +b.dataset.id), 'ch-promote': () => promote(Champs.get(cur)), 'ch-gear': b => gearPicker(Champs.get(cur), b.dataset.id),
     'ch-talk': () => { const c = Champs.get(cur), no = reason(c.id), f = globalThis.Feel?.of(c) || []; said = Champs.line(c.id, no.startsWith('Refuses') ? 'refuse' : f.length && Math.random() < 0.7 ? f[0].k : 'tap'); sound('tap'); render(); },
     'ch-bed': () => { if (Champs.get(cur).busy === 'bed') Feel.leaveBed(cur, Date.now()); else UI.toBed([cur]); done(); render(); },
+    'ch-ward': () => { const no = Life.helpChild(cur, Date.now()); if (no) return UI.toast(no, { icon: 'faith' }); sound('claim'); UI.toast('It is done. They will sleep better tonight, both of them.'); done(); render(); },
     'ch-join': () => {
       const c = Champs.get(cur);
       if (inParty(c.id)) Champs.setParty(G().party.filter(x => x !== c.id));
@@ -205,5 +212,5 @@
   document.addEventListener('change', e => { const k = e.target.dataset?.ch; if (!k) return; if (k === 'sort') sort = e.target.value; else filter = e.target.value; render(); });
 
   UI.screen('champs', { title: 'Champions', mount(el, args) { root = el; picked = null; if (args?.tab) tab = args.tab; renderList(); }, refresh: renderList, leave() { root = null; } });
-  UI.screen('champ', { title: 'Champion', mount(el, args) { root = el; cur = args?.id; const c = G() && Champs.get(cur); said = c ? Champs.line(c.id, 'idle') : ''; renderOne(); }, refresh: renderOne, leave() { root = null; } });
+  UI.screen('champ', { title: 'Champion', mount(el, args) { root = el; cur = args?.id; const c = G() && Champs.get(cur); said = c?.heir && !c.climbs ? c.heir.line : c ? Champs.line(c.id, 'idle') : ''; renderOne(); }, refresh: renderOne, leave() { root = null; } });
 }
