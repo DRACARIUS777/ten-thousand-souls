@@ -324,7 +324,8 @@ const Champs = (() => {
   // tried: the player spent something trying to save them, which the others saw
   function kill(id, floor, how, now, tried) {
     const c = get(id); if (!c) return null;
-    if (c.kind === 'legend') { c.away = now + B().legendAwayHours * HOUR; G().party = G().party.filter(x => x !== id); return null; }
+    if (c.kind === 'legend') { if (descending(id)) { const r = G().under.run; r.party = r.party.filter(x => x !== id); } c.away = now + B().legendAwayHours * HOUR; // no more in the descent than somebody who died
+      G().party = G().party.filter(x => x !== id); return null; }
     const kin = kinOf(c), bonds = { ...c.bonds };
     bury(c, floor, how || 'the Stair', now);
     for (const o of list()) {

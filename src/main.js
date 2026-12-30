@@ -67,7 +67,7 @@
   (async () => {
     try {
       const old = await store('readonly', s => s.get('world')), state = old && old.v === 1 ? old : Sim.create(Date.now()), now = Date.now();
-      Sim.load(state); Meta()?.attach?.(state, now); S = state; globalThis.Champs?.syncLegends?.(now);
+      Sim.load(state); Meta()?.attach?.(state, now); S = state; globalThis.Champs?.syncLegends?.(now); globalThis.Story?.hook?.(); // listening before a cut-off fight is settled below: people may die in it
       const gone = S.g ? now - S.g.seen : 0;
       UI.start(); $('loading').remove();
       for (const id of globalThis.Story?.waiting?.() || []) UI.play(id); // scenes the last visit did not get to finish

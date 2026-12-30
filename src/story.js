@@ -232,7 +232,7 @@ const Story = (() => {
     return at(n % 2 ? B.stair : B.you);
   }
 
-  return { tick, lesson, heard, waiting, choose, scene, onFloor, unlock, bark, on };
+  return { hook, tick, lesson, heard, waiting, choose, scene, onFloor, unlock, bark, on };
 })();
 globalThis.Story = Story;
 if (typeof module !== 'undefined') module.exports = Story;

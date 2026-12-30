@@ -16,7 +16,7 @@ flowchart LR
 1. Read the saved world from IndexedDB, or make one with `Sim.create`.
 2. `Sim.load`, then `Meta.attach` adds `S.g` or any part an older save lacks. `Champs.syncLegends` turns pulled legends into champions.
 3. `UI.start` builds the bar and navigation and shows the first screen.
-4. `ArenaView.recover` settles a fight cut off by a reload.
+4. `ArenaView.recover` settles a fight cut off by a reload. `Story.hook` runs before it, so the story hears who died.
 5. After a long absence `welcome` calls `Meta.offline` and shows what happened.
 6. A new game starts `Opening.start`: Ledger's scenes, then `firstThree` → `Champs.callFree(3)`. If the player says no, `Opening.owed` keeps the free three waiting on the Call and Champions screens.
 
@@ -63,7 +63,7 @@ A button carries `data-do` and `data-id`. `ui.js` finds the handler of the open 
 4. `Champs.remove` (death, release, offering) empties the post.
 
 ## Undercroft
-`scr-under` → `Under.start` builds the map → `Under.enter` gives an event or a battle (its smite and hazards scale off `Balance.underBlow`, not the Stair's foes) → `UI.go('battle', {battle, done})` → `Under.settleFight` → `Under.pick` a boon → next room → `Under.finish` pays.
+`scr-under` → `Under.start` builds the map → `Under.enter` gives an event or a battle (its smite and hazards scale off `Balance.underBlow`, not the Stair's foes) → `UI.go('battle', {battle, done})` → `Under.settleFight` → `Under.pick` a boon → next room → `Under.finish` pays. The party may climb the Stair in between: `Under.ended` ends the descent when nobody who could go on is left, and `finish` pays nothing when all of them are dead. `Champs.kill` takes a fallen legend out of the run.
 
 ## Earth
 `Sim.step` runs daily life through the `due` list (who needs a decision now), then `social`, `charLife` and `battleStep`. `earth.js` handles the camera, taps and miracles, and `draw.js` paints. `Meta.breachClock` warns, then calls `Sim.breach`.

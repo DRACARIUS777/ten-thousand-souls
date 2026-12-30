@@ -166,11 +166,11 @@
   }
   function summary() {
     const s = last, win = s.result === 'win';
-    const title = win ? 'You reached the bottom' : s.result === 'loss' ? 'Put out at the door' : 'You climbed out';
+    const title = win ? 'You reached the bottom' : s.lost ? 'Nobody came back' : s.result === 'loss' ? 'Put out at the door' : 'You climbed out';
     const pay = Object.entries(s.reward).filter(([, v]) => v > 0).map(([k, v]) => `<li>${k === 'dust' ? '' : UI.icon(k)}<b class="num">${UI.num(v)}</b> ${COIN[k] || k}</li>`).join('');
     return `<div class="un-page un-sum"><h1 class="h1">${title}</h1>
-      <p class="un-lead">${win ? `Depth ${s.depth} is yours.` : s.result === 'loss' ? 'Your champions woke at the door, sore and very much alive.' : 'You kept what you had found.'} ${s.step + 1} of 9 rooms, ${s.fights} fight${s.fights === 1 ? '' : 's'}.</p>
-      <section class="panel"><h2 class="h3">Brought up <small>${s.share < 1 ? Math.round(s.share * 100) + '% pay' : 'full pay'}</small></h2><ul class="un-loot">${pay || '<li>Nothing this time.</li>'}</ul>${s.first ? '<p class="tag">First clear of this depth</p>' : ''}</section>
+      <p class="un-lead">${win ? `Depth ${s.depth} is yours.` : s.lost ? 'They fell on the Stair. What they had found is still down there.' : s.result === 'loss' ? (s.dead ? 'Those who are left woke at the door, sore but alive.' : 'Your champions woke at the door, sore and very much alive.') : 'You kept what you had found.'} ${s.step + 1} of 9 rooms, ${s.fights} fight${s.fights === 1 ? '' : 's'}.</p>
+      <section class="panel"><h2 class="h3">Brought up <small>${s.lost ? '' : s.share < 1 ? Math.round(s.share * 100) + '% pay' : 'full pay'}</small></h2><ul class="un-loot">${pay || '<li>Nothing this time.</li>'}</ul>${s.first ? '<p class="tag">First clear of this depth</p>' : ''}</section>
       <section class="panel"><h2 class="h3">The build you made</h2><div class="un-tablets un-small">${s.boons.map(b => tablet(b, '')).join('') || '<p class="empty">No boons this time.</p>'}</div>
         ${s.curses.length ? `<p class="dim">Curses carried: ${s.curses.map(id => esc(D().CURSES[id].name)).join(', ')}.</p>` : ''}</section>
       <p class="row un-center"><button class="btn go big" data-do="un-again">Back to the door</button></p></div>`;
@@ -178,7 +178,7 @@
 
   // ---- show ----
   function current() {
-    if (G().under?.run?.over) end(() => U().finish(Date.now()));
+    if (U().ended()) end(() => U().finish(Date.now()));
     const r = G().under?.run;
     if (!r) return last ? ['sum', summary()] : ['door', door()];
     if (r.offer) return ['offer' + r.fights, offer(r)];

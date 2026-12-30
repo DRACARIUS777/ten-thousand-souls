@@ -375,3 +375,12 @@ Playing everything after every change took too long: a two-line change to Best p
 - One play test at a time, no fixed waiting times, and after a fix only the part that failed is played again.
 The price: rare problems, such as old saves or odd combinations, may show up only in the full test before a merge.
 Tried and rejected: a clock running 12 times faster instead of 6, and 7 browsers instead of 4. Both still took 75 seconds.
+
+## 2026-12-30: Two deaths that went partly uncounted
+Both were found by the full play test and are older than the last changes.
+- **The dead stay out of the Undercroft.** A party may climb the Stair during its own descent. Whoever died there was still counted as standing in the Undercroft. When all of them had died, the descent went on to its next fight, was lost at once, and said they had woken at the door, very much alive. Now the descent is over as soon as nobody is left who could go on.
+- If all of them died, what they had found is lost: nobody is there to carry it up. If somebody is still alive, that person brings it up as after any lost descent. The page at the end says which it was.
+- A legend who falls on the Stair does not die but is sent away to recover, so they leave the descent like the dead and carry nothing up. The play test of this fix found a legend going on alone and being paid.
+- **The story hears of a death that is settled at the next start.** It only began to listen a second after the start, and a fight cut off by closing the page is settled before that. So the family never wrote, and the first death had no scene. Now it listens before that fight is settled (`Story.hook` in `main.js`).
+Rejected: forbidding the Stair during a descent (it was allowed on purpose, and a rule against it would only hide the mistake), and paying the loot of a dead party (the others were never down there).
+Left as it is: closing the page during a floor's opening scene is not a retreat, because the fight has not begun.

@@ -1,4 +1,4 @@
-// The Undercroft: one descent at a time, kept whole in S.g.under. Nobody dies down here.
+// The Undercroft: one descent at a time, kept whole in S.g.under. Nobody dies down here, but the party may climb the Stair in between and die there.
 const Under = (() => {
   const D = () => globalThis.UnderData, A = () => globalThis.Arena, B = () => globalThis.Balance, C = () => globalThis.Champs;
   const S = () => globalThis.Sim.S, G = () => S().g;
@@ -79,7 +79,7 @@ const Under = (() => {
   const nodeOf = (r, id) => r.map.flat().find(n => n.id === id);
   function choices() {
     const r = run();
-    if (!r || r.over || !r.cleared) return [];
+    if (!r || ended() || !r.cleared) return [];
     return r.at ? nodeOf(r, r.at).links.map(id => nodeOf(r, id)) : r.map[0];
   }
 
@@ -131,7 +131,9 @@ const Under = (() => {
 
   // ---- rooms ----
   const level = (r, s) => Math.max(1, Math.round(r.floor + B().under.offset + B().under.perStep * s));
-  const living = r => r.party.filter(id => r.hp[id] > 0);
+  const living = r => r.party.filter(id => r.hp[id] > 0 && C().get(id));
+  // also over when the last one who could go on has died on the Stair
+  function ended() { const r = run(); if (r && !r.over && !living(r).length) r.over = 'loss'; return !!r?.over; }
 
   function enter(nodeId, now) {
     const r = run(), node = choices().find(n => n.id === nodeId);
@@ -211,7 +213,7 @@ const Under = (() => {
 
   // ---- fights ----
   function fight() {
-    const r = run(), node = r && !r.over && !r.cleared && nodeOf(r, r.at);
+    const r = run(), node = r && !ended() && !r.cleared && nodeOf(r, r.at);
     if (!node || !['fight', 'elite', 'boss'].includes(node.kind)) return null;
     const T = globalThis.TowerData, t = toll(r), U = B().under, act = T.ACTS[r.act - 1], lvl = level(r, node.step), own = B().underFoe(lvl);
     const seed = (r.seed + node.step * 7919 + 13) >>> 0, roll = { rs: seed | 0 };
@@ -259,7 +261,7 @@ const Under = (() => {
   // ---- the end ----
   function leave(now) {
     const r = run();
-    if (!r || r.over) return null;
+    if (!r || ended()) return null;
     r.over = 'left';
     return finish(now);
   }
@@ -272,8 +274,8 @@ const Under = (() => {
     if (u.day !== day(now)) { u.day = day(now); u.done = 0; }
     const U = B().under, full = u.done < U.fullRuns, share = full ? 1 : U.repeat;
     if (r.fights) u.done++;
-    const win = r.over === 'win', reward = {};
-    for (const k of ['faith', 'essence', 'ore']) reward[k] = Math.round((r.loot[k] + (win ? B().reward(r.floor)[k] * U.winPay * (1 + r.depth * U.depthPay) : 0)) * share);
+    const win = r.over === 'win', reward = {}, dead = r.party.filter(id => !C().get(id)).length, lost = dead === r.party.length; // nobody left to carry it up
+    for (const k of ['faith', 'essence', 'ore']) reward[k] = lost ? 0 : Math.round((r.loot[k] + (win ? B().reward(r.floor)[k] * U.winPay * (1 + r.depth * U.depthPay) : 0)) * share);
     let first = false;
     if (win) {
       // best counts depths beaten, so depth 0 beaten makes best 1
@@ -283,10 +285,10 @@ const Under = (() => {
     }
     globalThis.Meta?.gain?.(reward);
     u.run = null;
-    return { result: r.over, depth: r.depth, reward, share, first };
+    return { result: r.over, depth: r.depth, reward, share, first, dead, lost };
   }
 
-  return { open, start, choices, enter, fight, settleFight, pick: pickBoon, reroll, choose, eventInfo, leave, finish, boonText, toll: () => (run() ? toll(run()) : null) };
+  return { open, start, choices, enter, fight, settleFight, pick: pickBoon, reroll, choose, eventInfo, leave, ended, finish, boonText, toll: () => (run() ? toll(run()) : null) };
 })();
 globalThis.Under = Under;
 if (typeof module !== 'undefined') module.exports = Under;

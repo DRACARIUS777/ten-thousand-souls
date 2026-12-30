@@ -151,8 +151,10 @@ module.exports = async ({ page }) => {
     await ticks(2);
     const r = JSON.parse(await rec()); assert.deepStrictEqual([r.dead, r.downed], [[ids[0]], [ids[1]]], 'the rescued one must not be listed'); assert(r.up.includes(ids[2]), 'who is standing hears the last words'); assert(r.tried.includes(ids[0])); // a mender may be on the way to the second one too
     const tries = await page.eval('return Sim.S.g.floor.tries[5] || 0');
+    await page.eval('delete Sim.S.g.story?.seen["first-death"]; if (Sim.S.g.story?.queue) Sim.S.g.story.queue = []; return 1');
     await reload(); await shot('recovered');
     assert.strictEqual(await rec(), null);
+    assert.deepStrictEqual(await page.eval(`const s = Sim.S.g.story, d = Sim.S.g.dead.find(d => d.id === ${ids[0]}); return [!!s.seen['first-death'] || s.pending.includes('first-death') || s.waiting.includes('first-death'), s.queue.some(q => q.family === 'fallen' && q.sub.pid === d.pid) || Sim.S.g.letters.some(l => l.family === 'fallen' && l.from.cid === d.id)]`), [true, true], 'the story missed a death settled by a reload');
     assert.deepStrictEqual(await page.eval(`return [UI.current, !!document.querySelector('.st-grave'), Sim.S.g.dead.some(d => d.id === ${ids[0]}), !!Sim.S.g.champs[${ids[2]}], Sim.S.g.floor.tries[5]]`), ['battle', true, true, true, tries + 1]);
     // somebody tried to save them, and closing the page does not make the others forget it
     assert(await page.eval(`return Champs.list().every(o => o.loyalty > 84)`), 'a reload cost more loyalty than a retreat');

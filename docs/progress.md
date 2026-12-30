@@ -56,6 +56,7 @@ Battle experience, the three bug fixes and the lessons were played by taps, and 
 The Stair is easier from floor 10 to 80 (`EASE` in `src/balance.js`): every new floor up to 100 is won at least 40% of the time. `tools/balance.js` lists floors that fall below it.
 The floor page's healer warning names the mender Best party takes. Eight known problems fixed: experience from low floors, the arena and Veterans, closing the page in a fight, people on a descent, scenes lost on a reload, Pause at the end of a fight, the tip after a wipe, names on memorials (see decision.md).
 The lantern and the cart can be lost now: enemies run for them (`Balance.prop`).
+Two older bugs fixed: a party that died on the Stair went on in the Undercroft, and the story missed deaths settled at the next start.
 
 ## Next
 Seen in the play test and left for a decision:

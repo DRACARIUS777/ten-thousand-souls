@@ -81,6 +81,14 @@ module.exports = async ({ page }) => {
   assert.strictEqual(await view(), 'sum'); await look('lost');
   await tap('[data-do=un-again]'); await tap('[data-do=un-start]');
   if (await view() === 'door') await tap('[data-do=un-start]');
+  // some of the party, then all of it, die on the Stair during a descent
+  for (const all of [false, true]) {
+    await page.eval(`const g = Sim.S.g; g.under.run = null; for (const c of Champs.list()) c.wound = 0; if (Champs.list().length < 5) Champs.call(10, Date.now()); Champs.autoParty(Date.now()); const why = Under.start(g.party.slice(), Date.now()); if (why) throw new Error(why); const r = g.under.run; r.fights = 1; r.loot.faith = 100; r.party.slice(${all ? 0 : 1}).forEach(id => Champs.kill(id, 9, 'fell', Date.now())); if (!${all}) r.hp[r.party[0]] = 0; UI.go('stair'); UI.go('under'); return 1`);
+    await page.wait(400); assert.strictEqual(await view(), 'sum'); await look(all ? 'all-dead' : 'some-dead');
+    const text = await page.eval('return document.querySelector(".un-sum").textContent');
+    assert(all ? /Nobody came back.*fell on the Stair.*Nothing this time/s.test(text) : /Those who are left woke.*100 faith/s.test(text), text); assert(!/very much alive/.test(text), text);
+    await tap('[data-do=un-again]');
+  }
   console.log('after a loss:', await view(), 'seen:', [...seen].join(' '));
   console.log('under ok');
 };

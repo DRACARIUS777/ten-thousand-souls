@@ -134,6 +134,21 @@ assert.strictEqual(descend(3, 2, true, true).log, descend(3, 2, true, false).log
   assert(U.open() && U.start(ids, NOW));
 }
 
+{ // the party may climb the Stair during a descent. Whoever dies there does not come back down here, and when nobody is left the descent is over
+  const faith = () => Sim.S.g.res.faith, die = id => C.kill(id, 9, 'fell', NOW), begin = seed => { const ids = world(seed, 0); assert.strictEqual(U.start(ids, NOW), ''); Object.assign(Sim.S.g.under.run, { fights: 1 }).loot.faith = 100; return ids; };
+  let ids = begin(4); die(ids[0]); assert(!U.ended()); const got = U.enter(U.choices()[0].id, NOW);
+  assert.deepStrictEqual(got.battle.party, ids.slice(1), 'the dead stay out of the next fight');
+  got.battle.over = true; for (const u of got.battle.units) if (u.side === 'us') { u.hp = 0; u.state = 'down'; }
+  let was = faith(); U.settleFight(got.battle, NOW); let out = U.finish(NOW); assert(out.result === 'loss' && out.dead === 1 && !out.lost && faith() === was + out.reward.faith && out.reward.faith > 0, 'the others carry it up');
+  ids = begin(4); U.enter(U.choices()[0].id, NOW); ids.forEach(die); was = faith(); // in front of an open door
+  assert(!U.fight() && !U.choices().length && U.leave(NOW) === null && U.ended()); out = U.finish(NOW);
+  assert(out.lost && out.dead === ids.length && faith() === was && !Object.values(out.reward).some(Boolean) && !Sim.S.g.under.run, 'nobody left to carry it up'); assert(!U.ended());
+  ids = begin(4); Sim.S.g.under.run.hp[ids[0]] = 0; ids.slice(1).forEach(die); was = faith(); // the only one alive had already fallen down here
+  assert(U.ended()); out = U.finish(NOW); assert(!out.lost && faith() === was + 100 && !C.descending(ids[0]));
+  ids = begin(4); const star = C.get(ids[0]); star.kind = 'legend'; ids.slice(1).forEach(die); assert(!U.ended() && C.descending(star.id)); die(star.id); was = faith(); // a legend does not die, but is sent away to recover
+  assert(C.get(star.id).away > NOW && !C.descending(star.id) && U.ended()); out = U.finish(NOW); assert(out.lost && faith() === was, 'a fallen legend carries nothing up');
+}
+
 const [smart, random, d5, d10, d20, strong] = rows;
 assert(smart.win >= 0.45 && smart.win <= 0.78, 'depth 0 ' + smart.win);
 assert(smart.win >= random.win + 0.12, 'picks should matter');
