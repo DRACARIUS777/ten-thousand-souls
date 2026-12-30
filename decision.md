@@ -335,3 +335,9 @@ The risk label compares power and does not look at who is in the party. Without 
 - It counts who really goes: a wounded mender stays behind, so the warning shows. Only the class counts; small heals from skills like Shared Lunch do not replace a mender.
 - It shows on every floor, also the first ones, where it matters least. It says "can be harder" and never stops anybody.
 Rejected: lowering the label or the shown power (the numbers would no longer add up from the people on the page), and a warning for a missing warden (not asked for; the loss page already gives that tip).
+
+## 2026-12-30: Best party takes a well, willing mender first
+It counted a sick or unwilling mender as 15% weaker, so a much stronger one still went before a healthy one, although the floor page had just named the healthy one. Now any mender who is well and willing goes first; a sick or unwilling one gets the healer's place only when there is no other, because one healer is worth more than none. When there are too few other people to fill the party, a second mender can still join, and there the stronger one goes as before, sick or not.
+- The price: the healthy one can be a good deal weaker. The shown power and the label follow, and the player can still swap by hand.
+- Only menders. For everybody else the 15% stays, because there the stronger person usually is the better choice.
+Rejected: a bigger discount instead of a rule (a strong enough sick mender would still win), and leaving sick people at home always (small rosters would climb with empty places).

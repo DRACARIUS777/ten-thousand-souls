@@ -43,7 +43,7 @@ A button carries `data-do` and `data-id`. `ui.js` finds the handler of the open 
 ## Feelings and sickness (`feel.js`)
 1. `Meta.rest` (each minute of open play, and once after a break) calls `Feel.tick`: it ends what is over and, every 15 minutes, starts a new day with `dawn`, where each person may wake up sick, eager, unwilling and so on. `weights` makes that depend on traits, morale, loyalty, friends and family.
 2. Events cause feelings directly: `Champs.kill` → `Feel.mourn`, `Champs.offer` → `Feel.witness`.
-3. `Champs.stats` multiplies health, attack and defence by `Feel.force`, so the fight, the shown power and the risk label all agree. `Champs.autoParty` leaves sick and unwilling people out unless they are clearly the better choice.
+3. `Champs.stats` multiplies health, attack and defence by `Feel.force`, so the fight, the shown power and the risk label all agree. `Champs.autoParty` leaves sick and unwilling people out unless they are clearly the better choice; the healer's place goes to a well and willing mender if there is one.
 4. `Arena.settle` calls `Feel.floor` last: unwilling fighters may cost the party morale, eager people left out are counted, `spread` passes sickness on. Its sentences, one for each kind of event, go to the result page as `out.feels`. From there `climb` (arena-view) goes straight into the next fight only if `Feel.today` has nobody to report.
 5. The floor page (`scr-stair:people`), the infirmary sheet and the champion page call `Feel.toBed`, which marks them busy (`bed`) until `Feel.tick` finds them well. `Champs.ready` and `Meta.appoint` say so.
 

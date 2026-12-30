@@ -453,7 +453,8 @@ const Champs = (() => {
       if (c && out.length < max) out.push(c.id);
     };
     take(c => c.cls === 'warden'); if (!out.length) take(c => rowOf(c.cls) === 0);
-    take(c => c.cls === 'mender');
+    const picked = out.length; take(c => c.cls === 'mender' && !F()?.is(c, 'sick') && !F()?.is(c, 'unwilling')); // a well and willing mender first, however strong the other one is
+    if (out.length === picked) take(c => c.cls === 'mender');
     take(c => rowOf(c.cls) === 2 && c.cls !== 'mender');
     take(c => rowOf(c.cls) < 2 && c.cls !== 'warden');
     while (out.length < Math.min(max, pool.length)) { const n = out.length; take(c => c.cls !== 'mender'); if (out.length === n) take(() => true); if (out.length === n) break; }

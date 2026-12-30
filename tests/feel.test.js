@@ -80,6 +80,16 @@ for (const k in H.FEELINGS) assert(H.LINES[k].any.length >= 4 && H.FEELINGS[k].t
 // a whole fight, an old save without any of this, and eight hours away
 for (const c of C.list()) { delete c.feel; delete c.sick; delete c.immune; delete c.climbed; } delete g.dawn;
 C.autoParty(now); const b = A.make({ floor: 4, party: g.party.map(C.fighter), seed: 3 }); A.auto(b, true); while (!b.over) A.step(b); assert(Array.isArray(A.settle(b, now).feels));
+{ // Best party: a well and willing mender goes before a much stronger one who is not, but that one is better than none
+  const free = C.list(c => !C.ready(c.id, now)), was = free.map(c => [c, c.cls, c.lvl, c.star, c.sick, c.feel]), [weak, strong] = free;
+  assert(free.length > C.partyMax()); for (const c of free) { c.cls = 'blade'; delete c.sick; delete c.feel; }
+  Object.assign(weak, { cls: 'mender', lvl: 1, star: 1 }); Object.assign(strong, { cls: 'mender', lvl: 50, star: 5 });
+  const goes = () => { const p = C.autoParty(now); assert(p.length === C.partyMax() && new Set(p).size === p.length); return [weak, strong].map(c => +p.includes(c.id)).join(''); };
+  assert.strictEqual(goes(), '01', 'both well: the stronger'); strong.sick = now + 60 * MIN; assert.strictEqual(goes(), '10', 'one sick');
+  delete strong.sick; strong.feel = { k: 'unwilling' }; assert.strictEqual(goes(), '10', 'one unwilling');
+  weak.sick = now + 60 * MIN; assert.strictEqual(goes(), '01', 'neither fit: still one of them');
+  for (const [c, cls, lvl, star, sick, feel] of was) { Object.assign(c, { cls, lvl, star, sick, feel }); if (!sick) delete c.sick; if (!feel) delete c.feel; } C.autoParty(now);
+}
 for (let i = 0; i < 60; i++) Meta.tick(now += MIN, 1); F.infect(C.list()[0], now); Meta.offline(now += 8 * 60 * MIN); assert(C.list(c => c.sick && c.sick <= now).length === 0);
 assert(!JSON.stringify(g).includes('null,"until"')); for (const c of C.list()) for (const k of ['hp', 'atk', 'def', 'power']) assert(C.stats(c.id)[k] > 0);
 console.log('feel ok', Object.entries(seen).map(([k, n]) => k + ' ' + (100 * n / people).toFixed(1) + '%').join(', '));
