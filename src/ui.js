@@ -198,12 +198,12 @@ const UI = (() => {
   const play = id => { if (id) scenes.push(id); };
   function pump() {
     if (!scenes.length || api.busy || api.current === 'battle' || document.querySelector('dialog[open]')) return;
-    tell(scenes.shift());
+    const id = scenes.shift(); if (globalThis.Story?.waiting?.().includes(id)) tell(id); // unless it has been told some other way since
   }
   // show a scene now; null if there is no such scene
   function tell(id) {
     const lines = globalThis.Story?.scene?.(id);
-    return lines?.length ? scene(lines).then(() => globalThis.Story.heard(id, Date.now())) : null;
+    return lines?.length ? scene(lines).then(() => { globalThis.Story.heard(id, Date.now()); api.save?.(); }) : null; // saved, or a reload would tell it again
   }
   // may Ledger explain something? Not before a waiting scene (they wait outside the battle screen), over a dialog, a fight, a letter, a descent or somebody typing
   const quiet = () => !api.busy && !document.querySelector('dialog[open]') && !document.activeElement?.matches('input, textarea, select')

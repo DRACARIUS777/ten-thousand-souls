@@ -79,7 +79,7 @@ Rejected: easier floors for everyone, which made the early game a walkover.
 A new world starts with 300 stardust and the Legends banner opens after the first big boss. With 1,500 stardust the bot reached floor 30 in 18 minutes and never lost anyone.
 
 ## 2026-12-27: Leaving a fight counts as a retreat
-Closing the page while someone is bleeding must not save them. A small note in localStorage remembers who was down, and the next start settles it like a normal retreat. The Undercroft and the Titan are exempt because nobody dies there.
+(Extended by 2026-12-30, "Eight known problems fixed": the note is now written in every fight.) Closing the page while someone is bleeding must not save them. A small note in localStorage remembers who was down, and the next start settles it like a normal retreat. The Undercroft and the Titan are exempt because nobody dies there.
 Rejected: saving the whole battle to resume it. Much more to store, and a reload could still be used to retry a bad moment.
 
 ## 2026-12-27: The Undercroft is a separate run with no deaths
@@ -277,7 +277,7 @@ Essence and offerings give levels at once, so a lost party could be replaced by 
 - **Too little for the level.** Each level asks for an amount a little under what people who fought their way up have (measured: 4 at level 10, 11 at 16, 23 at 22). With less, health, attack and defence drop, by up to about a third. This is part of the shown power, so the risk labels and "Best party" know it. One more level never lowers anybody's health, attack or power, even without a single fight; defence alone can slip by up to half a percent.
 - **Ranks** at 5, 15, 35 and 75: Blooded starts with energy (superseded by 2026-12-30, "No energy head start for ranks"), Seasoned steps off marked ground, Veteran finishes off whoever is nearly down, Master takes less from every blow. Each rank also makes their own moves 6% stronger, and counts as 3% more power.
 - **Known enemies**: 2% more damage for each fight against that kind, 12% at most; a boss counts as three fights. Defeats count, retreats do not. Fear of an enemy still wins over knowing it; "has faced" from a beaten fear comes on top.
-- The arena can give half of what a level asks for, and all of it to people who chose to stay. Resting must not make veterans.
+- The arena can give half of what a level asks for, and all of it to people who chose to stay (never the rank Veteran since 2026-12-30, "Eight known problems fixed"). Resting must not make veterans.
 - People in saves from before this count as usual for their level or better, so nobody wakes up weaker. They start without known enemies.
 - Legends follow the same rule. The Undercroft and the Titans teach nothing, as before.
 The same party at floor 17 with the same level, stars and gear: never fought 0% wins, usual 37%, veterans 70%, masters 86%. One new face among four veterans: 32%.
@@ -341,6 +341,33 @@ It counted a sick or unwilling mender as 15% weaker, so a much stronger one stil
 - The price: the healthy one can be a good deal weaker. The shown power and the label follow, and the player can still swap by hand.
 - Only menders. For everybody else the 15% stays, because there the stronger person usually is the better choice.
 Rejected: a bigger discount instead of a rule (a strong enough sick mender would still win), and leaving sick people at home always (small rosters would climb with empty places).
+
+## 2026-12-30: The healer warning names the mender Best party takes
+The floor page picked the strongest free mender by itself and did not know that Best party weighs a feud with somebody already chosen as 15%. So it could name one mender, and Best party took the other. Choosing is now its own function, `Champs.bestParty`, which changes nothing; `autoParty` sends whom it names, and the warning asks it too. With one place that chooses, the two cannot disagree.
+- Who goes did not change, only the name in the sentence. When every free mender is sick or unwilling, still nobody is named.
+Rejected: copying the feud rule into the warning (the next change to Best party would part them again).
+
+## 2026-12-30: Eight known problems fixed
+All of them were on the list in docs/progress.md.
+- **A floor can only teach so much.** Twelve wins on floor 1 gave a level 1 champion enough battle experience for level 16, and essence did the rest, although experience was not meant to be bought. Now a floor lifts nobody above 5 (Blooded) plus twice what its usual level asks for (`Balance.exp.most`): 5 on floor 1, 12 on floor 10, 23 on floor 20, 44 on floor 30. Nothing is ever taken away. Rejected: making easy wins count less from the start, because new people have to begin somewhere.
+- **The arena makes nobody a Veteran.** People who chose to stay could reach that rank without a fight. Practising alone now stops just below it.
+- **Closing the page in a fight is always a retreat.** Before, it cost nothing as long as nobody had fallen, so a fight that looked bad could be undone. The note in `tts-battle` is now written from the first moment. It costs what a retreat costs: a little morale and one try. The price: a crash or an empty battery costs that too.
+- **Nobody leaves in the middle of a descent.** People in the Undercroft can no longer be sent home or offered, on their page or by letter, just as they already could not take a post or an errand.
+- **Scenes survive a reload.** A scene counted as seen when it was picked, so a reload before it was closed lost it for good. It is now kept in the save (`story.waiting`) until it has been closed, and shown at the next start.
+- **Pause does nothing once a fight is decided.** It used to hold the result back until Resume.
+- **After everybody has died** the result page says to call new people, with a button for it, and no longer talks about feeding champions.
+- **A memorial never names a relative with the dead person's own first name**; it says "a partner" or "2 children" then, as it already did for two relatives of one name.
+Two texts promised more than the rules do and now say what is true: a Master takes less from every blow an enemy lands (marked ground still hurts in full), and rank makes damage, healing and shields stronger. Tried and rejected: letting rank also lengthen stuns, slows and buffs. Strong parties then won 87% at the bottom of the Undercroft, where 80% is the most it should be.
+Found in the play test of these fixes and fixed: a scene that had been closed was told again after a reload, because closing it was not saved (`UI.tell` saves now), and the first Genesis speech was told three times, because the Goals page showed it without saying so to the story.
+
+## 2026-12-30: The lantern and the cart can be lost
+"Keep the lantern lit" and "Get the cart across" stood on 30 of the first 100 floors and never decided anything: in 2,200 simulated fights not one was broken, and mostly nothing even touched them. Every third enemy walked there, died on the way, and needed 45 to 55 blows.
+- Now every second enemy goes for it, one and a half times as fast as it walks, and an ordinary enemy needs 12 blows for the lantern and 15 for the cart (`Balance.prop`). Bosses do not, and a warden's taunt still draws them off. The floor page says that half of them run straight for it, and the tip after such a loss says what helps.
+- Its health stands at the top of the screen during the fight, like a boss's, and its bar in the field is drawn over the crowd. On a phone the crowd used to hide both.
+- Losing it loses the floor, but whoever is standing walks out.
+- It is mostly a danger to parties without a warden. At the advised power, eight mixed parties without one lost it in 1% of fights on floor 43, 15% on 69 and about half on 52 with powers on Auto; with a warden in 0 to 1% there and 10% on 82.
+- The climb stays as hard as it was: of 40 worlds with and 40 without, same seeds, 30 pass floor 60 and 18 reach 100 in both, with 0.21 deaths a fight. Simulated worlds nearly always bring a warden and lose the cart in 3% of fights above 60. The lowest first try on these floors is 83%, so the 40% from "easier Stair" holds.
+Rejected: 5 and 7 blows. That was the first version, and in the play test parties without a warden fell from 98 to 71% on floor 43 and from 98 to 50% on 69, with less than four seconds between the first blow and the last. Also rejected: fewer blows without more runners (still never broken, nobody got there), and twice the speed.
 
 ## 2026-12-30: How much is played depends on the change
 Playing everything after every change took too long: a two-line change to Best party took 27 minutes, and over two hours when several play tests ran side by side. Timing 21 of them showed that about 45% went on waiting, and that sweeps slow each other down: 17 floors take 75 seconds alone and up to four minutes in company.

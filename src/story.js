@@ -9,7 +9,7 @@ const Story = (() => {
   const here = p => p && !p.dead && !p.away;
   function state() {
     const s = G().story || (G().story = {});
-    for (const [k, v] of Object.entries({ flags: {}, seen: {}, used: {}, queue: [], pending: [], hurt: {}, about: {}, n: 0, last: 0, wn: 0, taught: 0 })) if (s[k] === undefined) s[k] = v;
+    for (const [k, v] of Object.entries({ flags: {}, seen: {}, used: {}, queue: [], pending: [], waiting: [], hurt: {}, about: {}, n: 0, last: 0, wn: 0, taught: 0 })) if (s[k] === undefined) s[k] = v;
     return s;
   }
   const champ = id => G().champs?.[id] || G().dead?.find(c => c.id === id) || null;
@@ -140,7 +140,10 @@ const Story = (() => {
     return null;
   }
 
-  function heard(id, now) { const s = state(); s.seen[id] = 1; s.taught = now; }
+  function heard(id, now) { const s = state(); s.seen[id] = 1; s.taught = now; for (const k of ['waiting', 'pending']) s[k] = s[k].filter(x => x !== id); }
+  // handed out but not closed yet: saved, so a reload can show them again
+  const wait = id => { state().waiting.push(id); return id; };
+  const waiting = () => G() ? [...state().waiting] : [];
 
   // ---- events ----
   const pend = id => { const s = state(); if (!s.seen[id]) { s.seen[id] = 1; s.pending.push(id); } };
@@ -177,14 +180,14 @@ const Story = (() => {
       if (!sent) sent = ambient(now);
       if (sent) s.last = now;
     }
-    return s.pending.shift() || null;
+    return s.pending.length ? wait(s.pending.shift()) : null;
   }
 
   function choose(letterId, i, now) {
     const l = G()?.letters.find(q => q.id === letterId), c = l?.choices[i];
     if (!c || l.chosen != null) return false;
     const fx = c.fx, cost = {}, gain = {};
-    if (fx.home && l.from.cid != null && G().champs?.[l.from.cid] && C()?.stays?.(G().champs[l.from.cid])) return false; // they will not go; the screen greys this out
+    if (fx.home && l.from.cid != null && G().champs?.[l.from.cid] && (C()?.stays?.(G().champs[l.from.cid]) || C()?.descending?.(l.from.cid))) return false; // they will not or cannot go; the screen greys this out
     if (fx.news === 'visit' && globalThis.Life && !Life.canVisit(l.from.cid)) return false;
     for (const k of ['faith', 'essence']) if (fx[k] < 0) cost[k] = -fx[k]; else if (fx[k] > 0) gain[k] = fx[k];
     if (Object.keys(cost).length && M()) { if (M().can?.(cost) === false) return false; M().pay?.(cost); }
@@ -204,11 +207,10 @@ const Story = (() => {
 
   function scene(id) {
     const lines = D().SCENES[id]; if (!lines) return [];
-    if (G() && !id.startsWith('lesson-')) state().seen[id] = 1;
     const c = G() && climbing()[0], city = (c && W().CITIES[W().S.people[c.pid].city].name) || 'London';
     return lines.map(([who, text, mood]) => ({ who, text: fill(text, { city, name: G()?.story?.about?.[id] || 'Somebody' }), mood }));
   }
-  function once(id) { if (!G() || !D().SCENES[id] || state().seen[id]) return null; state().seen[id] = 1; return id; }
+  function once(id) { if (!G() || !D().SCENES[id] || state().seen[id]) return null; state().seen[id] = 1; return wait(id); }
   const unlock = screen => once('unlock-' + screen);
   function onFloor(n, win, now = G()?.tick || 0) {
     if (!G() || !win || n > 100) return null;
@@ -230,7 +232,7 @@ const Story = (() => {
     return at(n % 2 ? B.stair : B.you);
   }
 
-  return { tick, lesson, heard, choose, scene, onFloor, unlock, bark, on };
+  return { tick, lesson, heard, waiting, choose, scene, onFloor, unlock, bark, on };
 })();
 globalThis.Story = Story;
 if (typeof module !== 'undefined') module.exports = Story;

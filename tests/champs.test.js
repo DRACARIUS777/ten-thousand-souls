@@ -102,6 +102,12 @@ assert(C.unequip(a.id, 'charm') && C.salvage([uid]) > 0);
   // the arena gives half of it at most, and never takes any away
   x.traits = ['brave', 'shy']; x.fought = 0; x.lvl = Balance.target(g.floor.best).lvl; C.trainAlone(x.id, 1e6); assert(Math.abs(x.fought - E.need(x.lvl) / 2) < 1e-9);
   { const lvl = x.lvl; x.lvl = 24; x.fought = 4.9; x.log = []; C.trainAlone(x.id, 10); assert(C.rank(x) === 1 && x.log.some(l => JSON.stringify(l).includes(H.RANKS[1][0])), 'a rank reached alone is noted'); x.lvl = lvl; }
+  { const was = [x.lvl, x.star, x.pot]; // low floors run out of things to teach, and take nothing away
+    x.lvl = 1; x.fought = 0; for (let i = 0; i < 50; i++) C.practise(x.id, {}, 1, 1, true, 0, []); assert(x.fought === E.ranks[0]); x.lvl = 16; assert(C.green(x) > 0.05, 'floor 1 does not make up for fed levels'); C.practise(x.id, {}, 1, 17, true, 0, []); assert(x.fought > E.ranks[0]);
+    x.fought = 60; C.practise(x.id, {}, 1, 1, true, 0, []); assert(x.fought === 60);
+    // the arena never makes a Veteran, not even of somebody who chose to stay
+    const best = g.floor.best; g.floor.best = 60; x.from.stays = 'low'; x.lvl = 50; x.fought = 0; for (let i = 0; i < 3; i++) C.trainAlone(x.id, 1e6); assert(C.settled(x) && E.need(50) > E.ranks[2] && C.rank(x) === 2, 'rank ' + C.rank(x)); g.floor.best = best; x.from.stays = ''; x.fought = 0;
+    [x.lvl, x.star, x.pot] = was; }
   x.fought = 90; C.trainAlone(x.id, 1e6); assert(x.fought === 90 && C.rank(x) === 4);
   C.release(x.id, 0);
 }

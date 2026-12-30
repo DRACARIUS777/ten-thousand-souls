@@ -33,6 +33,15 @@ module.exports = async ({ page }) => {
     assert(!/free to go/.test(await team('blade', false, false)), 'nobody is free to go'); assert(/free to go/.test(await team('blade', false, true)), 'a free mender is not named'); await shot('noheal'); assert.deepStrictEqual(await wide(), [], 'the warning is too wide');
     await page.eval('window.__is = Feel.is; Feel.is = (c, k) => k === "sick" && c.cls === "mender" || __is(c, k); return 1'); assert(!/free to go/.test(await team('blade', false, true)), 'a sick mender is offered'); await page.eval('Feel.is = __is; return 1');
     await team('blade', false, true); await page.click('dialog [data-do=st-fill]'); await page.wait(300); assert(await page.eval('return !document.querySelector("dialog .st-noheal")'), 'Best party took no mender');
+    // two menders, the stronger at odds with the warden: the name on the page is the one Best party takes
+    for (const feud of [false, true]) {
+      await team('blade', false, true); await closeAll();
+      const [strong, calm] = await page.eval(`const g = Sim.S.g, now = Date.now(), out = Champs.list(c => !g.party.includes(c.id) && !Champs.ready(c.id, now)).slice(0, 2); for (const c of out) { c.cls = 'mender'; delete c.sick; delete c.feel; }
+        const front = Champs.get(g.party[0]); front.cls = 'warden'; out.sort((a, b) => Champs.power(b.id) - Champs.power(a.id)); window.__feuds = g.feuds; g.feuds = ${feud} ? [{ a: front.id, b: out[0].id }] : []; return out.map(c => [c.id, c.name, Champs.power(c.id)])`);
+      assert(calm[2] > strong[2] * 0.86, 'the two are too far apart for this check'); await page.click('.st-now'); await page.wait(300);
+      const said = await page.eval('return document.querySelector("dialog .st-noheal").textContent'), want = feud ? calm : strong; assert(said.includes(want[1] + ' is free to go'), `feud ${feud}: ${said}`);
+      await page.click('dialog [data-do=st-fill]'); await page.wait(300); assert(await page.eval(`return Sim.S.g.party.includes(${want[0]})`), 'Best party took another one'); await page.eval('Sim.S.g.feuds = __feuds; return 1');
+    }
     await closeAll(); await page.eval('const [p, all] = JSON.parse(__was); Sim.S.g.party = p; for (const [id, cls, w] of all) Object.assign(Sim.S.g.champs[id], { cls, wound: w }); return 1');
     await closeAll();
     await page.eval('document.querySelector(".s-stair").scrollTop = 0; return 1'); await page.wait(300); await shot('stair-top');
@@ -137,7 +146,7 @@ module.exports = async ({ page }) => {
     await closeAll(); await page.eval('UI.go("stair"); return 1'); await fresh();
     const ticks = async n => { const t = await page.eval('return __b.tick'); for (let i = 0; i < 60 && await page.eval('return __b.tick') < t + n; i++) await page.wait(100); }; // the boss walks in first, slowly on a busy computer
     await start(5); await ticks(1);
-    assert.strictEqual(await rec(), null, 'record with nobody down');
+    { const r = JSON.parse(await rec()); assert.deepStrictEqual([r.dead, r.downed], [[], []]); assert(r.up.length, 'the fight is not noted'); }
     const ids = await page.eval('const [a, b, c] = __b.units.filter(u => u.side === "us"); a.hp = 0; a.state = "dead"; __b.dead.push(a.id); b.hp = 0; a.tried = true; for (const o of Champs.list()) o.loyalty = 90; b.state = "down"; b.bleed = 900; __b.downed.push(b.id, c.id); return [a.id, b.id, c.id]');
     await ticks(2);
     const r = JSON.parse(await rec()); assert.deepStrictEqual([r.dead, r.downed], [[ids[0]], [ids[1]]], 'the rescued one must not be listed'); assert(r.up.includes(ids[2]), 'who is standing hears the last words'); assert(r.tried.includes(ids[0])); // a mender may be on the way to the second one too

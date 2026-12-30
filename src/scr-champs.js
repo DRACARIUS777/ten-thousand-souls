@@ -96,7 +96,7 @@
     const b = m.el.querySelector('.go'); b.focus({ preventScroll: true }); b.onclick = m.close;
   }
   function offering(target) {
-    const food = new Set(), list = Champs.list(c => c.id !== target.id && c.kind === 'soul' && !c.busy);
+    const food = new Set(), list = Champs.list(c => c.id !== target.id && c.kind === 'soul' && !c.busy && !Champs.descending(c.id));
     const m = UI.modal({ title: `An offering to ${first(target.name)}`, html: `<p>Whoever you choose is gone. ${esc(first(target.name))} takes their strength, and everyone else watches. ${Champs.full(target.id) ? 'They have no room for another skill, so this gives experience only.' : 'Now and then a skill comes with it.'}</p>
       <div class="list">${list.map(c => `<button class="item" aria-pressed="false" data-food="${c.id}"><canvas class="sc-thumb" width="48" height="54" data-art="champ:${c.id}"></canvas><span><b>${esc(c.name)}</b> ${UI.stars(c.star)}<br><small>Level ${c.lvl}. ${esc(waiting(c))}</small></span></button>`).join('') || '<p class="empty">There is nobody to give up.</p>'}</div>
       <div class="row end"><button class="btn danger" data-go disabled>Choose someone</button></div>` });
@@ -113,6 +113,7 @@
     });
   }
   async function release(c) {
+    if (Champs.descending(c.id)) return UI.toast('In the Undercroft until the descent is over.');
     const why = Champs.stays(c);
     if (why) {
       await UI.scene([{ who: c.name, text: D().STAYS[why][1] }]);
@@ -139,8 +140,8 @@
     const knows = Object.keys(c.knows || {}).filter(id => !globalThis.Life?.fears(c).includes(id)).map(id => [T.BOSSES[id]?.name || T.ENEMIES[id]?.name, Math.round(Champs.known(c, id) * 100)]).filter(k => k[0] && k[1]).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
     return `<section class="panel"><h3 class="h3">Battle experience: ${R[r][0]}</h3>
       ${short ? `<p class="sc-no">Green for level ${c.lvl}: health, attack and defence are ${short}% lower. Essence cannot fix this, floors do.</p>` : ''}
-      ${r ? R.slice(1, r + 1).map(x => `<p><b>${x[0]}.</b> <small>${x[1]}</small></p>`).join('') + `<p><small>They know their own moves: ${per}% stronger.</small></p>` : `<p><small>${R[0][1]}</small></p>`}
-      ${r < at.length ? `<small>Next rank, at ${at[r]}:</small>` + meter(R[r + 1][0], has, at[r], Math.floor(has * 2) / 2) : ''}<small class="dim">A won floor counts in full, a lost one half, a retreat not at all. Floors far below their level teach little.</small>
+      ${r ? R.slice(1, r + 1).map(x => `<p><b>${x[0]}.</b> <small>${x[1]}</small></p>`).join('') + `<p><small>They know their own moves: damage, healing and shields are ${per}% stronger.</small></p>` : `<p><small>${R[0][1]}</small></p>`}
+      ${r < at.length ? `<small>Next rank, at ${at[r]}:</small>` + meter(R[r + 1][0], has, at[r], Math.floor(has * 2) / 2) : ''}<small class="dim">A won floor counts in full, a lost one half, a retreat not at all. Floors far below their level teach little, and low floors run out of things to teach.</small>
       ${knows.length ? `<h3 class="h3">Knows how to fight</h3><p><small>${knows.map(k => `${esc(k[0])} +${k[1]}%`).join(', ')}</small></p>` : ''}</section>`;
   }
 

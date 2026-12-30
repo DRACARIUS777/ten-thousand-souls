@@ -119,7 +119,7 @@
     chosen = null;
     if (!world) return render();
     globalThis.Sound?.play?.('charge');
-    await UI.scene(globalThis.Story?.scene?.('first-genesis'));
+    await UI.tell('first-genesis');
     UI.adopt?.(world);
   });
 

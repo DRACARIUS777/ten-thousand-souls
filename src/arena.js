@@ -140,8 +140,8 @@ const Arena = (() => {
     if (c) setup(b, c);
     party.forEach((f, i) => champion(b, f, i));
     if (c) equip(b, c);
-    if (info.objective === 'guard') { const hp = Math.round(one.atk * 45); b.prop = { kind: 'lantern', x: 130, y: 225, hp, max: hp }; }
-    if (info.objective === 'escort') { const hp = Math.round(one.atk * 55); b.prop = { kind: 'cart', x: 120, y: 240, hp, max: hp }; }
+    if (info.objective === 'guard') { const hp = Math.round(one.atk * B().prop.lantern); b.prop = { kind: 'lantern', x: 130, y: 225, hp, max: hp }; }
+    if (info.objective === 'escort') { const hp = Math.round(one.atk * B().prop.cart); b.prop = { kind: 'cart', x: 120, y: 240, hp, max: hp }; }
     spawnWave(b);
     fire(b, 'start');
     if (info.kind === 'boss' && !titan && !c) {
@@ -432,10 +432,10 @@ const Arena = (() => {
     return foes.reduce((a, v) => { const d = dist(u, v) + (has(v, 'shy') ? 60 : 0); return !a || d < a.d ? { v, d } : a; }, null)?.v;
   }
 
-  function move(u, x, y, stop) {
+  function move(u, x, y, stop, fast = 1) {
     const dx = x - u.x, dy = y - u.y, d = Math.hypot(dx, dy);
     if (d <= stop) return false;
-    const s = Math.min(spdOf(u) / HZ, d - stop);
+    const s = Math.min(spdOf(u) / HZ * fast, d - stop);
     u.x = clamp(u.x + dx / d * s, 20, W - 20); u.y = clamp(u.y + dy / d * s, TOP, BOT);
     if (Math.abs(dx) > 1) u.face = dx > 0 ? 1 : -1;
     u.state = 'walk';
@@ -524,8 +524,8 @@ const Arena = (() => {
       }
     }
     // some attackers go for the lantern or cart instead of the people defending it
-    if (u.side === 'them' && b.prop && !u.boss && u.uid % 3 === 0 && !u.buffs.some(f => f.k === 'taunt')) {
-      if (move(u, b.prop.x, b.prop.y, Math.min(u.stats.range, 200) + 20)) return;
+    if (u.side === 'them' && b.prop && !u.boss && u.uid % B().prop.one === 0 && !u.buffs.some(f => f.k === 'taunt')) {
+      if (move(u, b.prop.x, b.prop.y, Math.min(u.stats.range, 200) + 20, B().prop.rush)) return;
       u.state = 'idle';
       if (u.cd <= 0) { u.cd = Math.round(14 / hasteOf(u)); u.face = -1; begin(u, 'attack', { prop: true }); }
       return;

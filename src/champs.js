@@ -173,7 +173,8 @@ const Champs = (() => {
       if (d > 0) { t[s] += d; up[s] = d; }
     }
     const E = B().exp, was = rank(c);
-    c.fought = fought(c) + (won ? 1 : E.lost) * Math.min(1, B().target(floor).lvl / c.lvl) ** E.ease;
+    const usual = B().target(floor).lvl; // a floor can only teach so much, or floor 1 would make up for any level bought later
+    c.fought = Math.max(fought(c), Math.min(E.ranks[0] + E.most * E.need(usual), fought(c) + (won ? 1 : E.lost) * Math.min(1, usual / c.lvl) ** E.ease));
     for (const e of met) (c.knows ||= {})[e] = (c.knows[e] || 0) + (globalThis.TowerData?.BOSSES[e] ? E.known.boss : 1);
     const risen = rank(c) > was ? H().RANKS[rank(c)][0] : null; if (risen) log(c, now, `${risen}, after floor ${floor}.`);
     let skill = null;
@@ -188,7 +189,7 @@ const Champs = (() => {
   // some go to the arena by themselves: the ambitious and the brave, and everybody who stays. The lazy do not
   const drives = c => c.kind === 'soul' && !c.traits.includes('lazy') && (c.traits.includes('ambitious') || c.traits.includes('brave')) || !!stays(c);
   const alone = (c, k) => settled(c) ? limit(c, k) : typical(k, c.lvl) * (adept(c) === k ? B().train.adept : 1); // the rest has to be fought for
-  const drill = c => B().exp.need(c.lvl) * (settled(c) ? 1 : 0.5); // how much of the experience the arena can give
+  const drill = c => Math.min(B().exp.ranks[2] - 1, B().exp.need(c.lvl) * (settled(c) ? 1 : 0.5)); // how much of the experience the arena can give; never a Veteran
   const xpTo = (c, lvl) => { let n = -c.xp; for (let l = c.lvl; l < lvl; l++) n += xpNeed(l); return n; };
   const goal = c => Math.min(B().cap(c.star), B().target(G().floor.best).lvl);
   const training = c => drives(c) && (c.lvl < goal(c) || Object.keys(trained(c)).some(k => trained(c)[k] < alone(c, k) - 1e-9) || fought(c) < drill(c) - 1e-9); // is there anything left to do alone?
@@ -337,7 +338,7 @@ const Champs = (() => {
     emit('death', { id, pid: c.pid, name: c.name, floor });
     return G().dead[G().dead.length - 1];
   }
-  const usable = c => c && !c.busy;
+  const usable = c => c && !c.busy && !descending(c.id);
   function offer(targetId, foodIds, now) {
     const t = get(targetId), food = [...new Set(foodIds)].map(get).filter(c => usable(c) && c.kind === 'soul' && c.id !== targetId);
     if (!t || !food.length) return { xp: 0, skill: null };
@@ -362,7 +363,7 @@ const Champs = (() => {
     return { xp, skill };
   }
   function release(id, now) {
-    const c = get(id); if (!c || c.busy === 'exped' || c.kind !== 'soul') return false; // a post is simply left empty
+    const c = get(id); if (!c || c.busy === 'exped' || c.kind !== 'soul' || descending(id)) return false; // a post is simply left empty
     const unwilling = !!stays(c); // sent back to a life they had left: nobody up here admires that
     remove(c);
     Si().comeHome(c.pid, unwilling);
@@ -445,7 +446,7 @@ const Champs = (() => {
     if (c.morale < 25 && c.loyalty < 70) return 'Refuses to go. Morale is too low.';
     return '';
   }
-  function autoParty(now = G().seen) {
+  function bestParty(now = G().seen) { // only says who would go; the floor page asks it too
     const max = partyMax(), out = [], worth = c => power(c.id) * (F()?.is(c, 'unwilling') || F()?.is(c, 'sick') ? 0.85 : 1); // left at home unless clearly the better choice
     const pool = list(c => !ready(c.id, now)).sort((a, b) => worth(b) - worth(a));
     const take = test => { // the best that fits; a feud with somebody already picked weighs against them
@@ -458,7 +459,10 @@ const Champs = (() => {
     take(c => rowOf(c.cls) === 2 && c.cls !== 'mender');
     take(c => rowOf(c.cls) < 2 && c.cls !== 'warden');
     while (out.length < Math.min(max, pool.length)) { const n = out.length; take(c => c.cls !== 'mender'); if (out.length === n) take(() => true); if (out.length === n) break; }
-    for (const id of out) G().formation[id] = rowOf(get(id).cls);
+    return out;
+  }
+  function autoParty(now) {
+    const out = bestParty(now); for (const id of out) G().formation[id] = rowOf(get(id).cls);
     return setParty(out);
   }
   function fighter(id) {
@@ -496,7 +500,7 @@ const Champs = (() => {
   }
 
   return { call, callFree, callNamed, addLegend, syncLegends, get, list, cap, beds, stats, power, ceiling, partyPower, xpNeed, giveXp, feed, promoteCost, canPromote, promote, trial, adept, limit, trained, nextSkill, lessons, practise, stays, settled, drives, training, trainAlone, descending, fought, rank, green, known, full: id => extras(get(id)) >= room(get(id).star),
-    offer, release, kill, wound, morale, loyal, bond, equip, unequip, makeGear, upgradeGear, salvage, setParty, partyMax, autoParty, ready, fighter, line };
+    offer, release, kill, wound, morale, loyal, bond, equip, unequip, makeGear, upgradeGear, salvage, setParty, partyMax, bestParty, autoParty, ready, fighter, line };
 })();
 globalThis.Champs = Champs;
 if (typeof module !== 'undefined') module.exports = Champs;

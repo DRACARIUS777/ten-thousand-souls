@@ -92,6 +92,7 @@ S.g.story.seen = {};
 assert.equal(Story.unlock('letters'), 'unlock-letters'); assert.equal(Story.unlock('letters'), null); assert.equal(Story.unlock('earth'), null);
 assert.equal(Story.onFloor(1, true), 'act1-arrive'); assert.equal(Story.onFloor(1, true), null); assert.equal(Story.onFloor(9, false), null);
 assert.equal(Story.onFloor(9, true), 'act1-boss'); assert.equal(Story.onFloor(10, true), 'act1-after'); assert.equal(Story.onFloor(5, true), null); assert.equal(Story.onFloor(110, true), null);
+assert.deepEqual(Story.waiting().filter(x => x.startsWith('act')), ['act1-arrive', 'act1-boss', 'act1-after'], 'kept until they are closed'); Story.heard('act1-boss', 0); assert(!Story.waiting().includes('act1-boss') && Story.waiting().includes('act1-after')); assert.equal(Story.onFloor(9, true), null);
 read(); assert.equal(Story.onFloor(100, true), 'act10-after');
 const end = S.g.letters.at(-1); assert.equal(end.family, 'landing'); assert.equal(end.choices.length, 3); clean(end.body, 'landing');
 assert(Story.choose(end.id, 0, now)); assert(S.g.story.flags['ending-stay']);

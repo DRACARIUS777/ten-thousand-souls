@@ -70,6 +70,7 @@
       Sim.load(state); Meta()?.attach?.(state, now); S = state; globalThis.Champs?.syncLegends?.(now);
       const gone = S.g ? now - S.g.seen : 0;
       UI.start(); $('loading').remove();
+      for (const id of globalThis.Story?.waiting?.() || []) UI.play(id); // scenes the last visit did not get to finish
       const lost = globalThis.ArenaView?.recover?.(now); // a Stair fight cut off by a reload is settled as a retreat
       real = now; if (gone > AWAY) welcome(now, lost);
       last = saved = performance.now(); requestAnimationFrame(frame);

@@ -22,10 +22,10 @@
     const c = G().champs[l.from.cid]; if (fx.news && !c) out.push('they are gone');
     else if (fx.news === 'visit') out.push(Life.canVisit(c.id) ? `away for ${Balance.life.visit} min` : Champs.stays(c) ? 'they do not want to go' : 'cannot go just now');
     else if (fx.news === 'hide') out.push('they may find out');
-    if (fx.home) out.push(stays(l, fx) ? 'they do not want to go' : 'sends them home');
+    if (fx.home) out.push(stays(l, fx) ? 'they do not want to go' : Champs.descending(l.from.cid) ? 'cannot go before the descent is over' : 'sends them home');
     return out.length ? `<span class="ea-cost">${out.join(' ')}</span>` : '';
   }
-  const blocked = (l, fx) => fx.news === 'visit' && !Life.canVisit(l.from.cid) || ['faith', 'essence'].some(k => fx[k] < 0 && (G().res[k] || 0) < -fx[k]) || fx.home && (!G().champs[l.from.cid] || G().champs[l.from.cid].busy === 'exped' || stays(l, fx));
+  const blocked = (l, fx) => fx.news === 'visit' && !Life.canVisit(l.from.cid) || ['faith', 'essence'].some(k => fx[k] < 0 && (G().res[k] || 0) < -fx[k]) || fx.home && (!G().champs[l.from.cid] || G().champs[l.from.cid].busy === 'exped' || Champs.descending(l.from.cid) || stays(l, fx));
 
   function paper() {
     const l = post().find(x => x.id === open), box = q('.ea-paper');

@@ -86,7 +86,7 @@ body.st-fighting #hud,body.st-fighting #nav{display:none}
 .st-ctl{display:flex;gap:5px}.st-ctl .btn{min-height:44px;min-width:52px;margin:0}
 .st-bossbar{flex-basis:100%;max-width:640px;margin:0 auto;text-align:center}
 .st-bossbar b{font:400 22px/1.2 "Lilita One",system-ui,sans-serif;color:#fff;-webkit-text-stroke:5px #15212b;paint-order:stroke fill}
-.st-bossbar .bar{height:18px;border-color:#15212b;border-width:3px}.st-bossbar .bar>i{background:#d02622;transition:width .15s}
+.st-bossbar .bar{height:18px;border-color:#15212b;border-width:3px}.st-bossbar .bar>i{background:#d02622;transition:width .15s}.st-prop .bar>i{background:#ffd23f}
 
 .st-banner{position:absolute;left:0;right:0;top:30%;display:flex;flex-direction:column;align-items:center;gap:6px;padding:0 12px;text-align:center;pointer-events:none;opacity:0;color:#15212b}
 .st-banner b{padding:6px 26px;background:var(--sun);border:4px solid #15212b;border-radius:14px;box-shadow:0 7px 0 #15212b;font:400 clamp(28px,6vw,48px)/1.1 "Lilita One",system-ui,sans-serif;rotate:-2deg}

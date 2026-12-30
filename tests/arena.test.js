@@ -246,4 +246,12 @@ for (const r of rows) {
     b.zones.push({ ...z, kind: z.lane ? 'flood' : 'bomb', life: 18, max: 18, dmg: 1 }); const at = b.zones.at(-1); for (let i = 0; i < 17; i++) A.step(b);
     const on = z.lane ? Math.abs(u.y - z.y) <= z.r : Math.hypot(u.x - z.x, u.y - z.y) <= z.r; if (rank) assert(!on && at.life > 0, 'still on marked ground ' + JSON.stringify(z)); }
 }
+{ // the lantern and the cart can be lost: enemies run for them, past people who cannot stop them, and a taunt holds them back
+  for (const n of [42, 27]) {
+    const mk = () => { const b = A.make({ floor: n, party: Array.from({ length: 5 }, (_, i) => ({ id: 900 + i, name: 'P' + i, cls: 'blade', look: {}, stats: { hp: 1e7, atk: 1, def: 0, spd: 40, range: 40, haste: 1, crit: 0, critDmg: 1.5 }, skills: [], traits: [] })), seed: 7 }); assert(b.prop, 'floor ' + n); return b; };
+    const run = b => { for (let i = 0; i < 3000 && !b.over; i++) { A.step(b); if (b.held) for (const u of b.units) if (u.side === 'them') u.buffs = [{ k: 'taunt', v: b.units[0].uid, left: 9, by: 0 }]; } return A.done(b); };
+    const open = mk(), r = run(open); assert(!r.win && open.prop.hp <= 0 && open.t < 60 && !r.dead.length, open.prop.kind + ' never broke');
+    const held = mk(); held.held = true; run(held); assert.strictEqual(held.prop.hp, held.prop.max, 'a taunt keeps them off the ' + held.prop.kind);
+  }
+}
 console.log('arena ok');

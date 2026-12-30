@@ -151,7 +151,6 @@ const ArenaView = (() => {
         g.fillStyle = '#4a3326'; g.fillRect(x - 4, y - s * 0.45, 8, s * 0.45);
         g.fillStyle = '#ffd23f'; g.beginPath(); g.roundRect(x - s * 0.18, y - s * 0.85, s * 0.36, s * 0.42, 6); g.fill(); g.stroke();
       }
-      bar(x, y - s - 4, s * 0.8, p.hp / p.max, '#ffd23f');
     }
     function drawBit(p, k) {
       if (p.k === 'num') { const pop = k < 0.15 ? 0.6 + k / 0.15 * 0.8 : Math.max(1, 1.4 - (k - 0.15) * 2.5); g.globalAlpha = k > 0.7 ? (1 - k) / 0.3 : 1; text(p.text, p.x, p.y, Math.round(p.px * pop), p.color); g.globalAlpha = 1; }
@@ -209,6 +208,7 @@ const ArenaView = (() => {
       for (const u of order) { if (!propDone && feet.get(u) > Y(b.prop.y)) { prop(b.prop); propDone = true; } lift(u, a); }
       if (!propDone) prop(b.prop);
       hurtBars(order, a);
+      if (b.prop) bar(X(b.prop.x), Y(b.prop.y) - size - 4, size * 0.8, b.prop.hp / b.prop.max, '#ffd23f'); // over the crowd around it
       for (const s of b.shots || []) {
         // s.x,s.y is where the shot left from; life counts down to the hit
         const k = s.max ? clamp(1 - (s.life - a) / s.max, 0, 1) : 1, up = size * 0.55, x = X(s.x + (s.tx - s.x) * k), y = Y(s.y + (s.ty - s.y) * k) - up - Math.sin(k * Math.PI) * size * 0.25;
@@ -419,7 +419,7 @@ if (globalThis.UI) {
     if (!atStake(st)) return;
     const downed = st.b.units.filter(u => u.side === 'us' && !u.summon && u.state === 'down').map(u => u.id), dead = [...st.b.dead];
     const up = st.b.party.filter(id => !downed.includes(id) && !dead.includes(id)); // they hear the last words
-    const json = downed.length || dead.length ? JSON.stringify({ born: G().born, floor: st.floor, downed, dead, up, tried: st.b.units.filter(u => u.side === 'us' && u.tried).map(u => u.id) }) : '';
+    const json = JSON.stringify({ born: G().born, floor: st.floor, downed, dead, up, tried: st.b.units.filter(u => u.side === 'us' && u.tried).map(u => u.id) });
     if (json === st.stored) return;
     st.stored = json; store(json);
   }
@@ -435,7 +435,7 @@ if (globalThis.UI) {
       if (rec.born !== G().born) return false;
       const known = ids => (ids || []).filter(id => C().get(id));
       const dead = known(rec.dead), downed = known(rec.downed), hurt = [...downed, ...dead], party = [...hurt, ...known(rec.up)];
-      if (!hurt.length) return false;
+      if (!party.length) return false;
       const snaps = Object.fromEntries(party.map(id => [id, remember(id)])), power = party.reduce((n, id) => n + C().power(id), 0);
       const fallen = [...dead, ...downed.filter(() => W().rand() >= 0.6)];
       // a stand-in for the lost battle, so Arena settles it exactly as it settles a retreat
@@ -477,7 +477,8 @@ if (globalThis.UI) {
       text(k + 's', f.querySelector('small'), u.state === 'down' ? (st.safe ? 'Down' : `${Math.ceil(u.bleed / 10)}s left`) : u.state === 'dead' ? 'Fallen' : Math.ceil(u.hp) + '');
       put(k + 'c', f, u.state === 'down' ? 'down' : u.state === 'dead' ? 'dead' : u.hp < u.max * 0.35 ? 'low' : '', (n, v) => { n.dataset.state = v; });
     }
-    const boss = b.units.find(u => u.uid === st.boss) || b.units.find(u => u.boss && u.side === 'them');
+    if (b.prop) { const bar = q('.st-bossbar'); bar.hidden = false; bar.classList.add('st-prop'); text('prop', bar.firstElementChild, b.prop.kind === 'cart' ? 'The cart' : 'The lantern'); width('propbar', bar.querySelector('i'), b.prop.hp / b.prop.max); }
+    const boss = !b.prop && b.units.find(u => u.uid === st.boss) || !b.prop && b.units.find(u => u.boss && u.side === 'them');
     if (boss) { const bar = q('.st-bossbar'); if (bar.hidden) { bar.hidden = false; bar.firstElementChild.textContent = boss.name; } width('boss', bar.querySelector('i'), boss.hp / boss.max);
       if (st.titan) text('tdmg', bar.firstElementChild, `${b.info.name}: ${UI.num(b.damage)} damage`); } // a Titan cannot be killed, so count what was done
     put('fallen', q('.st-fallen'), down ? down.id : null, (n, id) => {
@@ -533,7 +534,9 @@ if (globalThis.UI) {
     const home = s.party.map(id => C().get(id)).filter(Boolean), who = home.length ? home : C().list(); // the dead can learn nothing more
     const more = Object.values(s.snaps).some(x => x.green >= 0.1) ? 'Some of them have the level but not the battles. Win easier floors with your people first.' : !who.length || who.some(c => c.lvl < Balance.cap(c.star)) ? 'Feed essence to your champions, or replay a floor you know.' : who.some(c => c.star < Math.min(7, c.pot)) ? 'Your champions are at their level cap. Promote them, or replay a floor you know.' : 'Your champions cannot level any further. Better gear and new skills are what is left.';
     const has = cls => ours.some(u => u.cls === cls), max = C().partyMax();
-    const tip = s.party.length < max && C().list().length > s.party.length ? `You had room for ${max - s.party.length} more. Fill the party.`
+    const tip = !C().list().length ? 'Nobody is left. Call new people, and win the first floors with them before you send them back up here.'
+      : b.prop && b.prop.hp <= 0 ? `Half of them run straight for the ${b.prop.kind}. Smite them when they reach it, or let a warden draw them off.`
+      : s.party.length < max && C().list().length > s.party.length ? `You had room for ${max - s.party.length} more. Fill the party.`
       : need && power < need ? `Your party has ${UI.pair(power, need).join(' power and this floor wants about ')}. ${more}`
         : !has('mender') && C().list(c => c.cls === 'mender').length ? 'Take a mender. A touch gets the bleeding back up for free.'
           : !has('warden') && C().list(c => c.cls === 'warden').length ? 'Put a warden in front to take the hits.'
@@ -556,7 +559,7 @@ if (globalThis.UI) {
   function grave(box, c, next, words) { // words: the last ones, and who heard them
     const days = Math.max(0, Math.floor((Date.now() - c.joined) / 86400000));
     const served = `${days ? `${days} day${days > 1 ? 's' : ''}` : 'Less than a day'} in your service${c.climbs ? `, ${c.climbs} climb${c.climbs > 1 ? 's' : ''}` : ''}.`;
-    const fam = [c.partner, ...c.kids].filter(Boolean), alike = new Set(fam).size < fam.length; // namesakes read like a mistake, so say who they are instead
+    const fam = [c.partner, ...c.kids].filter(Boolean), alike = new Set([first(c.name), ...fam]).size <= fam.length; // namesakes, also of the dead, read like a mistake, so say who they are instead
     const kin = [c.partner && 'a partner', c.kids.length && `${c.kids.length} ${c.kids.length > 1 ? 'children' : 'child'}`].filter(Boolean).join(' and ');
     const left = alike ? `They leave ${kin} in ${c.city}.` : fam.length ? `${fam.length > 1 ? fam.slice(0, -1).join(', ') + ' and ' + fam.at(-1) : fam[0]} ${fam.length > 1 ? 'are' : 'is'} still in ${c.city}.` : c.city ? `Somebody in ${c.city} will notice the empty chair.` : '';
     box.innerHTML = `<div class="st-grave" role="alertdialog" aria-label="${esc(c.name)} has died"><canvas width="160" height="180" data-art="champ:${esc(c.id)}"></canvas><h2 class="h1">${esc(c.name)}</h2>
@@ -592,11 +595,11 @@ if (globalThis.UI) {
       head = `<h2 class="h1">Floor ${n} cleared</h2><div class="st-stars" role="img" aria-label="${d.stars} of 3 stars">${[1, 2, 3].map(i => `<span class="${i <= d.stars ? 'on' : ''}" style="--i:${i}">★</span>`).join('')}</div>`;
       buttons = `<button class="btn big go" data-do="st-next">Floor ${n + 1}</button><button class="btn" data-do="ui-go" data-id="stair">The Stair</button><button class="btn" data-do="st-again">Again</button>`;
     } else {
-      const a = s.recovered ? { why: 'The fight was cut off, so it counts as a retreat.', tip: 'Anyone who was down when you left had a 60% chance.' } : advice(s);
+      const a = s.recovered ? { why: 'The fight was cut off, so it counts as a retreat.', tip: s.b.downed.length ? 'Anyone who was down when you left had a 60% chance.' : 'Nobody was down, so everyone got out.' } : advice(s);
       head = `<h2 class="h1">${d.withdrew ? 'Pulled out' : `Floor ${n} holds`}</h2><p>${esc(a.why)}</p>`;
       body = `<p class="st-tip panel">${esc(a.tip)}</p>`;
       const hurt = alive.length < s.party.length || alive.some(id => C().ready(id, Date.now())) || s.power < (b.info?.power || 0); // the same people would only lose again
-      buttons = `${hurt ? '<button class="btn big go" data-do="ui-go" data-id="champs">See to your champions</button><button class="btn" data-do="st-again">Try again</button>' : '<button class="btn big go" data-do="st-again">Try again</button><button class="btn" data-do="ui-go" data-id="champs">Champions</button>'}<button class="btn" data-do="ui-go" data-id="stair">The Stair</button>`;
+      buttons = `${!C().list().length ? '<button class="btn big go" data-do="ui-go" data-id="summon">Call someone</button>' : hurt ? '<button class="btn big go" data-do="ui-go" data-id="champs">See to your champions</button><button class="btn" data-do="st-again">Try again</button>' : '<button class="btn big go" data-do="st-again">Try again</button><button class="btn" data-do="ui-go" data-id="champs">Champions</button>'}<button class="btn" data-do="ui-go" data-id="stair">The Stair</button>`;
     }
     box.innerHTML = `<div class="st-summary ${win ? 'st-won' : 'st-lost'}">${head}
       ${out.first && win ? '<p><em class="tag">First clear</em></p>' : ''}${res.length ? `<div class="st-loot">${res.map(([k, v]) => `<div>${UI.icon(k)}<b class="num" data-count="${v}">+0</b><small>${k === 'dust' ? 'Stardust' : k[0].toUpperCase() + k.slice(1)}</small></div>`).join('')}</div>` : ''}
@@ -610,7 +613,7 @@ if (globalThis.UI) {
     setTimeout(() => { if (!box.isConnected) return; for (const i of box.querySelectorAll('[data-to]')) i.style.width = i.dataset.to + '%'; if (res.length) UI.fly(box.querySelector('.st-loot'), Object.fromEntries(res)); }, 500);
     if (out.levels?.length) setTimeout(() => snd('levelup'), 700);
     s.shown = performance.now();
-    if (s.scene) await UI.tell(s.scene);
+    const id = s.scene; s.scene = null; if (id) await UI.tell(id);
   }
 
   // go straight up if the same party can, otherwise show why not
@@ -622,7 +625,7 @@ if (globalThis.UI) {
   }
   UI.on('st-speed', () => { const set = G().set; set.battle = (set.battle || 1) % 3 + 1; controls(); });
   UI.on('st-auto', () => { const set = G().set; set.auto = !set.auto; A().auto?.(st.b, set.auto); controls(); });
-  UI.on('st-pause', () => { st.paused = !st.paused; controls(); });
+  UI.on('st-pause', () => { if (st.settled) return; st.paused = !st.paused; controls(); });
   async function retreat() {
     const s = st;
     if (await UI.confirm({ title: 'Retreat?', text: s.safe ? 'You leave this fight. Nobody dies.' : 'Everyone standing gets out. Each fallen champion has a 60% chance.', yes: 'Retreat', danger: true }) && st === s && !s.settled) { A().withdraw(s.b); drain(); }
@@ -647,6 +650,7 @@ if (globalThis.UI) {
       A().withdraw(st.b); finish();
       const r = { ...st }; setTimeout(() => go('battle', { result: r }), 0);
     }
+    if (st?.scene) UI.play(st.scene); // left before the result page came to it
     if (st) { st.watch?.disconnect(); removeEventListener('keydown', st.keys); st = null; }
   }
   UI.screen('battle', { title: 'The Stair', mount, tick: dt => tick(dt), leave });

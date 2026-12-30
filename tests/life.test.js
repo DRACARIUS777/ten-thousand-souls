@@ -107,6 +107,7 @@ for (const t of D.TURNS) assert(H.TRAITS[t.from] && H.TRAITS[t.to], t.from);
     wipe(); g.under = { run: { party: [c.id], over: null } }; assert(!L.canVisit(c.id));
     // the same goes for a post, an errand and the infirmary
     { const b0 = g.floor.best; g.floor.best = Math.max(b0, 10); assert(/Undercroft/.test(Meta.appoint('cook', c.id)) && Meta.sendExped('errand', [c.id], now) !== '' && !c.busy); c.sick = now + 9 * MIN; assert(/Undercroft/.test(F.toBed(c.id, now)) && !c.busy); c.sick = 0; g.floor.best = b0; }
+    { const n = C.list().length; assert(!C.release(c.id, now) && C.offer(C.list(o => o !== c)[0].id, [c.id], now).xp === 0 && C.list().length === n, 'nobody leaves in the middle of a descent'); }
     g.under.run.over = 'loss'; assert(L.canVisit(c.id)); delete g.under; }
   // a couple, and a baby that is really born
   const q = C.list(o => Sim.expecting(o.pid))[0]; if (q) { const n = S.people.length, k = Sim.newborn(q.pid); assert(k && S.people.length === n + 1 && P[q.pid].kids.includes(k.id) && k.city === P[P[q.pid].partner].city); }

@@ -54,22 +54,16 @@ Ledger explains twelve rules the first time each one happens (`Story.lesson`).
 ## Done 2026-12-30
 Battle experience, the three bug fixes and the lessons were played by taps, and what was found is fixed (see decision.md). The energy head start for ranks is gone.
 The Stair is easier from floor 10 to 80 (`EASE` in `src/balance.js`): every new floor up to 100 is won at least 40% of the time. `tools/balance.js` lists floors that fall below it.
+The floor page's healer warning names the mender Best party takes. Eight known problems fixed: experience from low floors, the arena and Veterans, closing the page in a fight, people on a descent, scenes lost on a reload, Pause at the end of a fight, the tip after a wipe, names on memorials (see decision.md).
+The lantern and the cart can be lost now: enemies run for them (`Balance.prop`).
 
 ## Next
 Seen in the play test and left for a decision:
 - The bosses of 40, 50 and 60 were made a little tougher again (80% of full strength). A rested, well-chosen party at the advised power still nearly always wins there.
 - A party without a mender loses most fights on 12 to 22 at the advised power (older than the easing), and one with neither mender nor warden cannot win 40 and 60 there. The floor page now warns when no healer goes; the missing warden is not mentioned.
-- Closing the page in a fight before anybody has fallen drops the fight at no cost (older).
-- After a wipe with nobody left the tip still says to feed champions (older).
-- The lantern and the cart were never destroyed in the measured fights, so those goals never decide one (older too).
-- Pause pressed just before the result holds the result back until Resume.
-- People on a descent can still be sent home or offered.
-- A memorial can name a relative with the dead person's own first name.
-- Act scenes are lost if the page is reloaded while one is open.
-- 12 wins on floor 1 at level 1 and then feeding to 16 removes "green" completely.
-- People who chose to stay can reach Veteran in the arena alone, although resting was not meant to make veterans.
-- Master does not soften marked ground, though its text says "every one of them"; "own moves stronger" does nothing for 7 moves.
+- A party without a warden often loses the cart high up: at the advised power, powers on Auto, 23% wins on floor 82 (50% before the cart could be lost), 85% on 69. The floor page does not mention a missing warden.
+- Reloading while the first Genesis speech is still open cancels that Genesis and keeps the old world (older, nothing is lost).
 
-Played after the easing: floors 1-100, 101, 110, 125 and 150 on desktop, 45 of them on the phone, the six bosses of 10 to 60 in real time, a new game by taps to floor 10. Not on the phone: 32-34, 36-39, 42-44, 46-49, 52-59, 62-69, 72-79, 82-89, 91-99. Also not tested: green among veterans at real speed, Genesis during a descent.
+Played after the easing: floors 1-100, 101, 110, 125 and 150 on desktop, every floor up to 100 that was still missing on the phone, the six bosses of 10 to 60 and six lantern and cart floors in real time, new games by taps to floors 8 and 10. Not tested: green among veterans at real speed, Genesis during a descent, a real phone.
 
 Ideas, if the climb should change: a longer way from floor 30 to 60 needs something new to do there, not smaller rewards.

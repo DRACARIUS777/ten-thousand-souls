@@ -36,13 +36,16 @@ const Balance = (() => {
     // battle experience: only fights on the Stair give it. need: what a level asks for, a little under what people who fought their way up have
     // (measured: 4 at level 10, 11 at 16, 23 at 22). With less they fight up to `green` below their level; `soft` keeps feeding from ever making anybody weaker.
     // ranks: experience for Blooded, Seasoned, Veteran, Master. craft: own moves stronger, power: what a rank adds to the power number, each per rank.
+    // most: a floor teaches up to Blooded plus this many times what its usual level asks for.
     // calm: share of a blow a Master shrugs off; weak: health below which a Veteran finishes a foe off. known: more damage for each fight against that kind, up to `most`; a boss counts as `boss` fights.
-    exp: { need: lvl => lvl <= 5 ? 0 : 0.035 * (lvl <= 25 ? lvl * lvl - 25 : 600 + 50 * (lvl - 25)), green: 0.4, soft: 6, ranks: [5, 15, 35, 75], lost: 0.5, ease: 1.5, alone: 0.03,
+    exp: { need: lvl => lvl <= 5 ? 0 : 0.035 * (lvl <= 25 ? lvl * lvl - 25 : 600 + 50 * (lvl - 25)), green: 0.4, soft: 6, ranks: [5, 15, 35, 75], lost: 0.5, ease: 1.5, most: 2, alone: 0.03,
       craft: 0.06, power: 0.03, calm: 0.1, weak: 0.3, known: { per: 0.02, most: 0.12, boss: 3 } },
     learnt: 0.6, // extra energy, as a share, for each active skill beyond the class ones, learned or carried on unique gear
     skillPower: 0.08, // what one learned skill adds to a champion's power number; measured in fights
     damage: (atk, def) => atk * 100 / (100 + Math.max(0, def)),
     power: s => Math.round((s.hp * 0.12 + s.atk * 1.6 * s.haste * (1 + s.crit * (s.critDmg - 1)) + s.def * 0.6)),
+    // the lantern and the cart: blows of an ordinary foe they stand; every `one`th foe goes for them, `rush` times as fast as it walks
+    prop: { lantern: 12, cart: 15, one: 2, rush: 1.5 },
     cap: star => star * 10,
     xpNeed: lvl => Math.round(16 * Math.pow(lvl, 1.2) * Math.pow(Math.max(1, lvl / 15), 1.3)), // steeper from 15 on
     essenceXp: 4, // XP for each essence fed

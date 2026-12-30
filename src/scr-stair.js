@@ -3,7 +3,7 @@
   const A = () => globalThis.Arena, C = () => globalThis.Champs, TD = () => globalThis.TowerData, M = () => globalThis.Meta;
   const G = () => Sim.S.g, esc = s => UI.esc(s);
   const ROWS = ['Front', 'Middle', 'Back'];
-  const GOAL = { slay: 'Defeat every enemy.', hold: 'Stay alive until the clock runs out.', guard: 'Keep the lantern from being broken.', escort: 'Get the cart across in one piece.', boss: 'Bring down the keeper of this landing.' };
+  const GOAL = { slay: 'Defeat every enemy.', hold: 'Stay alive until the clock runs out.', guard: 'Keep the lantern from being broken. Half of them run straight for it.', escort: 'Get the cart across in one piece. Half of them run straight for it.', boss: 'Bring down the keeper of this landing.' };
   let root = null, drawn = '', sheet = null;
 
   const actOf = i => TD().ACTS[(i - 1) % TD().ACTS.length];
@@ -90,7 +90,7 @@
   // power says nothing about who is in the party, and without a mender it promises too much
   function noHealer(fit, now) {
     if (!fit.length || fit.some(c => c.cls === 'mender')) return '';
-    const F = globalThis.Feel, free = C().list(c => c.cls === 'mender' && !C().ready(c.id, now) && !F?.is(c, 'sick') && !F?.is(c, 'unwilling')).sort((a, b) => C().power(b.id) - C().power(a.id))[0];
+    const F = globalThis.Feel, free = C().bestParty(now).map(C().get).find(c => c.cls === 'mender' && !F?.is(c, 'sick') && !F?.is(c, 'unwilling'));
     return `<p class="st-warn st-noheal">You are sending no mender to heal them. The label above only counts power: the fight can be harder than that.${free ? ` ${esc(free.name)} is free to go. Best party always takes a mender.` : ''}</p>`;
   }
   function sheetHtml(n) {

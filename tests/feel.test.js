@@ -88,6 +88,7 @@ C.autoParty(now); const b = A.make({ floor: 4, party: g.party.map(C.fighter), se
   assert.strictEqual(goes(), '01', 'both well: the stronger'); strong.sick = now + 60 * MIN; assert.strictEqual(goes(), '10', 'one sick');
   delete strong.sick; strong.feel = { k: 'unwilling' }; assert.strictEqual(goes(), '10', 'one unwilling');
   weak.sick = now + 60 * MIN; assert.strictEqual(goes(), '01', 'neither fit: still one of them');
+  C.setParty([weak.id]); const kept = JSON.stringify(g); assert(C.bestParty(now).includes(strong.id)); assert(JSON.stringify(g) === kept, 'asking who would go changes nothing');
   for (const [c, cls, lvl, star, sick, feel] of was) { Object.assign(c, { cls, lvl, star, sick, feel }); if (!sick) delete c.sick; if (!feel) delete c.feel; } C.autoParty(now);
 }
 for (let i = 0; i < 60; i++) Meta.tick(now += MIN, 1); F.infect(C.list()[0], now); Meta.offline(now += 8 * 60 * MIN); assert(C.list(c => c.sick && c.sick <= now).length === 0);
