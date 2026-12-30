@@ -23,6 +23,17 @@ module.exports = async ({ page }) => {
     await page.eval('document.querySelector("dialog").scrollTop = 9999; return 1'); await page.wait(200); await shot('sheet2');
     const rows = () => page.eval('return JSON.stringify(Sim.S.g.formation)'), was = await rows();
     await page.click('[data-do=st-row]'); assert.notStrictEqual(await rows(), was, 'row did not change');
+    // the floor page says so when nobody who goes is a mender, and names one who could
+    const team = async (cls, wound, others) => { await closeAll(); await page.eval(`const g = Sim.S.g; window.__was ||= JSON.stringify([g.party, Object.values(g.champs).map(c => [c.id, c.cls, c.wound])]);
+      for (const c of Object.values(g.champs)) { c.cls = 'blade'; c.wound = 0; } const c = Champs.get(g.party[0]); c.cls = '${cls}'; c.wound = ${wound} ? Date.now() + 6e5 : 0;
+      if (${others}) Champs.list(c => !g.party.includes(c.id) && !Champs.ready(c.id, Date.now()))[0].cls = 'mender'; return 1`); await page.click('.st-now'); await page.wait(300);
+      return page.eval('return document.querySelector("dialog .st-noheal")?.textContent || ""'); };
+    assert.strictEqual(await team('mender', false, false), '', 'warned although a mender goes');
+    assert(/no mender/.test(await team('mender', true, false)), 'a wounded mender stays behind');
+    assert(!/free to go/.test(await team('blade', false, false)), 'nobody is free to go'); assert(/free to go/.test(await team('blade', false, true)), 'a free mender is not named'); await shot('noheal'); assert.deepStrictEqual(await wide(), [], 'the warning is too wide');
+    await page.eval('window.__is = Feel.is; Feel.is = (c, k) => k === "sick" && c.cls === "mender" || __is(c, k); return 1'); assert(!/free to go/.test(await team('blade', false, true)), 'a sick mender is offered'); await page.eval('Feel.is = __is; return 1');
+    await team('blade', false, true); await page.click('dialog [data-do=st-fill]'); await page.wait(300); assert(await page.eval('return !document.querySelector("dialog .st-noheal")'), 'Best party took no mender');
+    await closeAll(); await page.eval('const [p, all] = JSON.parse(__was); Sim.S.g.party = p; for (const [id, cls, w] of all) Object.assign(Sim.S.g.champs[id], { cls, wound: w }); return 1');
     await closeAll();
     await page.eval('document.querySelector(".s-stair").scrollTop = 0; return 1'); await page.wait(300); await shot('stair-top');
   }

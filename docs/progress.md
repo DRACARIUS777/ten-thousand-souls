@@ -58,7 +58,7 @@ The Stair is easier from floor 10 to 80 (`EASE` in `src/balance.js`): every new 
 ## Next
 Seen in the play test and left for a decision:
 - The bosses of 40, 50 and 60 were made a little tougher again (80% of full strength). A rested, well-chosen party at the advised power still nearly always wins there.
-- A party without a mender loses most fights on 12 to 22 at the advised power (older than the easing), and one with neither mender nor warden cannot win 40 and 60 there; the risk label does not say so.
+- A party without a mender loses most fights on 12 to 22 at the advised power (older than the easing), and one with neither mender nor warden cannot win 40 and 60 there. The floor page now warns when no healer goes; the missing warden is not mentioned.
 - Closing the page in a fight before anybody has fallen drops the fight at no cost (older).
 - After a wipe with nobody left the tip still says to feed champions (older).
 - The lantern and the cart were never destroyed in the measured fights, so those goals never decide one (older too).

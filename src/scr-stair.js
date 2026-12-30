@@ -87,6 +87,12 @@
     if (t.eager.length) rows.push(`Eager to fight, not chosen: ${some(t.eager, c => name(c) + (c.feel.missed ? ` (left out ${c.feel.missed} of ${Balance.feel.eager.floors})` : ''))}.`);
     return rows.length ? `<ul class="st-people">${rows.map(r => `<li>${r}</li>`).join('')}</ul>` : '';
   }
+  // power says nothing about who is in the party, and without a mender it promises too much
+  function noHealer(fit, now) {
+    if (!fit.length || fit.some(c => c.cls === 'mender')) return '';
+    const F = globalThis.Feel, free = C().list(c => c.cls === 'mender' && !C().ready(c.id, now) && !F?.is(c, 'sick') && !F?.is(c, 'unwilling')).sort((a, b) => C().power(b.id) - C().power(a.id))[0];
+    return `<p class="st-warn st-noheal">You are sending no mender to heal them. The label above only counts power: the fight can be harder than that.${free ? ` ${esc(free.name)} is free to go. Best party always takes a mender.` : ''}</p>`;
+  }
   function sheetHtml(n) {
     const g = G(), info = A().floorInfo(n), now = Date.now(), first = n > g.floor.best;
     const party = g.party.map(id => C().get(id)).filter(Boolean), fit = party.filter(c => !C().ready(c.id, now)), mine = fit.reduce((s, c) => s + C().power(c.id), 0);
@@ -107,7 +113,7 @@
       <ul class="st-foes">${info.enemies.map(id => { const e = TD().ENEMIES?.[id] || TD().BOSSES?.[id]; return `<li title="${esc(e?.text || '')}"><canvas width="100" height="100" data-art="enemy:${esc(id)}"></canvas><span>${esc(e?.name || id)}</span></li>`; }).join('')}</ul>
       ${info.mods.length ? `<ul class="st-mods">${info.mods.map(m => `<li><b>${esc(TD().MODS[m]?.name || m)}.</b> ${esc(TD().MODS[m]?.text || '')}</li>`).join('')}</ul>` : ''}
       ${people(now)}
-      <div class="st-odds ${vc}"><span>Your party <b class="num">${have}</b></span><span>Advised <b class="num">${want}</b></span><em>${vt}</em></div>
+      <div class="st-odds ${vc}"><span>Your party <b class="num">${have}</b></span><span>Advised <b class="num">${want}</b></span><em>${vt}</em></div>${noHealer(fit, now)}
       <div class="st-rewards">${rewards.map(([k, v]) => `<span>${UI.icon(k)}<b class="num">${UI.num(v)}</b><span class="sr">${k}</span></span>`).join('')}<small>${first ? 'About this much. First clear' + (info.rewards.gear >= 1 ? ', with gear' : '') : 'About this much, for a replay'}</small></div>
       <h3 class="h3">Party ${party.length} of ${max}${fit.length ? ` <small class="dim">Team morale ${Math.round(fit.reduce((s, c) => s + c.morale, 0) / fit.length)}</small>` : ''}</h3><ul class="st-team">${party.map(member).join('') || '<li class="empty">Nobody chosen yet.</li>'}</ul>
       ${party.length < max && bench.length ? `<div class="st-bench"><span class="dim">Add:</span>${bench.map(c => `<button class="btn sm" data-do="st-add" data-id="${esc(c.id)}"${C().ready(c.id, now) ? ' disabled' : ''}>${esc(c.name.split(' ')[0])} ${c.star}★${(globalThis.Feel?.of(c) || []).map(f => `, ${f.k === 'letdown' ? 'demoralised' : f.k}`).join('')}</button>`).join('')}</div>` : ''}

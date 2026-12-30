@@ -33,7 +33,7 @@ A button carries `data-do` and `data-id`. `ui.js` finds the handler of the open 
 `scr-summon` → `Champs.call` → `pay` → `rollStar` (odds and guarantees) → `enlist` takes a citizen out of `Sim` → event `call` → cards.
 
 ## Climbing a floor
-1. `scr-stair` picks floor and party → `UI.go('battle')` → `arena-view` → `Arena.make`. Foe strength comes from `Balance.foe`: eased (`EASE`) on the Stair only (`b.stair`); Titans and the Undercroft keep the full numbers.
+1. `scr-stair` picks floor and party → `UI.go('battle')` → `arena-view` → `Arena.make`. Foe strength comes from `Balance.foe`: eased (`EASE`) on the Stair only (`b.stair`); Titans and the Undercroft keep the full numbers. The floor page warns when nobody who goes is a mender (`scr-stair:noHealer`).
 2. Each frame `Arena.step` runs in fixed tenths of a second. The view draws units (`apart` eases bodies off each other on screen only) and plays `b.events`. God powers go through `Arena.cast`.
    What experience does here: `Champs.fighter` passes `rank` and `knows` to `Arena.unit`. Rank gives stronger own moves (`runFx`), steps off marked ground (`clear`), better targets (`pickTarget`) and softer blows (`hurt`); `knows` adds damage in `hurt`. Too little experience is already in the stats (`Champs.green` in `Champs.stats`).
 3. A fall starts the 12 second bleed. The view notes it in localStorage (`tts-battle`).

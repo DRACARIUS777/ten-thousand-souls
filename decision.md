@@ -329,3 +329,9 @@ The easing above took a third off them, and a rested, well-chosen party walked t
 - A well-chosen party at 0.6 of the advised power, called "They may not come back", now wins 27, 52 and 40% there instead of 57, 88 and 73%, so the label is closer to the truth. At the full advised power it still wins about 97 to 100%.
 - Known limit: that needs a mender. At the full advised power two line-ups without one won 65 to 100%, and one with neither mender nor warden won none of 40 fights on 40 and 60 (about a quarter before), although the label says "Could go either way". The label counts power and does not look at who is in the party.
 - Rejected: 73% (hardly to be felt), and making them hard for a well-chosen party at the advised power: the parties simulated worlds really bring to floor 40 are weaker, and it would have become the wall again.
+
+## 2026-12-30: The floor page warns when no healer goes
+The risk label compares power and does not look at who is in the party. Without a mender it promises too much (see the entry above), so the floor page now says so in one line under the label, and names the strongest mender who is free to go, neither sick nor unwilling. It points to Best party, because the row of Add buttons is hidden when the party is full and shows only the twelve strongest.
+- It counts who really goes: a wounded mender stays behind, so the warning shows. Only the class counts; small heals from skills like Shared Lunch do not replace a mender.
+- It shows on every floor, also the first ones, where it matters least. It says "can be harder" and never stops anybody.
+Rejected: lowering the label or the shown power (the numbers would no longer add up from the people on the page), and a warning for a missing warden (not asked for; the loss page already gives that tip).
