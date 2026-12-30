@@ -89,7 +89,7 @@ const Arena = (() => {
   }
 
   function foe(b, id, n, x, y) {
-    const td = T(), bal = B(), bd = td.BOSSES[id], d = bd || td.ENEMIES[id], f = bal.foe(n);
+    const td = T(), bal = B(), bd = td.BOSSES[id], d = bd || td.ENEMIES[id], f = bal.foe(n, b.stair);
     const elite = !bd && td.ACTS[d.act - 1].elite === id, k = bd ? bal.boss : elite ? bal.elite : { hp: 1, atk: 1 };
     const m = { hp: 1, atk: 1, def: 1, spd: 1, haste: 1 };
     for (const s in b.foeMul) m[s] *= b.foeMul[s];
@@ -130,8 +130,9 @@ const Arena = (() => {
       const id = ids[pick % ids.length];
       info = { ...info, name: o.titan.name || 'Titan', kind: 'boss', objective: 'boss', boss: id, enemies: [id], waves: [[id]], mods: [], intro: 'It does not fall. See how much of it you can.' };
     }
+    const stair = !titan && !c, one = B().foe(n, stair); // one ordinary foe: hazards, smite and what has to be guarded scale off it
     const b = {
-      t: 0, tick: 0, seed, rs: seed || 1, floor: n, info, blow: c?.blow || B().foe(n), /* one ordinary foe: hazards and smite scale off it */ energy: 30 + (o.perks?.energyStart || 0), powers: (o.powers || []).filter(id => T().POWERS[id]).map(id => ({ id, cd: 0 })),
+      t: 0, tick: 0, seed, stair, rs: seed || 1, floor: n, info, blow: c?.blow || one, energy: 30 + (o.perks?.energyStart || 0), powers: (o.powers || []).filter(id => T().POWERS[id]).map(id => ({ id, cd: 0 })),
       units: [], shots: [], zones: [], wave: 0, waves: info.waves.length, timeLeft: titan ? 60 : info.objective === 'hold' ? (n < 6 ? 22 : 32) : B().floorTime, prop: null, ev: [], q: [], over: false,
       uid: 0, titan, perks: o.perks || {}, energyRate: effect('energyRate', 1), bleed: B().bleedTicks + effect('bleedTicks', 0), party: party.map(f => f.id), downed: [], dead: [], kills: {}, damage: 0, auto: false, win: false, withdrew: false, settled: false, grudge: 1,
       guarded: titan || c ? {} : null, // who stepped in front of whom, once a fight, and only where people can die
@@ -139,8 +140,8 @@ const Arena = (() => {
     if (c) setup(b, c);
     party.forEach((f, i) => champion(b, f, i));
     if (c) equip(b, c);
-    if (info.objective === 'guard') { const hp = Math.round(B().foe(n).atk * 45); b.prop = { kind: 'lantern', x: 130, y: 225, hp, max: hp }; }
-    if (info.objective === 'escort') { const hp = Math.round(B().foe(n).atk * 55); b.prop = { kind: 'cart', x: 120, y: 240, hp, max: hp }; }
+    if (info.objective === 'guard') { const hp = Math.round(one.atk * 45); b.prop = { kind: 'lantern', x: 130, y: 225, hp, max: hp }; }
+    if (info.objective === 'escort') { const hp = Math.round(one.atk * 55); b.prop = { kind: 'cart', x: 120, y: 240, hp, max: hp }; }
     spawnWave(b);
     fire(b, 'start');
     if (info.kind === 'boss' && !titan && !c) {

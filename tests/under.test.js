@@ -139,11 +139,11 @@ assert(smart.win >= 0.45 && smart.win <= 0.78, 'depth 0 ' + smart.win);
 assert(smart.win >= random.win + 0.12, 'picks should matter');
 assert(d5.win < smart.win && d10.win <= d5.win && d20.win <= d10.win, 'deeper is harder');
 assert(strong.win >= 0.2 && strong.win <= 0.8, 'the bottom is for the strong, but it can be beaten: ' + strong.win);
-{ // a tougher Stair must not reach down here through smite and hazards, up to floor 10 they are the same
+{ // changes to the Stair must not reach down here, neither through the foes nor through smite and hazards
   const b = A.make({ floor: 48, party: [], seed: 1, custom: { name: 'x', kind: 'normal', objective: 'slay', act: 5, waves: [['glazier']], triggers: [], hp: {}, blow: Balance.underBlow(48) } });
-  assert(b.blow.hp < Balance.foe(48).hp && A.make({ floor: 48, party: [], seed: 1 }).blow.hp === Balance.foe(48).hp);
-  for (const n of [3, 10]) assert(Math.abs(Balance.underBlow(n).hp - Balance.foe(n).hp) < 1e-6);
-  for (const n of [12, 30, 100, 130]) assert(Math.abs(Balance.foe(n).hp / Balance.underBlow(n).hp - 1.08) < 0.005, 'the Stair is 8% tougher from floor 12, and only the Stair');
+  assert(b.units.find(u => u.id === 'glazier').max === Math.round(Balance.foe(48, false).hp * 0.75) && b.blow.hp === Balance.underBlow(48).hp && A.make({ floor: 48, party: [], seed: 1 }).blow.hp === Balance.foe(48).hp);
+  for (const n of [3, 10]) assert(Math.abs(Balance.underBlow(n).hp - Balance.foe(n, false).hp) < 1e-6);
+  for (const n of [12, 30, 100, 130]) assert(Math.abs(Balance.foe(n, false).hp / Balance.underBlow(n).hp - 1.08) < 0.005, 'the Undercroft keeps its own numbers');
 }
 { // the damage counted against a Titan is the number that is saved
   const g = Sim.S.g; g.titan = { week: Meta.weekKey(NOW), best: 0, tries: 0, claimed: [] };

@@ -166,6 +166,9 @@ if (opt('seed')) {
       console.log([fix(n), fix(100 * mean(tried.map(f => f.first)), 0) + '%', fix(mean(tried.map(f => f.tries)), 1), fix(m('min')), fix(m('lvl'), 1), fix(m('star'), 1), fix(m('deaths'), 1),
         fix(m('faith')), fix(m('essence')), fix(m('ore')), '|', fix(idle('faith')), fix(idle('essence')), fix(idle('ore')), ' ', won.length].join(' '));
     }
+    // the aim: no new floor under 40%, by first tries and by the average world's own share of won tries
+    const hard = Array.from({ length: TOP }, (_, i) => i + 1).map(n => [n, all.map(r => r.floors[n]).filter(Boolean)]).filter(([, t]) => t.length).map(([n, t]) => [n, mean(t.map(f => f.first || 0)), mean(t.map(f => f.min === null ? 0 : 1 / f.tries))]).filter(x => Math.min(x[1], x[2]) < 0.4);
+    console.log('floors under 40% (first try / own share): ' + (hard.map(([n, a, b]) => `${n} (${fix(100 * a).trim()}/${fix(100 * b).trim()})`).join(', ') || 'none'));
     console.log('end: best ' + all.map(r => r.best).join('/') + ', minutes ' + all.map(r => Math.round(r.played)).join('/') + ', first bought ten-call at min ' + all.map(r => r.boughtTen === null ? '-' : Math.round(r.boughtTen)).join('/') + ', deaths ' + all.map(r => r.deaths).join('/') + ', champions ' + all.map(r => r.champs).join('/'));
     // what the risk labels in scr-stair.js promise: party power against advised power, in real fights
     console.log('power/advised  fights   won  somebody died  deaths each');

@@ -53,18 +53,21 @@ Ledger explains twelve rules the first time each one happens (`Story.lesson`).
 
 ## Done 2026-12-30
 Battle experience, the three bug fixes and the lessons were played by taps, and what was found is fixed (see decision.md). The energy head start for ranks is gone.
+The Stair is easier from floor 10 to 80 (`EASE` in `src/balance.js`): every new floor up to 100 is won at least 40% of the time. `tools/balance.js` lists floors that fall below it.
 
 ## Next
 Seen in the play test and left for a decision:
+- The bosses of 40, 50 and 60 are nearly free for a rested, well-chosen party at the advised power, and the red risk label is too gloomy for such a party there.
+- A party without a mender loses most fights on 12 to 22 at the advised power (older than the easing).
+- The lantern and the cart were never destroyed in the measured fights, so those goals never decide one (older too).
 - Pause pressed just before the result holds the result back until Resume.
 - People on a descent can still be sent home or offered.
 - A memorial can name a relative with the dead person's own first name.
 - Act scenes are lost if the page is reloaded while one is open.
 - 12 wins on floor 1 at level 1 and then feeding to 16 removes "green" completely.
-- Without the energy head start 51 instead of 65 of 120 worlds pass floor 30; the 8% tougher Stair could go down a little.
 - People who chose to stay can reach Veteran in the arena alone, although resting was not meant to make veterans.
 - Master does not soften marked ground, though its text says "every one of them"; "own moves stronger" does nothing for 7 moves.
 
-Not played since the energy head start went (clean before that): floors 9, 14-17, 19, 21-29, 32-49, 51-74, 76-99 and above 100, every floor on the phone, real time, a new game by taps. Also not tested: green among veterans at real speed, Genesis during a descent.
+Played after the easing: floors 1-100, 101, 110, 125 and 150 on desktop, 45 of them on the phone, the six bosses of 10 to 60 in real time, a new game by taps to floor 10. Not on the phone: 32-34, 36-39, 42-44, 46-49, 52-59, 62-69, 72-79, 82-89, 91-99. Also not tested: green among veterans at real speed, Genesis during a descent.
 
-Ideas, if the climb should change: a longer way from floor 30 to 60 needs something new to do there, not smaller rewards; more worlds past floor 30 would need softer foes on 20 to 25.
+Ideas, if the climb should change: a longer way from floor 30 to 60 needs something new to do there, not smaller rewards.

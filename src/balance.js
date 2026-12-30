@@ -17,6 +17,9 @@ const Balance = (() => {
   // ... and so do its smite and boss hazards: the Stair as it was before floors 12 and up were made tougher
   const UNDER_BLOW = { hp: [[1, 163], [4, 185], [7, 312], [10, 515], [12, 1850], [14, 2280], [15, 2570], [20, 2870], [25, 3050], [30, 3590], [45, 3920], [60, 4520], [100, 9900], [200, 70290]],
     atk: [[1, 15], [4, 19], [7, 35], [10, 61], [12, 142], [14, 165], [15, 181], [20, 199], [25, 211], [30, 254], [45, 268], [60, 299], [100, 593], [200, 3285]] };
+  // softer foes on the Stair, so that every new floor is won at least 40% of the time (health and attack; tools/balance.js prints it):
+  // up to this floor, on ordinary floors, on elite floors, on boss floors. Titans and the Undercroft do not use it.
+  const EASE = [[9, 1, 1, 1], [19, 0.92, 0.93, 0.86], [30, 0.83, 0.68, 0.7], [39, 0.95, 0.76, 1], [60, 0.83, 0.76, 0.66], [80, 0.92, 0.9, 0.85], [Infinity, 1, 1, 1]];
   // advised power over the typical party: up to this floor, on ordinary floors, on elite and boss floors.
   // It is what bot fights needed for even odds (tools/balance.js prints them)
   const ADVISE = [[4, 0.7, 0.7], [10, 1, 1.4], [11, 1.7, 1.95], [19, 1.92, 1.97], [30, 2.13, 2.44], [39, 1.84, 2.1], [44, 2.22, 2.45], [Infinity, 1.84, 2.1]];
@@ -53,7 +56,7 @@ const Balance = (() => {
     underBlow: n => ({ hp: along(UNDER_BLOW.hp, n), atk: along(UNDER_BLOW.atk, n) }),
     partyMax: best => best >= 10 ? 5 : best >= 5 ? 4 : 3,
     // enemies: one ordinary foe on floor n; elites x3 hp x1.4 atk, bosses x11 hp x1.9 atk
-    foe: n => ({ hp: along(FOE_HP, n), atk: along(FOE_ATK, n), def: 4 + n * 1.1 }),
+    foe: (n, ease = true) => { const k = ease ? EASE.find(r => n <= r[0])[n % 10 === 0 ? 3 : n % 5 === 0 ? 2 : 1] : 1; return { hp: along(FOE_HP, n) * k, atk: along(FOE_ATK, n) * k, def: 4 + n * 1.1 }; },
     elite: { hp: 3, atk: 1.4 }, boss: { hp: 11, atk: 1.9 },
     advise: n => ADVISE.find(r => n <= r[0])[n % 5 ? 1 : 2],
     // from 71 on the typical party has stopped growing and the foes have not, so there the advice follows the foes. Measured on floors 71 to 200: the four labels win about 23, 54, 84 and 97%
@@ -82,7 +85,7 @@ const Balance = (() => {
       turns: 2, baby: 0.2, wait: 2, leaves: 0.04, found: 0.08, visit: 30, mail: 10, heir: 0.06 }, // wait: years on Earth before a partner may leave; visit and mail: real minutes
     loseMorale: 15, // most morale one floor can take from a champion who survives it
     woundMinutes: 5, legendAwayHours: 6, bleedTicks: 120,
-    // tools/balance.js aims (bot minutes, about half a person's): floor 5 first try 85%, floor 10 about half, 11-19 65-90%, elites and bosses 40-70%.
+    // tools/balance.js aims (bot minutes, about half a person's): no new floor under 40%, neither first tries nor a world's own share of won tries; most first tries 65-95%.
     // a typical party on floor n as the balance bot plays it (never past what can be owned)
     target: n => { const star = Math.min(5, 1.8 + n / 14); return { lvl: Math.min(Math.floor(star) * 10, Math.round(4 + n * 0.65)), star, party: n > 10 ? 5 : n > 5 ? 4 : 3 }; },
   };
