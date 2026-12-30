@@ -261,13 +261,12 @@ if (globalThis.UI) {
     const fact = c.kind === 'legend' ? 'A Legend. They will be back, but not today.'
       : kids.length ? `${WORDS[kids.length] || kids.length} ${kids.length === 1 ? 'child' : 'children'} in ${city}.`
         : partner ? `${partner} is waiting up in ${city}.` : job ? `${/^[aeiou]/i.test(job) ? 'An' : 'A'} ${job.toLowerCase()} from ${city}.` : `From ${city}.`;
-    return { id, name: c.name, kind: c.kind, lvl: c.lvl, xp: c.xp, job, city, age, kids, partner, joined: c.joined, climbs: c.climbs || 0, fact, fallen: C().line(id, 'down') };
+    return { id, name: c.name, kind: c.kind, lvl: c.lvl, xp: c.xp, job, city, age, kids, partner, joined: c.joined, climbs: c.climbs || 0, green: C().green(c), fact, fallen: C().line(id, 'down') };
   }
 
   // a scene the story has not shown yet, played once
   function tale(id) {
-    if (!globalThis.Story?.scene || G().story?.seen?.[id]) return null;
-    const lines = Story.scene(id); return lines?.length ? UI.scene(lines) : null;
+    return globalThis.Story?.scene && !G().story?.seen?.[id] ? UI.tell(id) : null;
   }
 
   // a fight that is already over: just the result page
@@ -348,7 +347,7 @@ if (globalThis.UI) {
     addEventListener('keydown', s.keys);
     Snd()?.music?.(info.boss ? 'boss' : 'battle');
     const act = Math.ceil((floor || 1) / 10);
-    const intro = floor && floor <= 100 && (floor % 10 === 1 ? tale(`act${act}-arrive`) : floor % 10 === 0 ? tale(`act${act}-boss`) : null);
+    const intro = floor && floor <= 100 && (floor % 10 === 1 ? tale(`act${act}-arrive`) : floor % 10 === 0 ? tale(`act${act}-boss`) : floor === g.floor.best + 1 && (floor === 2 ? tale('lesson-powers') : floor === 6 && tale('lesson-refuse')));
     // the opening events (a boss walking in) wait until any scene is over
     const open = () => { if (st !== s) return; banner(info.name || place, plainGoal(b)); drain(); };
     if (intro) intro.then(open); else open();
@@ -449,6 +448,7 @@ if (globalThis.UI) {
     } catch (e) { console.error(e); store(''); return false; }
   }
   ArenaView.recover = recover;
+  ArenaView.calm = () => !st || !!st.shown && performance.now() - st.shown > 1500 && !st.titan && !st.done?.dead?.length; // the result has been counted up, and nobody died
 
   // write to the DOM only when a value changes
   const put = (key, node, value, apply) => { if (st.txt.get(key) !== value) { st.txt.set(key, value); apply(node, value); } };
@@ -531,7 +531,7 @@ if (globalThis.UI) {
     const left = `${foes.length} ${foes.length === 1 ? 'enemy' : 'enemies'}`;
     const why = d.withdrew ? 'You pulled them out.' : b.prop && b.prop.hp <= 0 ? `The ${b.prop.kind} was destroyed.` : b.timeLeft != null && b.timeLeft <= 0 ? `Time ran out with ${left} still standing.` : `Everyone went down with ${left} still standing.`;
     const home = s.party.map(id => C().get(id)).filter(Boolean), who = home.length ? home : C().list(); // the dead can learn nothing more
-    const more = who.some(c => C().green(c) >= 0.1) ? 'Some of them have the level but not the battles. Win floors they can manage first.' : !who.length || who.some(c => c.lvl < Balance.cap(c.star)) ? 'Feed essence to your champions, or replay a floor you know.' : who.some(c => c.star < Math.min(7, c.pot)) ? 'Your champions are at their level cap. Promote them, or replay a floor you know.' : 'Your champions cannot level any further. Better gear and new skills are what is left.';
+    const more = Object.values(s.snaps).some(x => x.green >= 0.1) ? 'Some of them have the level but not the battles. Win easier floors with your people first.' : !who.length || who.some(c => c.lvl < Balance.cap(c.star)) ? 'Feed essence to your champions, or replay a floor you know.' : who.some(c => c.star < Math.min(7, c.pot)) ? 'Your champions are at their level cap. Promote them, or replay a floor you know.' : 'Your champions cannot level any further. Better gear and new skills are what is left.';
     const has = cls => ours.some(u => u.cls === cls), max = C().partyMax();
     const tip = s.party.length < max && C().list().length > s.party.length ? `You had room for ${max - s.party.length} more. Fill the party.`
       : need && power < need ? `Your party has ${UI.pair(power, need).join(' power and this floor wants about ')}. ${more}`
@@ -609,8 +609,8 @@ if (globalThis.UI) {
     requestAnimationFrame(count);
     setTimeout(() => { if (!box.isConnected) return; for (const i of box.querySelectorAll('[data-to]')) i.style.width = i.dataset.to + '%'; if (res.length) UI.fly(box.querySelector('.st-loot'), Object.fromEntries(res)); }, 500);
     if (out.levels?.length) setTimeout(() => snd('levelup'), 700);
-    const lines = s.scene && globalThis.Story.scene(s.scene);
-    if (lines?.length) await UI.scene(lines);
+    s.shown = performance.now();
+    if (s.scene) await UI.tell(s.scene);
   }
 
   // go straight up if the same party can, otherwise show why not

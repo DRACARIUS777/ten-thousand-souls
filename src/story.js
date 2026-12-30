@@ -9,7 +9,7 @@ const Story = (() => {
   const here = p => p && !p.dead && !p.away;
   function state() {
     const s = G().story || (G().story = {});
-    for (const [k, v] of Object.entries({ flags: {}, seen: {}, used: {}, queue: [], pending: [], hurt: {}, n: 0, last: 0, wn: 0 })) if (s[k] === undefined) s[k] = v;
+    for (const [k, v] of Object.entries({ flags: {}, seen: {}, used: {}, queue: [], pending: [], hurt: {}, about: {}, n: 0, last: 0, wn: 0, taught: 0 })) if (s[k] === undefined) s[k] = v;
     return s;
   }
   const champ = id => G().champs?.[id] || G().dead?.find(c => c.id === id) || null;
@@ -54,7 +54,7 @@ const Story = (() => {
   function fill(text, t) {
     let ok = true;
     const out = text.replace(/\{(\w+)\}/g, (_, k) => { if (t[k] == null) ok = false; return t[k]; });
-    return ok ? out.replace(/\b([Aa]) (?=[aeiou])/g, '$1n ') : null;
+    return ok ? out.replace(/(^|[^\p{L}])([Aa]) (?=[aeiou])/gu, '$1$2n ') : null; // not \b: to it the last letter of Sofía is a word
   }
   function render([title, body, ...choices], t) {
     const r = { title: fill(title, t), body: fill(body, t), choices: choices.map(([label, fx]) => ({ label: fill(label, t), fx: { ...fx } })) };
@@ -115,6 +115,33 @@ const Story = (() => {
     });
   }
 
+  // ---- how things work, told the first time it happens ----
+  const LESSON_GAP = 60000; // since Ledger last spoke: a new god has enough to read
+  const sum = o => Object.values(o || {}).reduce((n, v) => n + v, 0);
+  const LESSONS = [ // [id, does it happen to this one?], the rare and urgent first
+    ['lesson-green', c => C()?.green?.(c) >= 0.1],
+    ['lesson-news', c => c.news?.length && G().letters?.some(l => l.news && l.chosen == null && l.from.cid === c.id)],
+    ['lesson-vow', c => c.vow],
+    ['lesson-scar', c => c.scars?.some(s => s.k !== 'faced')],
+    ['lesson-feud', c => globalThis.Life?.rival(c.id)],
+    ['lesson-skill', c => c.taught],
+    ['lesson-training', c => sum(c.train) > 0 && c.climbs > 0],
+    ['lesson-battles', c => c.fought >= 2],
+    ['lesson-known', c => Object.values(c.knows || {}).some(n => n >= 3)],
+    ['lesson-arena', c => G().floor.best >= 3 && !G().party.includes(c.id) && C()?.ready?.(c.id, G().seen) === '' && C()?.training?.(c)],
+  ];
+  // asked only when it can be shown at once; it counts as told when it has been closed (heard), so a reload loses nothing
+  function lesson(now) {
+    const s = G() && state(); if (!s || !(G().floor?.best >= 1) || now >= s.taught && now - s.taught < LESSON_GAP) return null;
+    for (const [id, is] of LESSONS) {
+      const c = !s.seen[id] && Object.values(G().champs || {}).find(is); if (!c) continue;
+      s.taught = now; s.about = { ...s.about, [id]: first(c) }; return id;
+    }
+    return null;
+  }
+
+  function heard(id, now) { const s = state(); s.seen[id] = 1; s.taught = now; }
+
   // ---- events ----
   const pend = id => { const s = state(); if (!s.seen[id]) { s.seen[id] = 1; s.pending.push(id); } };
   const who = (pid, cid) => pid != null ? { pid, cid: cid ?? G().dead?.find(c => c.pid === pid)?.id ?? null } : snap(cid); // released people are already off the roster
@@ -132,8 +159,8 @@ const Story = (() => {
     else if (type === 'breach') queue(d.win ? 'breachWon' : 'breachLost', { city: d.city });
     else if (type === 'genesis') { const s = state(); s.queue = []; delete s.weather; pend('first-genesis'); } // old ids point at the old Earth
   }
-  let heard = null;
-  function hook() { const l = M()?.listeners; if (l && l !== heard) { heard = l; if (!l.includes(on)) l.push(on); } }
+  let hooked = null;
+  function hook() { const l = M()?.listeners; if (l && l !== hooked) { hooked = l; if (!l.includes(on)) l.push(on); } }
 
   // call about once a second; returns the id of a scene that is waiting to be shown, or null
   function tick(now) {
@@ -177,9 +204,9 @@ const Story = (() => {
 
   function scene(id) {
     const lines = D().SCENES[id]; if (!lines) return [];
-    if (G()) state().seen[id] = 1;
+    if (G() && !id.startsWith('lesson-')) state().seen[id] = 1;
     const c = G() && climbing()[0], city = (c && W().CITIES[W().S.people[c.pid].city].name) || 'London';
-    return lines.map(([who, text, mood]) => ({ who, text: fill(text, { city }), mood }));
+    return lines.map(([who, text, mood]) => ({ who, text: fill(text, { city, name: G()?.story?.about?.[id] || 'Somebody' }), mood }));
   }
   function once(id) { if (!G() || !D().SCENES[id] || state().seen[id]) return null; state().seen[id] = 1; return id; }
   const unlock = screen => once('unlock-' + screen);
@@ -203,7 +230,7 @@ const Story = (() => {
     return at(n % 2 ? B.stair : B.you);
   }
 
-  return { tick, choose, scene, onFloor, unlock, bark, on };
+  return { tick, lesson, heard, choose, scene, onFloor, unlock, bark, on };
 })();
 globalThis.Story = Story;
 if (typeof module !== 'undefined') module.exports = Story;

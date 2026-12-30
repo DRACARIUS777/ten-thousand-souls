@@ -106,7 +106,7 @@ const HeroData = (() => {
 
   // about one in three is born adept at something: that stat trains faster and much further (Balance.train), or skills come sooner
   // battle experience: [name, what it adds to how they fight]. Numbers in Balance.exp
-  const RANKS = [['Untried', 'Knows the drill, not the fight.'], ['Blooded', 'Goes in with energy already up, so the first move comes sooner.'], ['Seasoned', 'Steps clear when the ground is marked.'],
+  const RANKS = [['Untried', 'Knows the drill, not the fight.'], ['Blooded', 'Has been in enough fights to stop thinking about it. Their moves land harder.'], ['Seasoned', 'Steps clear when the ground is marked.'],
     ['Veteran', 'Finishes off whoever is nearly down before turning to the next.'], ['Master', 'Rolls with the blows and takes less from every one of them.']];
   const ADEPT = {
     atk: ['striking', 'Attack trains faster and goes much further.'],

@@ -8,7 +8,7 @@
   const first = n => n.split(' ')[0], done = () => { UI.save(); UI.refresh(); };
   const person = c => c.pid != null ? S().people[c.pid] : null;
   const inParty = id => G().party.includes(id);
-  const meter = (label, v, max = 100) => `<div class="sc-meter"><span>${label}</span><span class="bar"><i style="width:${Math.min(100, 100 * v / max)}%;background:${v / max < 0.25 ? 'var(--red)' : v / max < 0.55 ? 'var(--sun)' : 'var(--leaf)'}"></i></span><b class="num">${Math.round(v)}</b></div>`;
+  const meter = (label, v, max = 100, text = Math.round(v)) => `<div class="sc-meter"><span>${label}</span><span class="bar"><i style="width:${Math.min(100, 100 * v / max)}%;background:${v / max < 0.25 ? 'var(--red)' : v / max < 0.55 ? 'var(--sun)' : 'var(--leaf)'}"></i></span><b class="num">${text}</b></div>`;
   const reason = id => Champs.ready(id, Date.now());
   // who is waiting for this soul, in words
   function waiting(c) {
@@ -136,11 +136,11 @@
   // what real floors have made of them; levels bought with essence do not count
   function battles(c) {
     const R = D().RANKS, at = Balance.exp.ranks, r = Champs.rank(c), has = Champs.fought(c), short = Math.round(Champs.green(c) * 100), T = TowerData, per = Math.round(Balance.exp.craft * 100 * r);
-    const knows = Object.keys(c.knows || {}).map(id => [T.BOSSES[id]?.name || T.ENEMIES[id]?.name, Math.round(Champs.known(c, id) * 100)]).filter(k => k[0] && k[1]).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    const knows = Object.keys(c.knows || {}).filter(id => !globalThis.Life?.fears(c).includes(id)).map(id => [T.BOSSES[id]?.name || T.ENEMIES[id]?.name, Math.round(Champs.known(c, id) * 100)]).filter(k => k[0] && k[1]).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
     return `<section class="panel"><h3 class="h3">Battle experience: ${R[r][0]}</h3>
       ${short ? `<p class="sc-no">Green for level ${c.lvl}: health, attack and defence are ${short}% lower. Essence cannot fix this, floors do.</p>` : ''}
       ${r ? R.slice(1, r + 1).map(x => `<p><b>${x[0]}.</b> <small>${x[1]}</small></p>`).join('') + `<p><small>They know their own moves: ${per}% stronger.</small></p>` : `<p><small>${R[0][1]}</small></p>`}
-      ${r < at.length ? meter(`To ${R[r + 1][0]}, at ${at[r]}`, Math.floor(has), at[r]) : ''}<small class="dim">A won floor counts in full, a lost one half, a retreat not at all. Floors far below their level teach little.</small>
+      ${r < at.length ? `<small>Next rank, at ${at[r]}:</small>` + meter(R[r + 1][0], has, at[r], Math.floor(has * 2) / 2) : ''}<small class="dim">A won floor counts in full, a lost one half, a retreat not at all. Floors far below their level teach little.</small>
       ${knows.length ? `<h3 class="h3">Knows how to fight</h3><p><small>${knows.map(k => `${esc(k[0])} +${k[1]}%`).join(', ')}</small></p>` : ''}</section>`;
   }
 
@@ -225,5 +225,5 @@
   document.addEventListener('change', e => { const k = e.target.dataset?.ch; if (!k) return; if (k === 'sort') sort = e.target.value; else filter = e.target.value; render(); });
 
   UI.screen('champs', { title: 'Champions', mount(el, args) { root = el; picked = null; if (args?.tab) tab = args.tab; renderList(); }, refresh: renderList, leave() { root = null; } });
-  UI.screen('champ', { title: 'Champion', mount(el, args) { root = el; cur = args?.id; const c = G() && Champs.get(cur); said = c?.heir && !c.climbs ? c.heir.line : c ? Champs.line(c.id, 'idle') : ''; renderOne(); }, refresh: renderOne, leave() { root = null; } });
+  UI.screen('champ', { title: 'Champion', mount(el, args) { root = el; cur = +args?.id; /* a tapped button hands over text, and ids are compared as numbers */ const c = G() && Champs.get(cur); said = c?.heir && !c.climbs ? c.heir.line : c ? Champs.line(c.id, 'idle') : ''; renderOne(); }, refresh: renderOne, leave() { root = null; } });
 }

@@ -233,7 +233,7 @@ for (const r of rows) {
 // battle experience in the fight: energy, own moves, known enemies, marked ground, finishing off, rolling with blows
 {
   const mk = (n, o, seed = 3) => A.make({ floor: n, party: fighters(n, seed).map(f => ({ ...f, ...o })), seed, powers: [] }), us = b => b.units.filter(u => u.side === 'us');
-  assert(us(mk(12, {})).every(u => u.energy === 0 && u.rank === 0) && us(mk(12, { rank: 3 })).every(u => u.energy === 3 * Balance.exp.open));
+  assert(us(mk(12, {})).every(u => u.energy === 0 && u.rank === 0) && us(mk(12, { rank: 3 })).every(u => u.energy === 0 && u.rank === 3));
   // the same people and the same fights: each step up wins more
   const wins = o => { let w = 0; for (let s = 0; s < 40; s++) { const b = mk(17, o, s); A.auto(b, true); while (!b.over) A.step(b); w += !!b.win; } return w; };
   const kinds = Object.fromEntries(A.floorInfo(17).enemies.map(e => [e, 6])), none = wins({}), some = wins({ rank: 2 }), all = wins({ rank: 4, knows: kinds }), known = wins({ knows: kinds });

@@ -129,7 +129,7 @@ const UI = (() => {
     const close = () => { if (done) return; done = true; d.close(); d.remove(); onClose?.(); };
     d.querySelector('.x').onclick = close;
     d.addEventListener('cancel', e => { e.preventDefault(); close(); }); d.addEventListener('close', close);
-    d.addEventListener('pointerdown', e => { d.downOut = e.target === d; }); d.addEventListener('click', e => { if (e.target === d && d.downOut) close(); });
+    d.addEventListener('pointerdown', e => { d.downOut = e.target === d; }); d.addEventListener('click', e => { if (e.target === d && d.downOut && !d.classList.contains('scene')) close(); }); // a scene can open under a finger: there a tap outside only moves the text on
     document.body.append(d); d.showModal(); paint(d);
     return { el: d, close };
   }
@@ -198,8 +198,16 @@ const UI = (() => {
   const play = id => { if (id) scenes.push(id); };
   function pump() {
     if (!scenes.length || api.busy || api.current === 'battle' || document.querySelector('dialog[open]')) return;
-    const lines = globalThis.Story?.scene?.(scenes.shift()); if (lines?.length) scene(lines);
+    tell(scenes.shift());
   }
+  // show a scene now; null if there is no such scene
+  function tell(id) {
+    const lines = globalThis.Story?.scene?.(id);
+    return lines?.length ? scene(lines).then(() => globalThis.Story.heard(id, Date.now())) : null;
+  }
+  // may Ledger explain something? Not before a waiting scene (they wait outside the battle screen), over a dialog, a fight, a letter, a descent or somebody typing
+  const quiet = () => !api.busy && !document.querySelector('dialog[open]') && !document.activeElement?.matches('input, textarea, select')
+    && (api.current === 'battle' ? !!globalThis.ArenaView?.calm() : !scenes.length && !['under', 'letters'].includes(api.current));
 
   // ---- settings ----
   function settings() {
@@ -235,7 +243,7 @@ const UI = (() => {
   function pulse() { pump(); if (dirty && api.current !== 'battle') { dirty = false; refresh(); } else hud(); }
 
   const api = {
-    earthOn: true, busy: false, play, frac: 0, current: null, track: 'earth',
+    earthOn: true, busy: false, play, tell, quiet, frac: 0, current: null, track: 'earth',
     screen: (name, def) => { screens[name] = def; }, on: (name, fn) => { actions[name] = fn; },
     tick: (dt, now) => cur?.tick?.(dt, now), go, refresh, pulse, start, unlocked,
     esc, num, pair, stars, grade, marks, feels, toBed, icon, champCard, paint, html, toast, modal, confirm, scene, reward, fly,

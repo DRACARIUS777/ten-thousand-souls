@@ -218,6 +218,23 @@ const StoryData = (() => {
     'first-4star': [l('Look at that one. Somebody has been walking around as a miracle and doing the washing up.', 'warm'), l('Try not to have favourites. It never helps, and you will.', 'tired')],
     'first-promotion': [l('A promotion. They are more than they were. Their family will notice the next time the light catches them.', 'warm')],
     'first-genesis': [l('A new Earth. I have carried over what I could.'), l('The people will not remember. Your champion will, a little. They will not know what it is they miss.', 'tired')],
+    // how things work, each told once, the first time it happens; {name} is whoever it happened to (Story.lesson)
+    'lesson-powers': [l('You cannot climb, but you can lean over. The buttons at the bottom are yours. The bar above them is what they cost, and it fills by itself.'), l('Pick one, then the spot. More of them come as the climb goes on.'),
+      l('Whoever goes down has a clock over them. Win before it runs out, or get a mender to them. When it runs out, it has run out.', 'sharp')],
+    'lesson-refuse': [l('You have a new one. Refuse Death. It does what it says.'),
+      l('It gets one of them up again, as long as the clock over them is still running. It costs half of the bar. I would not spend the last half on anything pretty.', 'dry')],
+    'lesson-training': [l('{name} came back better at what they did up there. Hitting trains hitting. Being hit trains the other thing.', 'dry'), l('Their level sets how far that goes. Harder floors teach faster.')],
+    'lesson-battles': [l('I have opened a second column for {name}. Battle experience. The Stair fills it best. A win counts double what a loss does, a floor beneath them counts for less, and running away counts for nothing.'),
+      l('Enough of it and they get a rank, and with it stronger moves and better habits. It is on their page. So the ones you send often become the ones you cannot replace.', 'tired')],
+    'lesson-known': [l('{name} has met the same thing often enough to have opinions about it.', 'dry'), l('Every fight against a kind makes them hit that kind harder, up to a point. The floor page counts how many of the kinds waiting there each of them knows.')],
+    'lesson-green': [l('{name} has the level and not the fights. Essence buys the first one only.', 'sharp'), l('Until they catch up they are weaker than their level says. The power you see already counts it.'),
+      l('Floors they can win are the cure. Put them between people who have done this before, while you still have some.', 'tired')],
+    'lesson-skill': [l('{name} learned something up there that nobody taught them.', 'warm'), l('Winning near your highest floor does that, if you keep sending the same person. Their page counts the wins still to go.')],
+    'lesson-arena': [l('{name} is in the arena, hitting a post. Nobody asked.', 'dry'), l('Some of them practise whenever they are free. For most of them it goes only part of the way, and the rest has to be fought for.')],
+    'lesson-scar': [l('{name} was carried home, and something came with them.', 'tired'), l('A bad knee stays. A fear does not have to: if they beat the thing they are afraid of a few times and are still standing, it is the thing that should worry.'), l('Their page says what they carry.')],
+    'lesson-feud': [l('{name} is not speaking to somebody. I have the name, and so does their page.', 'dry'), l('Put both in one party and both fight worse. Let them win together often enough and they get over it.')],
+    'lesson-vow': [l('{name} has made a promise to somebody who is not here any more.', 'tired'), l('Kept, it makes them stronger for good. Broken, it weighs on them. It counts in floors, not in days, and their page says how many are left.')],
+    'lesson-news': [l('There is post about {name}\'s family. {name} does not know yet. You do.', 'sharp'), l('Tell them, and it may hurt, but they will remember that you did. Keep it, and you had better hope nobody else does the telling.', 'tired')],
   };
   // ten acts: [arrival, before the boss, after the boss]. Each boss was the favourite of a god who stopped coming.
   const ACTS = [

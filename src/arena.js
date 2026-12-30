@@ -83,7 +83,6 @@ const Arena = (() => {
       else u.passive[fx.stat] = (u.passive[fx.stat] || 0) + fx.v;
     });
     if (u.passive.hp) u.max = u.hp = Math.round(u.max * (1 + u.passive.hp));
-    u.energy = u.rank * B().exp.open;
     const row = f.row ?? (s.range > MELEE ? 2 : 0);
     u.x = 290 - row * 90 - (i % 2) * 18; u.y = 120 + ((i * 2) % 5) * 62;
     return u;

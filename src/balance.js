@@ -32,10 +32,10 @@ const Balance = (() => {
       aloneXp: 2, alone: 0.04, stayFloor: 10, stay: 2, stayPace: 3 },
     // battle experience: only fights on the Stair give it. need: what a level asks for, a little under what people who fought their way up have
     // (measured: 4 at level 10, 11 at 16, 23 at 22). With less they fight up to `green` below their level; `soft` keeps feeding from ever making anybody weaker.
-    // ranks: experience for Blooded, Seasoned, Veteran, Master. craft: own moves stronger, power: what a rank adds to the power number, open: energy they start with, each per rank.
+    // ranks: experience for Blooded, Seasoned, Veteran, Master. craft: own moves stronger, power: what a rank adds to the power number, each per rank.
     // calm: share of a blow a Master shrugs off; weak: health below which a Veteran finishes a foe off. known: more damage for each fight against that kind, up to `most`; a boss counts as `boss` fights.
     exp: { need: lvl => lvl <= 5 ? 0 : 0.035 * (lvl <= 25 ? lvl * lvl - 25 : 600 + 50 * (lvl - 25)), green: 0.4, soft: 6, ranks: [5, 15, 35, 75], lost: 0.5, ease: 1.5, alone: 0.03,
-      craft: 0.06, power: 0.03, open: 12, calm: 0.1, weak: 0.3, known: { per: 0.02, most: 0.12, boss: 3 } },
+      craft: 0.06, power: 0.03, calm: 0.1, weak: 0.3, known: { per: 0.02, most: 0.12, boss: 3 } },
     learnt: 0.6, // extra energy, as a share, for each active skill beyond the class ones, learned or carried on unique gear
     skillPower: 0.08, // what one learned skill adds to a champion's power number; measured in fights
     damage: (atk, def) => atk * 100 / (100 + Math.max(0, def)),

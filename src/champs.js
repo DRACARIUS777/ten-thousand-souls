@@ -197,7 +197,8 @@ const Champs = (() => {
     const T = B().train, t = trained(c);
     if (c.lvl < goal(c)) giveXp(id, Math.min(T.aloneXp * minutes, Math.ceil(xpTo(c, goal(c)) / xpMul(c))));
     for (const k in t) t[k] = Math.max(t[k], Math.min(alone(c, k), t[k] + T[k] * T.alone * minutes * (settled(c) ? T.stayPace : 1) * (adept(c) === k ? T.fast : 1)));
-    c.fought = Math.max(fought(c), Math.min(drill(c), fought(c) + B().exp.alone * minutes * (settled(c) ? T.stayPace : 1)));
+    const was = rank(c); c.fought = Math.max(fought(c), Math.min(drill(c), fought(c) + B().exp.alone * minutes * (settled(c) ? T.stayPace : 1)));
+    if (rank(c) > was) log(c, G().seen, `${H().RANKS[rank(c)][0]}, after practising alone.`);
     return true;
   }
 

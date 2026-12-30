@@ -124,11 +124,12 @@ module.exports = async ({ page }) => {
   const rec = () => page.eval('return localStorage["tts-battle"] || null');
   if (PART.includes('reload')) {
     await closeAll(); await page.eval('UI.go("stair"); return 1'); await fresh();
-    await start(5); await page.wait(600);
+    const ticks = async n => { const t = await page.eval('return __b.tick'); for (let i = 0; i < 60 && await page.eval('return __b.tick') < t + n; i++) await page.wait(100); }; // the boss walks in first, slowly on a busy computer
+    await start(5); await ticks(1);
     assert.strictEqual(await rec(), null, 'record with nobody down');
     const ids = await page.eval('const [a, b, c] = __b.units.filter(u => u.side === "us"); a.hp = 0; a.state = "dead"; __b.dead.push(a.id); b.hp = 0; a.tried = true; for (const o of Champs.list()) o.loyalty = 90; b.state = "down"; b.bleed = 900; __b.downed.push(b.id, c.id); return [a.id, b.id, c.id]');
-    await page.wait(400);
-    const r = JSON.parse(await rec()); assert.deepStrictEqual([r.dead, r.downed], [[ids[0]], [ids[1]]], 'the rescued one must not be listed'); assert(r.up.includes(ids[2]), 'who is standing hears the last words'); assert.deepStrictEqual(r.tried, [ids[0]]);
+    await ticks(2);
+    const r = JSON.parse(await rec()); assert.deepStrictEqual([r.dead, r.downed], [[ids[0]], [ids[1]]], 'the rescued one must not be listed'); assert(r.up.includes(ids[2]), 'who is standing hears the last words'); assert(r.tried.includes(ids[0])); // a mender may be on the way to the second one too
     const tries = await page.eval('return Sim.S.g.floor.tries[5] || 0');
     await reload(); await shot('recovered');
     assert.strictEqual(await rec(), null);

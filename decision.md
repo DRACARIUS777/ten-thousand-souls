@@ -274,8 +274,8 @@ Rejected: more than two scars (old champions would become useless), letting the 
 
 ## 2026-12-29: Battle experience cannot be bought
 Essence and offerings give levels at once, so a lost party could be replaced by people who had never fought. Now every champion has battle experience (`fought`), apart from level and from training. It comes from floors on the Stair: a win counts 1, a defeat half, a retreat nothing, and floors far below their level count little. Rules in `src/champs.js` and `src/arena.js`, numbers in `Balance.exp`.
-- **Too little for the level.** Each level asks for an amount a little under what people who fought their way up have (measured: 4 at level 10, 11 at 16, 23 at 22). With less, health, attack and defence drop, by up to about a third. This is part of the shown power, so the risk labels and "Best party" know it. One more level never makes anybody weaker, even without a single fight.
-- **Ranks** at 5, 15, 35 and 75: Blooded starts with energy, Seasoned steps off marked ground, Veteran finishes off whoever is nearly down, Master takes less from every blow. Each rank also makes their own moves 6% stronger, and counts as 3% more power.
+- **Too little for the level.** Each level asks for an amount a little under what people who fought their way up have (measured: 4 at level 10, 11 at 16, 23 at 22). With less, health, attack and defence drop, by up to about a third. This is part of the shown power, so the risk labels and "Best party" know it. One more level never lowers anybody's health, attack or power, even without a single fight; defence alone can slip by up to half a percent.
+- **Ranks** at 5, 15, 35 and 75: Blooded starts with energy (superseded by 2026-12-30, "No energy head start for ranks"), Seasoned steps off marked ground, Veteran finishes off whoever is nearly down, Master takes less from every blow. Each rank also makes their own moves 6% stronger, and counts as 3% more power.
 - **Known enemies**: 2% more damage for each fight against that kind, 12% at most; a boss counts as three fights. Defeats count, retreats do not. Fear of an enemy still wins over knowing it; "has faced" from a beaten fear comes on top.
 - The arena can give half of what a level asks for, and all of it to people who chose to stay. Resting must not make veterans.
 - People in saves from before this count as usual for their level or better, so nobody wakes up weaker. They start without known enemies.
@@ -290,3 +290,24 @@ Rejected: raising the training limits instead (the arena fills them without a fi
 - Closing the page after somebody had tried to save a fallen champion cost the full loyalty, a retreat only a third. The note in `tts-battle` now remembers who was being helped (`tried`).
 - Pulling out while paused showed nothing until Resume was pressed. The end of a fight now ends the pause.
 - People down in the Undercroft could be given a post, sent on an errand or put to bed. `Champs.descending` is now asked in all of these places, and for visits home. They may still climb the Stair in between, as before.
+
+## 2026-12-29: Ledger explains each rule the first time it happens
+The game had grown a dozen systems and explained only a few. Twelve short scenes now do it (`lesson-*` in `src/data-story.js`): god powers before floor 2 and Refuse Death before floor 6, where it unlocks, and then training, battle experience, known enemies, green champions, skills from wins, the arena, scars, feuds, promises and post about somebody's family.
+- Each is told once (a new Earth after Genesis does not repeat them), when it has really happened to somebody, and names them. A rule is easier to remember with a face on it, and nobody has to read about feuds before there is one.
+- One a minute at most, counted from the last time Ledger said anything, the rare and urgent ones first. They come on the result page once it has counted up, or between fights: never during a fight, on the page of a floor somebody died on, in the Undercroft, over a letter, over another dialog or while somebody is typing.
+- A lesson is chosen at the moment it can be shown and counts as told when it is closed. At first it was chosen early and waited in a queue: six could then come in a row, one could be about somebody who had died since, and a reload lost it. A tap beside the box no longer closes a scene, it only moves the text on.
+- They say what to do, not the exact numbers: those are on the champion page and would go stale in the text.
+- Old saves hear them too, one after the other, because these players were never told either.
+Rejected: a tutorial at the start (too much before the first fight), and a help page (nobody reads it when it matters; the champion page already shows the rules for each person).
+
+## 2026-12-30: No energy head start for ranks
+Blooded champions used to start a fight with 12 energy, and every higher rank with 12 more. This is gone. Blooded now only means the 6% stronger moves that every rank adds.
+- The play test found that a first rank could make a party much worse. The head start moves every later special move, and on floor 12 it made the warden shout before any enemy was near. Same party, same fights, wins by starting energy: 0: 40%, 9: 20%, 12: 0%, 16: 3%, 18: 40%, 20: 45%.
+- Rejected: 18 instead of 12 (it sits right beside the drop, so any later change to the enemies could bring it back), the same 18 for every rank (the first rank stays just as fragile), and making the warden wait until enemies are in reach (it cured floor 18 but moved the drop on floor 12 to another number).
+Cost, 120 worlds with the same seeds: 51 instead of 65 pass floor 30, the best floor is 1.0 lower on average (give or take 0.5), deaths per fight 0.175 instead of 0.167. A little harder, at the edge of chance. The 8% tougher Stair from battle experience was set with the head start in; it was left as it is.
+
+## 2026-12-30: Fixes after the battle experience play test
+- A rank reached by practising alone is written in the champion's log; before, nobody was told.
+- The tip after a loss judges the people who went in, by how green they were before the fight. It used to look at whoever was left, so after a wipe it talked about the bench.
+- An enemy somebody fears is not listed under "Knows how to fight": the fear wins in the fight.
+- The champion page keeps the id as a number. A tapped button hands it over as text, and so somebody down in the Undercroft could still be sent to the infirmary, a patient stayed in the Stair party, and "Take off the post" only opened the staff list.

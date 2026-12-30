@@ -101,6 +101,7 @@ assert(C.unequip(a.id, 'charm') && C.salvage([uid]) > 0);
   for (let i = 0; i < 50; i++) C.practise(x.id, {}, 1, 30, false, 0, ['reedling']); assert(C.known(x, 'reedling') === E.known.most && C.fighter(x.id).knows.reedling === 51);
   // the arena gives half of it at most, and never takes any away
   x.traits = ['brave', 'shy']; x.fought = 0; x.lvl = Balance.target(g.floor.best).lvl; C.trainAlone(x.id, 1e6); assert(Math.abs(x.fought - E.need(x.lvl) / 2) < 1e-9);
+  { const lvl = x.lvl; x.lvl = 24; x.fought = 4.9; x.log = []; C.trainAlone(x.id, 10); assert(C.rank(x) === 1 && x.log.some(l => JSON.stringify(l).includes(H.RANKS[1][0])), 'a rank reached alone is noted'); x.lvl = lvl; }
   x.fought = 90; C.trainAlone(x.id, 1e6); assert(x.fought === 90 && C.rank(x) === 4);
   C.release(x.id, 0);
 }

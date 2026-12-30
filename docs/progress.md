@@ -49,7 +49,22 @@ What stays with people (`src/life.js`): scars and fears, feuds, last words and p
 The full play test found five bugs in the letters from home, the Undercroft and the reload in a fight; all fixed (see decision.md).
 Battle experience (`Champs.fought`, `Balance.exp`): levels without fights are worth less, ranks bring better moves and tactics, known enemies take more damage. Foes from floor 11 up raised to pay for it, labels measured again. Shown on the champion page, the cards, the floor page and the result page.
 Three older bugs fixed: loyalty after a reload, pulling out while paused, posts during an Undercroft run.
+Ledger explains twelve rules the first time each one happens (`Story.lesson`).
+
+## Done 2026-12-30
+Battle experience, the three bug fixes and the lessons were played by taps, and what was found is fixed (see decision.md). The energy head start for ranks is gone.
 
 ## Next
-Battle experience and the three bug fixes still need the full play test by taps: first ranks on floors 1 to 8, a lost main party replaced by fed people and rebuilt, the three fixes on their real screens, an old save, the sweep over all floors.
-Nothing else is waiting. Ideas, if the climb should change: a longer way from floor 30 to 60 needs something new to do there, not smaller rewards; more worlds past floor 30 would need softer foes on 20 to 25.
+Seen in the play test and left for a decision:
+- Pause pressed just before the result holds the result back until Resume.
+- People on a descent can still be sent home or offered.
+- A memorial can name a relative with the dead person's own first name.
+- Act scenes are lost if the page is reloaded while one is open.
+- 12 wins on floor 1 at level 1 and then feeding to 16 removes "green" completely.
+- Without the energy head start 51 instead of 65 of 120 worlds pass floor 30; the 8% tougher Stair could go down a little.
+- People who chose to stay can reach Veteran in the arena alone, although resting was not meant to make veterans.
+- Master does not soften marked ground, though its text says "every one of them"; "own moves stronger" does nothing for 7 moves.
+
+Not played since the energy head start went (clean before that): floors 9, 14-17, 19, 21-29, 32-49, 51-74, 76-99 and above 100, every floor on the phone, real time, a new game by taps. Also not tested: green among veterans at real speed, Genesis during a descent.
+
+Ideas, if the climb should change: a longer way from floor 30 to 60 needs something new to do there, not smaller rewards; more worlds past floor 30 would need softer foes on 20 to 25.

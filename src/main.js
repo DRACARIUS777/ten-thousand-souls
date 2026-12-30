@@ -32,7 +32,7 @@
     const now = Date.now(), gap = now - real; real = now;
     if (gap > AWAY) welcome(now); // the machine slept or the tab sat hidden
     else try { Meta()?.tick?.(now, gap / 60000, { battle: UI.current === 'battle' }); } catch (e) { console.error(e); }
-    try { UI.play(globalThis.Story?.tick?.(now)); } catch (e) { console.error(e); }
+    try { UI.play(globalThis.Story?.tick?.(now)); if (UI.quiet()) UI.tell(globalThis.Story?.lesson?.(now)); } catch (e) { console.error(e); }
     if (S.g) S.g.seen = Math.max(S.g.seen, now); // never backwards, so a rewound clock earns nothing twice
     // the floor 5 gift is claimed on the Call screen; say so once
     const g = S.g, flags = g?.story?.flags;
