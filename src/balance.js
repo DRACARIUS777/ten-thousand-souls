@@ -19,7 +19,7 @@ const Balance = (() => {
     atk: [[1, 15], [4, 19], [7, 35], [10, 61], [12, 142], [14, 165], [15, 181], [20, 199], [25, 211], [30, 254], [45, 268], [60, 299], [100, 593], [200, 3285]] };
   // softer foes on the Stair, so that every new floor is won at least 40% of the time (health and attack; tools/balance.js prints it):
   // up to this floor, on ordinary floors, on elite floors, on boss floors. Titans and the Undercroft do not use it.
-  const EASE = [[9, 1, 1, 1], [19, 0.92, 0.93, 0.86], [30, 0.83, 0.68, 0.7], [39, 0.95, 0.76, 1], [60, 0.83, 0.76, 0.66], [80, 0.92, 0.9, 0.85], [Infinity, 1, 1, 1]];
+  const EASE = [[9, 1, 1, 1], [19, 0.92, 0.93, 0.86], [30, 0.83, 0.68, 0.7], [39, 0.95, 0.76, 1], [60, 0.83, 0.76, 0.8], [80, 0.92, 0.9, 0.85], [Infinity, 1, 1, 1]];
   // advised power over the typical party: up to this floor, on ordinary floors, on elite and boss floors.
   // It is what bot fights needed for even odds (tools/balance.js prints them)
   const ADVISE = [[4, 0.7, 0.7], [10, 1, 1.4], [11, 1.7, 1.95], [19, 1.92, 1.97], [30, 2.13, 2.44], [39, 1.84, 2.1], [44, 2.22, 2.45], [Infinity, 1.84, 2.1]];
