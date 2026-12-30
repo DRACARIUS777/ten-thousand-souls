@@ -341,3 +341,10 @@ It counted a sick or unwilling mender as 15% weaker, so a much stronger one stil
 - The price: the healthy one can be a good deal weaker. The shown power and the label follow, and the player can still swap by hand.
 - Only menders. For everybody else the 15% stays, because there the stronger person usually is the better choice.
 Rejected: a bigger discount instead of a rule (a strong enough sick mender would still win), and leaving sick people at home always (small rosters would climb with empty places).
+
+## 2026-12-30: How much is played depends on the change
+Playing everything after every change took too long: a two-line change to Best party took 27 minutes, and over two hours when several play tests ran side by side. Timing 21 of them showed that about 45% went on waiting, and that sweeps slow each other down: 17 floors take 75 seconds alone and up to four minutes in company.
+- Small changes (a text, one rule, one screen) get the quick sweep, a test of the change itself and one floor at true speed. Changes to fights or numbers also get the affected floors and the phone. All floors and every angle are played before a merge into main.
+- One play test at a time, no fixed waiting times, and after a fix only the part that failed is played again.
+The price: rare problems, such as old saves or odd combinations, may show up only in the full test before a merge.
+Tried and rejected: a clock running 12 times faster instead of 6, and 7 browsers instead of 4. Both still took 75 seconds.
