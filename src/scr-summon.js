@@ -88,7 +88,7 @@
   const shown = async (got, n) => { await reveal(got, { title: n === 1 ? 'Someone answered' : `${got.length} answered`, again: () => call(n) }); UI.refresh(); };
   async function call(n) {
     const cost = price(n);
-    if (Champs.beds() + n > Champs.cap()) return UI.toast(`No room. ${Champs.beds()} of ${Champs.cap()} beds are taken. Send someone home, or raise the Houses.`);
+    if (Champs.beds() + n > Champs.cap()) return UI.toast(`No room. ${Champs.beds()} of ${Champs.cap()} beds are taken. ${bedTip()}`);
     if (G().res.faith < cost) return UI.toast(`You need ${UI.num(cost - G().res.faith)} more faith.`, { icon: 'faith' });
     const got = Champs.call(n, Date.now());
     if (!got) return UI.toast('Nobody answered.');
@@ -131,13 +131,15 @@
     out.addEventListener('click', async e => {
       const b = e.target.closest('[data-pid]'); if (!b) return;
       if (G().res.sigil < 1) return UI.toast('You have no sigils. Bosses and long errands bring them.', { icon: 'sigil' });
-      if (Champs.beds() >= Champs.cap()) return UI.toast('No free bed. Raise the Houses, or send someone home.');
+      if (Champs.beds() >= Champs.cap()) return UI.toast(`Every bed is taken. ${bedTip()}`);
       const p = S().people[b.dataset.pid];
       if (!await UI.confirm({ title: `Call ${p.name}?`, text: 'They leave their life today. If they fall on the Stair, they stay fallen.', yes: 'Call them' })) return;
       const got = Champs.callNamed(p.id, Date.now()); if (!got) return;
       m.close(); UI.save(); UI.refresh(); await reveal(got, { title: 'They heard you' }); UI.refresh();
     });
   }
+
+  const bedTip = () => { const more = ['houses', 'barracks'].find(k => (G().build[k] || 0) < 10); return `${more ? `Raise the ${more === 'houses' ? 'Houses' : 'Barracks'}, or send` : 'Send'} someone home.`; };
 
   function markup() {
     const g = G(), faith = g.res.faith, room = Champs.cap() - Champs.beds();
@@ -149,7 +151,7 @@
         ${freeTen() ? '<div class="row sc-buy"><button class="btn go big sc-free" data-do="su-gift">Call ten, free<small>Your floor 5 gift</small></button></div>' : ''}
         <div class="row sc-buy"><button class="btn go big" data-do="su-call" data-id="1"${room < 1 ? ' disabled' : ''}>Call one<small>${UI.icon('faith')}${UI.num(price(1))}</small></button>
         <button class="btn big" data-do="su-call" data-id="10"${room < 10 ? ' disabled' : ''}>Call ten<small>${UI.icon('faith')}${price(10).toLocaleString('en')}</small></button></div>
-        <p class="sc-note">${room < 1 ? 'Every bed is taken. Raise the Houses for more.' : room < 10 ? `Room for ${room} more. Ten need ten beds.` : faith < price(1) ? `${UI.num(price(1) - faith)} more faith for the next Call.` : `${room} beds free.`}</p></div>
+        <p class="sc-note">${room < 1 ? `Every bed is taken. ${bedTip()}` : room < 10 ? `Room for ${room} more. Ten need ten beds.` : faith < price(1) ? `${UI.num(price(1) - faith)} more faith for the next Call.` : `${room} beds free.`}</p></div>
         <div class="sc-pair"><section class="panel"><h3 class="h3">Odds, every Call</h3>${bars(odds().map((p, i) => [`${i + 1} star`, p, 'r' + i]))}<h4>Potential</h4>${bars(potOdds().map((p, i) => [`Grade ${'FEDCBAS'[i]}`, p, 'r' + Math.max(0, i - 2)]).reverse())}
           <p>3 stars or better within <b>${Balance.call.pityThree - g.pity.three}</b> calls.<br>4 stars within <b>${Balance.call.pityFour - g.pity.four}</b>.</p></section>
         <section class="panel"><h3 class="h3">Call by name</h3><p>Spend a sigil and choose who. You have ${g.res.sigil}.</p><button class="btn" data-do="su-name">${UI.icon('sigil')} Choose a person</button></section></div>`;
