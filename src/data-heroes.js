@@ -4,15 +4,19 @@
 // debuff `v` is the positive amount taken away. 10 ticks = 1 second.
 const HeroData = (() => {
   const CLASSES = Object.fromEntries(Object.entries({
-    warden: ['Warden', 'Stands in the doorway so nobody else has to.', 1.5, 0.8, 1.5, 0.9, 45, 0.9, '#2f6fd0'],
-    blade: ['Blade', 'Close work, quickly done.', 1.1, 1.15, 1.0, 1.05, 45, 1.05, '#d02622'],
-    lancer: ['Lancer', 'Hits the one in front and the one behind him.', 1.15, 1.05, 1.1, 1.0, 90, 0.95, '#2f9fb8'],
-    hunter: ['Hunter', 'Prefers to have this conversation from over there.', 0.8, 1.15, 0.75, 1.0, 340, 1.05, '#5aa845'],
-    ember: ['Ember', 'Fire in wide portions. Stand back.', 0.75, 1.3, 0.7, 0.95, 300, 0.85, '#f07b22'],
-    shade: ['Shade', 'Finds whoever is already bleeding.', 0.85, 1.25, 0.8, 1.25, 45, 1.1, '#5b3a6b'],
-    mender: ['Mender', 'Keeps everyone on their feet and complains about it.', 0.9, 0.8, 0.9, 1.0, 280, 0.95, '#f3b51b'],
-    oracle: ['Oracle', 'Knows what happens next and tries to argue with it.', 0.85, 0.95, 0.85, 1.0, 260, 1.0, '#d8458b'],
-  }).map(([k, [name, blurb, hp, atk, def, spd, range, haste, color]]) => [k, { name, blurb, hp, atk, def, spd, range, haste, color }]));
+    warden: ['Warden', 'Stands in the doorway so nobody else has to.', 1.5, 0.8, 1.5, 0.9, 45, 0.9, '#2f5d86', 0],
+    blade: ['Blade', 'Close work, quickly done.', 1.1, 1.15, 1.0, 1.05, 45, 1.05, '#b8392b', 0],
+    lancer: ['Lancer', 'Hits the one in front and the one behind him.', 1.15, 1.05, 1.1, 1.0, 90, 0.95, '#2a7f86', 1],
+    hunter: ['Hunter', 'Prefers to have this conversation from over there.', 0.8, 1.15, 0.75, 1.0, 340, 1.05, '#5aa845', 2],
+    ember: ['Ember', 'Fire in wide portions. Stand back.', 0.75, 1.3, 0.7, 0.95, 300, 0.85, '#cf6d2e', 2],
+    shade: ['Shade', 'Finds whoever is already bleeding.', 0.85, 1.25, 0.8, 1.25, 45, 1.1, '#5b3a6b', 1],
+    mender: ['Mender', 'Keeps everyone on their feet and complains about it.', 0.9, 0.8, 0.9, 1.0, 280, 0.95, '#f3b51b', 2],
+    oracle: ['Oracle', 'Knows what happens next and tries to argue with it.', 0.85, 0.95, 0.85, 1.0, 260, 1.0, '#b84a6e', 2],
+    brawler: ['Brawler', 'Learned to fight in queues. Every punch does them good.', 1.15, 1.0, 1.05, 1.05, 45, 1.1, '#b5533c', 0],
+    digger: ['Gravedigger', 'Swings a shovel. Armour does not stay on for long.', 1.2, 1.1, 1.05, 0.9, 70, 0.85, '#6b7a5a', 0],
+    trapper: ['Trapper', 'Was here an hour before you, with string.', 0.85, 1.0, 0.85, 1.05, 210, 1.0, '#8a6a2f', 1],
+    piper: ['Piper', 'Nobody has ever marched backwards to this tune.', 0.9, 0.9, 0.9, 1.05, 250, 1.0, '#3b8f8a', 2],
+  }).map(([k, [name, blurb, hp, atk, def, spd, range, haste, color, row]]) => [k, { name, blurb, hp, atk, def, spd, range, haste, color, row }])); // row: where they stand, 0 front to 2 back
 
   // skill: id: [name, cls, kind, energy, text, fx]
   const hit = (mult, target = 'enemy') => ({ type: 'hit', mult, target });
@@ -36,6 +40,10 @@ const HeroData = (() => {
     ambush: ['Behind You', 'shade', 'class', 40, 'Appears beside the weakest enemy.', { type: 'blink', mult: 2.4 }],
     patch: ['Patch Up', 'mender', 'class', 35, 'Heals the most hurt ally.', heal(2.6, 'low')],
     omen: ['Bad Omen', 'oracle', 'class', 45, 'Enemies nearby slow and soften.', also(debuff('spd', 0.35, 50, 120), debuff('def', 0.25, 50, 120))],
+    haymaker: ['Haymaker', 'brawler', 'class', 40, 'One big punch that leaves them seeing double.', also(hit(1.9), stun(7))],
+    sixfeet: ['Six Feet', 'digger', 'class', 45, 'Digs the ground out from under a group.', also(aoe(1.4, 85), debuff('spd', 0.35, 40, 85))],
+    snare: ['Snare', 'trapper', 'class', 45, 'Everyone in the net takes a hit and stays there.', also(aoe(1, 95), stun(4, 95))],
+    march: ['Marching Tune', 'piper', 'class', 45, 'The party strikes harder and faster.', also(buff('atk', 0.14, 60, 'all'), buff('haste', 0.16, 60, 'all'))],
     // ultimates
     bulwark: ['Nobody Past Me', 'warden', 'ult', 90, 'Shields the whole party and takes the blame.', also(shield(2.4, 'all'), { type: 'taunt', ticks: 60, r: 400 }, buff('def', 0.4, 60))],
     whirl: ['Last Orders', 'blade', 'ult', 95, 'A spinning cut, then a faster arm.', also(aoe(3.2, 110), buff('haste', 0.35, 60))],
@@ -45,6 +53,35 @@ const HeroData = (() => {
     lastword: ['The Quiet Part', 'shade', 'ult', 90, 'Finishes the weakest with one blow.', also({ type: 'blink', mult: 5 }, buff('crit', 0.3, 50))],
     miracle: ['Get Up', 'mender', 'ult', 100, 'Raises the fallen and heals the rest.', also({ type: 'revive', hp: 0.4 }, heal(2, 'all'))],
     foretell: ['Already Happened', 'oracle', 'ult', 100, 'Stops the enemy mid-thought and hurries your own.', also(stun(25, 260), buff('atk', 0.25, 70, 'all'))],
+    lastround: ['Last One Standing', 'brawler', 'ult', 95, 'Hits everybody at once and feels better for it.', also(aoe(2.7, 110), stun(14, 110), heal(2.2, 'self'))],
+    gravecall: ['Old Customers', 'digger', 'ult', 100, 'The ground opens, and three of them get up to help.', also(aoe(2.2, 130), { type: 'summon', n: 3 })],
+    minefield: ['Mind the Step', 'trapper', 'ult', 100, 'It was all traps. It was always all traps.', also(aoe(2.3, 180), dot(1.2, 50, 180), stun(14, 180))],
+    encore: ['Encore', 'piper', 'ult', 100, 'The tune everybody knows. Shields the party and lifts every arm.', also(shield(1.6, 'all'), buff('atk', 0.28, 80, 'all'), buff('haste', 0.25, 80, 'all'))],
+    // only one class can learn these: two each
+    doorstop: ['Doorstop', 'warden', 'any', 40, 'Pulls them in and takes the strength out of their arms.', also({ type: 'taunt', ticks: 30, r: 160 }, debuff('atk', 0.25, 50, 120))],
+    behindme: ['Stay Behind Me', 'warden', 'any', 50, 'A shield for the whole party.', shield(1.4, 'all')],
+    bothhands: ['Both Hands', 'blade', 'any', 35, 'Three cuts, wherever there is room.', { type: 'multi', mult: 0.95, n: 3 }],
+    seam: ['Find the Seam', 'blade', 'any', 35, 'A cut that opens their guard.', also(hit(1.5), debuff('def', 0.3, 50))],
+    pinned: ['Pinned', 'lancer', 'any', 40, 'Holds one of them in place at the end of a spear.', also(hit(1.4), stun(14))],
+    longreach: ['Long Reach', 'lancer', 'any', 45, 'A wide sweep, well out of theirs.', aoe(1.4, 100)],
+    onearrow: ['One Careful Arrow', 'hunter', 'any', 45, 'Takes a breath. Hits the furthest one very hard.', hit(2.7, 'far')],
+    headsdown: ['Keep Their Heads Down', 'hunter', 'any', 45, 'Arrows over a group, who strike slower for it.', also(aoe(1, 100), debuff('haste', 0.3, 50, 100))],
+    slowburn: ['Slow Burn', 'ember', 'any', 40, 'One of them will not go out for some time.', dot(3, 60)],
+    smoke: ['Kitchen Smoke', 'ember', 'any', 45, 'Stings, and nobody can hit straight in it.', also(dot(0.9, 40, 110), debuff('atk', 0.25, 50, 110))],
+    nerve: ['Lift Their Nerve', 'shade', 'any', 35, 'Cuts the weakest, and takes the fight out of them.', also(hit(1.5, 'low'), debuff('atk', 0.3, 50))],
+    nothere: ['Not Here', 'shade', 'any', 40, 'Strikes, and is somewhere else when the answer comes.', also({ type: 'blink', mult: 1.6 }, shield(1.6, 'self'))],
+    bandage: ['Clean Bandages', 'mender', 'any', 45, 'Heals the most hurt ally and pads the place.', also(heal(1.6, 'low'), shield(1.4, 'low'))],
+    tea: ['Strong Tea', 'mender', 'any', 55, 'A little healing for all, and quicker hands.', also(heal(0.9, 'all'), buff('haste', 0.12, 60, 'all'))],
+    warning: ['Fair Warning', 'oracle', 'any', 50, 'Tells everyone what is about to hit them.', also(shield(0.9, 'all'), buff('def', 0.2, 60, 'all'))],
+    doubt: ['Second Thoughts', 'oracle', 'any', 45, 'A group of them stop to reconsider.', also(debuff('atk', 0.3, 60, 120), stun(6, 120))],
+    headbutt: ['Headbutt', 'brawler', 'any', 30, 'Not elegant. Works.', also(hit(1.5), stun(9))],
+    secondwind: ['Second Wind', 'brawler', 'any', 45, 'Shakes it off and swings harder.', also(heal(2, 'self'), buff('atk', 0.25, 60))],
+    mud: ['Fresh Earth', 'digger', 'any', 45, 'Everyone in it slows down and swallows some.', also(debuff('spd', 0.45, 60, 110), dot(1.1, 60, 110))],
+    flatside: ['Flat of the Shovel', 'digger', 'any', 40, 'A blow that dents whatever it lands on.', also(hit(1.9), debuff('def', 0.3, 50))],
+    tacks: ['Tacks', 'trapper', 'any', 40, 'Small, sharp, and everywhere they put their feet.', dot(1.8, 50, 100)],
+    tripwire: ['Trip Wire', 'trapper', 'any', 35, 'One of them goes down, guard and all.', also(hit(1.2), stun(12), debuff('def', 0.25, 50))],
+    lullaby: ['Lullaby', 'piper', 'any', 50, 'A group of them nod off for a moment.', stun(14, 110)],
+    drums: ['Faster, Faster', 'piper', 'any', 45, 'Everybody strikes faster.', buff('haste', 0.24, 60, 'all')],
     // anyone can learn these
     shove: ['Shove', null, 'any', 30, 'A rude push that stuns.', also(hit(0.8), stun(10))],
     deepbreath: ['Deep Breath', null, 'any', 40, 'Recover a fair amount of health.', heal(2.2, 'self')],
@@ -108,6 +145,15 @@ const HeroData = (() => {
   // battle experience: [name, what it adds to how they fight]. Numbers in Balance.exp
   const RANKS = [['Untried', 'Knows the drill, not the fight.'], ['Blooded', 'Has been in enough fights to stop thinking about it. Their moves land harder.'], ['Seasoned', 'Steps clear when the ground is marked.'],
     ['Veteran', 'Finishes off whoever is nearly down before turning to the next.'], ['Master', 'Rolls with the blows and takes less from every one an enemy lands.']];
+  // Some are simply good in a fight, whatever they did for a living: [what they are, what it does, stats]. About three in eight, from the seed (Champs.gift)
+  const GIFTS = {
+    born: ['a born fighter', 'Attack, health and defence +6%.', { atk: 0.06, hp: 0.06, def: 0.06 }],
+    heavy: ['a heavy hitter', 'Attack +10%.', { atk: 0.1 }],
+    tough: ['hard to knock down', 'Health +12%.', { hp: 0.12 }],
+    quick: ['quick with their hands', 'Attack speed +8%.', { haste: 0.08 }],
+    sharp: ['a sharp eye', 'Critical chance +6 points.', { crit: 0.06 }],
+    light: ['light on their feet', 'Speed +15%, defence +6%.', { spd: 0.15, def: 0.06 }],
+  };
   const ADEPT = {
     atk: ['striking', 'Attack trains faster and goes much further.'],
     def: ['guarding', 'Defence trains faster and goes much further.'],
@@ -125,13 +171,13 @@ const HeroData = (() => {
   };
 
   const JOB_CLASS = Object.fromEntries(Object.entries({
-    'Teacher': 'oracle5 mender2 warden2 ember1', 'Nurse': 'mender6 shade1 warden2 oracle1', 'Doctor': 'mender6 oracle2 shade2',
-    'Shopkeeper': 'warden3 oracle2 hunter2 blade2 lancer1', 'Barista': 'shade3 ember3 mender2 blade2', 'Chef': 'ember4 blade5 mender1',
-    'Gardener': 'lancer4 mender3 hunter3', 'Engineer': 'warden3 lancer3 ember2 hunter2', 'Programmer': 'oracle4 ember3 shade2 hunter1',
-    'Electrician': 'ember5 lancer2 warden2 blade1', 'Journalist': 'shade4 oracle3 hunter3', 'Architect': 'warden4 oracle3 lancer3',
-    'Tailor': 'blade4 shade3 mender2 hunter1', 'Courier': 'shade4 hunter3 lancer2 blade1', 'Police officer': 'warden5 lancer2 hunter2 blade1',
-    'Scientist': 'ember5 oracle3 mender2', 'Musician': 'oracle6 shade2 ember2', 'Accountant': 'oracle3 warden3 shade2 hunter2',
-    'Painter': 'ember3 shade3 oracle3 hunter1', 'Mechanic': 'warden4 blade4 lancer2',
+    'Teacher': 'oracle5 mender2 warden2 ember1 piper1', 'Nurse': 'mender6 shade1 warden2 oracle1', 'Doctor': 'mender6 oracle2 shade2 digger1',
+    'Shopkeeper': 'warden3 oracle2 hunter2 blade2 lancer1 brawler2 trapper1', 'Barista': 'shade3 ember3 mender2 blade2 piper1', 'Chef': 'ember4 blade5 mender1 brawler2',
+    'Gardener': 'lancer4 mender3 hunter3 digger5 trapper1', 'Engineer': 'warden3 lancer3 ember2 hunter2 trapper3', 'Programmer': 'oracle4 ember3 shade2 hunter1 trapper2',
+    'Electrician': 'ember5 lancer2 warden2 blade1 trapper2', 'Journalist': 'shade4 oracle3 hunter3 piper1', 'Architect': 'warden4 oracle3 lancer3 digger2',
+    'Tailor': 'blade4 shade3 mender2 hunter1 trapper2', 'Courier': 'shade4 hunter3 lancer2 blade1 brawler1 piper1', 'Police officer': 'warden5 lancer2 hunter2 blade1 brawler3',
+    'Scientist': 'ember5 oracle3 mender2 trapper1', 'Musician': 'oracle6 shade2 ember2 piper7', 'Accountant': 'oracle3 warden3 shade2 hunter2 digger2',
+    'Painter': 'ember3 shade3 oracle3 hunter1 piper2', 'Mechanic': 'warden4 blade4 lancer2 brawler3 digger1',
   }).map(([job, s]) => [job, Object.fromEntries(s.split(' ').map(t => [t.slice(0, -1), +t.slice(-1)]))]));
 
   const LEGEND_CLASS = { lamp: 'oracle', kettle: 'blade', umbrella: 'warden', dandelion: 'mender', saltwing: 'hunter', auntie: 'warden', echo: 'shade', harvest: 'mender',
@@ -260,7 +306,7 @@ const HeroData = (() => {
     lonely: L(["Everybody up here seems to know somebody.", "I ate facing the wall today. Nice wall.", "You're the only one who talks to me, and you're the sky.", "I'm good company, you know. I think. It's been a while."], { shy: ["I nearly said hello to somebody. Nearly."], chatty: ["I've been talking to the kettle. It listens."] }),
   });
 
-  return { CLASSES, SKILLS, TRAITS, RANKS, ADEPT, STAYS, JOB_CLASS, LEGEND_CLASS, GEAR, gearName, AFFIX, UNIQUES, LINES, FEELINGS };
+  return { CLASSES, SKILLS, TRAITS, RANKS, ADEPT, GIFTS, STAYS, JOB_CLASS, LEGEND_CLASS, GEAR, gearName, AFFIX, UNIQUES, LINES, FEELINGS };
 })();
 globalThis.HeroData = HeroData;
 if (typeof module !== 'undefined') module.exports = HeroData;

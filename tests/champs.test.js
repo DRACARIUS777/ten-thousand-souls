@@ -9,10 +9,10 @@ const g = Sim.S.g = { res: { faith: 1e7, essence: 1e7, ore: 1e6, sigil: 2, echo:
   floor: { best: 0 }, build: { circle: 1, barracks: 1, forge: 1 }, pity: { three: 0, four: 0 }, calls: 0, seen: 0 };
 
 // tables
-assert.equal(Object.keys(H.CLASSES).length, 8);
+assert.equal(Object.keys(H.CLASSES).length, 12); for (const c of Object.values(H.CLASSES)) assert([0, 1, 2].includes(c.row), c.name);
 const skills = Object.values(H.SKILLS);
 for (const c in H.CLASSES) for (const k of ['class', 'ult']) assert.equal(skills.filter(s => s.cls === c && s.kind === k).length, 1, c + ' ' + k);
-assert(skills.filter(s => s.kind === 'any' && !s.gear).length >= 20);
+assert(skills.filter(s => s.kind === 'any' && !s.gear && !s.cls).length >= 20); for (const c in H.CLASSES) assert.equal(skills.filter(s => s.cls === c && s.kind === 'any').length, 2, c);
 for (const [job] of Sim.JOBS) assert(Object.keys(H.JOB_CLASS[job]).every(c => H.CLASSES[c]), job);
 for (const s of ['weapon', 'armor', 'charm']) assert(H.GEAR[s].length >= 6);
 assert.equal(Object.keys(H.UNIQUES).length, 20);
@@ -59,6 +59,11 @@ assert(C.unequip(a.id, 'charm') && C.salvage([uid]) > 0);
   const born = Object.keys(H.ADEPT).indexOf('atk') * 997, mk = (seed, o = {}) => { const [r] = C.callFree(1, 0), x = C.get(r.id); return Object.assign(x, { seed, star: 2, pot: 4, lvl: 20, skills: x.skills.slice(0, 1), traits: [], morale: 60, fought: null /* as usual for the level */, from: { ...x.from, stays: '' } }, o); };
   const n = mk(14 * 997), ad = mk(born), many = Array.from({ length: 3000 }, (_, i) => C.adept({ seed: i * 7919 })).filter(Boolean).length;
   assert(!C.adept(n) && C.adept(ad) === 'atk' && many > 800 && many < 1200, 'about a third');
+  // good in a fight from birth: about three in eight, and the numbers say so
+  const share = Array.from({ length: 3000 }, (_, i) => C.gift({ kind: 'soul', seed: i * 100003 * 3 + 5 })).filter(Boolean).length; assert(share > 950 && share < 1300 && !C.gift(n), 'gifts ' + share);
+  const strong = mk(14 * 997), heavy = Object.keys(H.GIFTS).indexOf('heavy') + 10; strong.seed = Math.ceil(heavy * 100003 / 997) * 997; assert.equal(C.gift(strong), 'heavy'); strong.cls = n.cls; assert(C.stats(strong.id).atk > C.stats(n.id).atk * 1.05);
+  // a skill that belongs to a class is only ever offered to that class
+  for (const cls in H.CLASSES) { strong.cls = cls; assert(C.lessons(strong).every(id => !H.SKILLS[id].cls || H.SKILLS[id].cls === cls) && C.lessons(strong).some(id => H.SKILLS[id].cls === cls), cls); }
   const was = C.stats(n.id), one = C.practise(n.id, { hp: 0, atk: 1, def: 0, crit: 0 }, 1, 20, false, 0), two = C.practise(ad.id, { atk: 1 }, 1, 20, false, 0);
   assert(one.up.atk > 0 && !one.up.def && two.up.atk > one.up.atk && C.stats(n.id).atk > was.atk && C.stats(n.id).def === was.def);
   assert(C.practise(n.id, { atk: 1 }, 1, 1, false, 0).up.atk < one.up.atk, 'an easy floor teaches less');

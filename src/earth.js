@@ -71,7 +71,7 @@
   const card = (c, act, extra = '') => { const r = S.roster[c.key]; return `<button class="card r${c.rar}${r.st === 'out' ? ' gone' : ''}" data-ea="c-${c.key}" data-do="${act}" data-id="${c.key}" ${extra}><canvas width="160" height="170" data-art="legend:${c.key}"></canvas><b>${c.name}</b><small>${c.side === 'h' ? 'Hero' : 'Villain'}, level ${r.lvl}</small></button>`; };
   const owned = side => CHARS.filter(c => S.roster[c.key] && (!side || c.side === side));
   const bar = (id, label) => `<span>${label}</span><div class="bar"><i data-ea="${id}"></i></div><b class="num" data-ea="${id}n"></b>`;
-  const setBar = (id, v) => { $(id).style.width = v + '%'; $(id).style.background = v < 30 ? 'var(--red)' : v < 55 ? '#e8930c' : '#2f8f4e'; $(id + 'n').textContent = Math.round(v); };
+  const setBar = (id, v) => { $(id).style.width = v + '%'; $(id).style.background = v < 30 ? 'var(--red)' : v < 55 ? '#e8930c' : '#3c7350'; $(id + 'n').textContent = Math.round(v); };
   const champOf = pid => Object.values(G()?.champs || {}).find(c => c.pid === pid);
   const kinOf = p => [...(p.partner != null ? [[p.partner, p.married ? 'Spouse' : 'Partner']] : []), ...p.parents.map(i => [i, 'Parent']), ...p.kids.map(i => [i, 'Child']), ...(p.friends || []).map(i => [i, 'Friend'])];
   const relList = p => { const rel = kinOf(p); return rel.length ? `<h3 class="h3">Family and friends</h3><div class="list">${rel.map(([i, r]) => { const q = S.people[i]; return `<button class="item" data-do="ea-person" data-id="${i}"><span><b>${esc(q.name)}</b><small>${r}${q.dead ? ', died' : q.away ? ', on the Stair' : ''}</small></span></button>`; }).join('')}</div>` : ''; };

@@ -3,7 +3,8 @@ const UI = (() => {
   const $ = id => document.getElementById(id), S = () => globalThis.Sim?.S, G = () => S()?.g, Art = () => globalThis.Art, Meta = () => globalThis.Meta, Snd = () => globalThis.Sound;
   const still = matchMedia('(prefers-reduced-motion:reduce)');
   const screens = {}, actions = {};
-  let cur = null, el = null, dirty = false, seen = null;
+  let cur = null, el = null, dirty = false, seen = null, args = null, trail = []; // trail: the places behind this one, for the Back button
+  const boxes = new Set(); // open dialogs
   const NAV = [['earth', 'Earth'], ['sanctum', 'Sanctum'], ['stair', 'Stair'], ['champs', 'Champs'], ['summon', 'Call'], ['goals', 'Goals'], ['letters', 'Letters']];
   const NEEDS = { sanctum: 1, summon: 1, letters: 2, goals: 3 }; // best floor cleared before a place opens
   const TRACKS = { earth: 'earth', sanctum: 'sanctum', stair: 'sanctum', champs: 'sanctum', champ: 'sanctum', summon: 'summon', under: 'sanctum', goals: 'sanctum', letters: 'sanctum' };
@@ -69,17 +70,34 @@ const UI = (() => {
   // ---- screens and navigation ----
   const floor = () => G()?.floor?.best || 0;
   const unlocked = name => !G() || floor() >= (NEEDS[name] || 0) || (name === 'letters' && G().letters?.length > 0);
-  function go(name, args) {
+  // how: 'top' forgets the way here (the nav bar), 'swap' puts this in place of what is shown, a number is where to scroll to (coming back)
+  function go(name, to, how) {
     const s = screens[name]; if (!s) { toast('That place is not open yet.'); return false; }
+    if (how === 'top') trail = [];
+    else if (cur && how === undefined && api.current !== 'battle') {
+      const i = trail.findLastIndex(p => p.name === name), plain = !Object.keys(to || {}).some(k => k !== 'do' && k !== 'id');
+      if (i >= 0 && name !== 'champ' && plain) { to = trail[i].args; how = trail[i].top; trail.length = i; } // on the way already: that is going back
+      else if (name !== api.current || name === 'champ') { trail.push({ name: api.current, args: { ...args, ...cur.state?.() }, top: el.scrollTop }); if (trail.length > 20) trail.shift(); }
+    }
+    while (name !== 'champ' && trail.length && trail[trail.length - 1].name === name) trail.pop(); // out of a fight and into the place it began: Back must not lead here again
     try { cur?.leave?.(); } catch (e) { console.error(e); }
-    api.earthOn = true; api.current = name; cur = s;
+    for (const close of [...boxes]) close(); // a dialog belongs to the place it was opened in
+    api.earthOn = true; api.current = name; cur = s; args = to;
     el = document.createElement('div'); el.className = 'screen s-' + name; $('screen').replaceChildren(el);
-    s.mount(el, args); paint(el);
+    s.mount(el, to); paint(el); if (how > 0) el.scrollTop = how;
     $('nav').querySelector(`[data-id="${name}"]`)?.classList.remove('fresh');
     $('title').textContent = s.title || 'Ten Thousand Souls'; document.body.dataset.screen = name;
-    if (name !== 'earth') play(globalThis.Story?.unlock?.(name)); // once per world, on the first visit
+    if (name !== 'earth') globalThis.Story?.unlock?.(name); // once per world: a note, never a pop-up
     api.track = TRACKS[name] || api.track; if (TRACKS[name]) Snd()?.music?.(api.track);
     hud(); return true;
+  }
+  function behind() { // what the Back button is called, or nothing
+    const last = trail[trail.length - 1]; if (!last) return '';
+    return last.name === 'champ' ? globalThis.Champs?.get(+last.args?.id)?.name.split(' ')[0] || 'Back' : NAV.find(n => n[0] === last.name)?.[1] || screens[last.name].title;
+  }
+  function back(otherwise = 'earth') {
+    const p = trail.pop(); if (!p) return api.go(otherwise, undefined, 'top');
+    return api.go(p.name, p.args, p.top || 0);
   }
   function refresh() { try { cur?.refresh?.(); } catch (e) { console.error(e); } paint(el); hud(); }
 
@@ -96,6 +114,9 @@ const UI = (() => {
     $('goal').hidden = !goal;
     if (goal) $('goal').classList.toggle('done', !!goal.done);
     if (goal) { $('goal').firstElementChild.textContent = goal.done ? 'Claim reward' : 'Next goal'; $('goaltext').textContent = goal.title; $('goalnum').textContent = !goal.done && goal.need > 1 ? `${num(goal.have)}/${num(goal.need)}` : ''; $('goalbar').style.width = Math.min(100, 100 * goal.have / (goal.need || 1)) + '%'; $('goal').title = goal.text || ''; }
+    const text = behind(), b = $('back'); b.hidden = !text || api.current === 'battle';
+    if (text && b.lastElementChild.textContent !== text) b.lastElementChild.textContent = text;
+    const n = notes().length + extra.length, nb = $('notes'); nb.hidden = !n || api.current === 'battle'; if (n) nb.lastElementChild.textContent = n;
     nav();
   }
   function nav() {
@@ -109,7 +130,7 @@ const UI = (() => {
       i.hidden = !n; i.textContent = k === 'sanctum' || k === 'goals' ? '!' : n > 9 ? '9+' : n; // nine buildings or rewards are one errand, not nine
       const here = api.current === k || (k === 'champs' && api.current === 'champ') || (k === 'sanctum' && api.current === 'under') || (k === 'stair' && api.current === 'battle');
       if (here) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
-      if (show && seen && !seen.has(k)) { b.classList.add('fresh'); toast(`${b.children[1].textContent} is now open.`, { label: 'Go', act: () => api.go(k), icon: k }); }
+      if (show && seen && !seen.has(k)) { b.classList.add('fresh'); }
     }
     if (open.size) seen = open;
   }
@@ -126,7 +147,8 @@ const UI = (() => {
     d.innerHTML = `${title ? `<h2 class="h2">${esc(title)}</h2>` : ''}<button class="x" aria-label="Close">×</button><div class="body">${html}</div>`;
     if (title) d.setAttribute('aria-label', title);
     let done = false;
-    const close = () => { if (done) return; done = true; d.close(); d.remove(); onClose?.(); };
+    const close = () => { if (done) return; done = true; boxes.delete(close); d.close(); d.remove(); onClose?.(); };
+    boxes.add(close);
     d.querySelector('.x').onclick = close;
     d.addEventListener('cancel', e => { e.preventDefault(); close(); }); d.addEventListener('close', close);
     d.addEventListener('pointerdown', e => { d.downOut = e.target === d; }); d.addEventListener('click', e => { if (e.target === d && d.downOut && !d.classList.contains('scene')) close(); }); // a scene can open under a finger: there a tap outside only moves the text on
@@ -193,21 +215,23 @@ const UI = (() => {
     });
   }
 
-  // Story scenes wait until nothing else is on screen; play() only queues.
-  const scenes = [];
-  const play = id => { if (id) scenes.push(id); };
-  function pump() {
-    if (!scenes.length || api.busy || api.current === 'battle' || document.querySelector('dialog[open]')) return;
-    const id = scenes.shift(); if (globalThis.Story?.waiting?.().includes(id)) tell(id); // unless it has been told some other way since
+  // What Ledger has to say waits behind the Notes button, so nothing ever opens by itself under a finger.
+  const notes = () => globalThis.Story?.waiting?.() || [];
+  const extra = []; // notes that are not scenes, as ready markup; gone after a reload
+  const note = html => { extra.push(html); hud(); };
+  function read() {
+    const ids = notes(), more = extra.splice(0); if (!ids.length && !more.length) return;
+    modal({ title: 'Notes from Ledger', cls: 'notes', html: `<canvas class="noteface" width="200" height="220" data-art="ledger:plain"></canvas><div class="list">${more.map(h => `<div class="note">${h}</div>`).join('')}${ids.map(id => `<div class="note">${Story.scene(id).map(l => `<p>${l.who && l.who !== 'Ledger' ? `<b>${esc(l.who)}:</b> ` : ''}${esc(l.text)}</p>`).join('')}</div>`).join('')}</div>` });
+    for (const id of ids) Story.heard(id, Date.now());
+    api.save(); hud();
   }
+  // 'sanctum:forge' is the Sanctum with the forge open
+  const follow = (where, to) => { const [name, sheet] = where.split(':'); return api.go(name, sheet ? { ...to, sheet } : to); };
   // show a scene now; null if there is no such scene
   function tell(id) {
     const lines = globalThis.Story?.scene?.(id);
     return lines?.length ? scene(lines).then(() => { globalThis.Story.heard(id, Date.now()); api.save?.(); }) : null; // saved, or a reload would tell it again
   }
-  // may Ledger explain something? Not before a waiting scene (they wait outside the battle screen), over a dialog, a fight, a letter, a descent or somebody typing
-  const quiet = () => !api.busy && !document.querySelector('dialog[open]') && !document.activeElement?.matches('input, textarea, select')
-    && (api.current === 'battle' ? !!globalThis.ArenaView?.calm() : !scenes.length && !['under', 'letters'].includes(api.current));
 
   // ---- settings ----
   function settings() {
@@ -222,10 +246,10 @@ const UI = (() => {
     b.onclick = () => { if (!armed) { armed = true; b.textContent = 'Yes, erase this world for good'; b.classList.add('danger'); return; } m.close(); api.newWorld(); };
   }
 
-  Object.assign(actions, { 'ui-settings': settings, 'ui-go': b => api.go(b.dataset.id, { ...b.dataset }), 'ui-champ': b => api.go('champ', { id: b.dataset.id }), 'ui-goal': () => {
+  Object.assign(actions, { 'ui-settings': settings, 'ui-back': () => back(), 'ui-notes': read, 'ui-go': b => b.closest('#nav') ? api.go(b.dataset.id, undefined, 'top') : follow(b.dataset.id, { ...b.dataset }), 'ui-champ': b => api.go('champ', { id: b.dataset.id }), 'ui-goal': () => {
     const q = Meta()?.nextGoal?.(); if (!q) return;
-    if (!q.done) return q.go && api.go(q.go);
-    const got = Meta().claimMain(); if (got) { api.save(); reward(got, q.title).then(refresh); }
+    if (!q.done) return q.go && follow(q.go);
+    const got = Meta().claimMain(); if (got) { api.save(); Snd()?.play?.('claim'); fly($('goal'), got); toast(`${q.title}: done.`); refresh(); }
   } });
   document.addEventListener('click', e => {
     const b = e.target.closest?.('[data-do]'); if (!b || b.disabled) return;
@@ -240,12 +264,12 @@ const UI = (() => {
     if (first) go(first); else { $('screen').innerHTML = '<p class="empty">The world is turning, but there is no window onto it yet.</p>'; hud(); }
   }
   // called a few times a second by the main loop
-  function pulse() { pump(); if (dirty && api.current !== 'battle') { dirty = false; refresh(); } else hud(); }
+  function pulse() { if (dirty && api.current !== 'battle') { dirty = false; refresh(); } else hud(); }
 
-  const api = {
-    earthOn: true, busy: false, play, tell, quiet, frac: 0, current: null, track: 'earth',
+  const api = { behind, note,
+    earthOn: true, busy: false, tell, frac: 0, current: null, track: 'earth',
     screen: (name, def) => { screens[name] = def; }, on: (name, fn) => { actions[name] = fn; },
-    tick: (dt, now) => cur?.tick?.(dt, now), go, refresh, pulse, start, unlocked,
+    tick: (dt, now) => cur?.tick?.(dt, now), go, back, follow, refresh, pulse, start, unlocked,
     esc, num, pair, stars, grade, marks, feels, toBed, icon, champCard, paint, html, toast, modal, confirm, scene, reward, fly,
     save: () => {}, newWorld: () => {}, adopt: () => {}, // filled in by main.js, which owns storage
   };

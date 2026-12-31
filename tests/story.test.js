@@ -92,19 +92,19 @@ S.g.story.seen = {};
 assert.equal(Story.unlock('letters'), 'unlock-letters'); assert.equal(Story.unlock('letters'), null); assert.equal(Story.unlock('earth'), null);
 assert.equal(Story.onFloor(1, true), 'act1-arrive'); assert.equal(Story.onFloor(1, true), null); assert.equal(Story.onFloor(9, false), null);
 assert.equal(Story.onFloor(9, true), 'act1-boss'); assert.equal(Story.onFloor(10, true), 'act1-after'); assert.equal(Story.onFloor(5, true), null); assert.equal(Story.onFloor(110, true), null);
-assert.deepEqual(Story.waiting().filter(x => x.startsWith('act')), ['act1-arrive', 'act1-boss', 'act1-after'], 'kept until they are closed'); Story.heard('act1-boss', 0); assert(!Story.waiting().includes('act1-boss') && Story.waiting().includes('act1-after')); assert.equal(Story.onFloor(9, true), null);
+assert.deepEqual(Story.waiting().filter(x => x.startsWith('act')), ['act1-arrive', 'act1-boss', 'act1-after', 'act2-arrive'], 'kept until they are closed'); assert(Story.waiting().includes('lesson-powers') && Story.waiting().includes('lesson-refuse'), 'lessons wait among the notes, nothing opens in a fight'); Story.heard('act1-boss', 0); assert(!Story.waiting().includes('act1-boss') && Story.waiting().includes('act1-after')); assert.equal(Story.onFloor(9, true), null);
 read(); assert.equal(Story.onFloor(100, true), 'act10-after');
 const end = S.g.letters.at(-1); assert.equal(end.family, 'landing'); assert.equal(end.choices.length, 3); clean(end.body, 'landing');
 assert(Story.choose(end.id, 0, now)); assert(S.g.story.flags['ending-stay']);
 
 // how things work: told once each, about somebody it happened to, one at a time, and not before the first floor
 {
-  const was = S.g.champs, base = { morale: 80, train: { atk: 0 }, scars: [], knows: {}, fought: 0, climbs: 1 }; S.g.story.seen = {}; S.g.story.taught = 0; S.g.letters = []; S.g.party = [];
+  const was = S.g.champs, base = { morale: 80, train: { atk: 0 }, scars: [], knows: {}, fought: 0, climbs: 1 }; S.g.story.seen = {}; S.g.story.waiting = []; S.g.story.taught = 0; S.g.letters = []; S.g.party = [];
   const mk = (id, name, o) => ({ ...base, id, name, ...o }), cast = [mk(1, 'Ana B', { train: { atk: 0.2 } }), mk(2, 'Bo C', { fought: 2 }), mk(3, 'Cy D', { knows: { reedling: 3 } }), mk(4, 'Di E', { taught: 1 }), mk(5, 'Ed F', { scars: [{ k: 'knee' }] }), mk(6, 'Flo G', { vow: { k: 'floor' } }), mk(7, 'Gus H', { low: 1 }), mk(8, 'Hal I', { arena: 1 }), mk(9, 'Ida J', { foe: 1 }), mk(10, 'Jo K', {})];
   S.g.champs = Object.fromEntries(cast.map(c => [c.id, c])); Object.assign(Champs, { green: c => c.low ? 0.2 : 0, training: c => !!c.arena, ready: () => '' }); globalThis.Life = { rival: id => S.g.champs[id].foe ? {} : null };
   S.g.letters.push({ id: 'n', from: { cid: 10 }, news: { k: 'death' }, chosen: null, read: false }); S.g.champs[10].news = [{ k: 'death' }];
   const best = S.g.floor.best; let t = 1e12; S.g.floor.best = 0; assert.equal(Story.lesson(t), null); S.g.floor.best = 5;
-  const told = {}; for (let i = 0; i < 40; i++) { const id = Story.lesson(t), again = Story.lesson(t + 1000); assert.equal(again && id, null, 'two at once'); if (id) { assert(!told[id], 'twice ' + id); told[id] = Story.scene(id).map(x => x.text).join(' '); assert(!S.g.story.seen[id], 'told before it was closed'); if (i % 2 === 0) Story.heard(id, t); else delete told[id]; } t += 60000; }
+  const told = {}; for (let i = 0; i < 40; i++) { const id = Story.lesson(t), again = Story.lesson(t + 1000); assert.equal(again && id, null, 'two at once'); if (id) { assert(!told[id], 'twice ' + id); told[id] = Story.scene(id).map(x => x.text).join(' '); assert(Story.waiting().includes(id), 'no note'); assert.equal(Story.lesson(t + 1e6), null, 'a second one before the first is read'); Story.heard(id, t); } t += 60000; }
   const whom = { green: 'Gus', news: 'Jo', vow: 'Flo', scar: 'Ed', feud: 'Ida', skill: 'Di', training: 'Ana', battles: 'Bo', known: 'Cy', arena: 'Hal' };
   for (const k in whom) assert(told['lesson-' + k]?.includes(whom[k]), k + ': ' + told['lesson-' + k]);
   assert.equal(Object.keys(told).length, Object.keys(D.SCENES).filter(k => k.startsWith('lesson-') && !/powers|refuse/.test(k)).length, 'a lesson nobody ever hears');

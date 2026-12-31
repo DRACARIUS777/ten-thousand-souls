@@ -97,7 +97,7 @@
   UI.on('st-tab', b => show(b.dataset.tab));
   UI.on('st-decree', b => paid(b, M().claimDaily(+b.dataset.id)));
   UI.on('st-chest', b => paid(b, M().claimChest(), 'The decree chest'));
-  UI.on('st-main', b => paid(b, M().claimMain(), 'One step further'));
+  UI.on('st-main', b => paid(b, M().claimMain()));
   UI.on('st-ach', b => paid(b, M().claimAch(b.dataset.id)));
   UI.on('st-all', b => {
     const sum = {};
@@ -129,9 +129,9 @@
       root = el;
       el.innerHTML = `<div class="st-goals"><div class="tabs" role="tablist">${TABS.map(([k, label]) => `<button role="tab" data-do="st-tab" data-tab="${k}">${label}</button>`).join('')}</div><div class="st-body"></div></div>`;
       if (!M()) return;
-      show(args?.tab || tab);
+      show(args?.tab || 'decrees');
     },
     refresh: () => { if (M() && root) render(); },
-    leave() { root = null; armed = false; },
+    state: () => ({ tab }), leave() { root = null; armed = false; },
   });
 }

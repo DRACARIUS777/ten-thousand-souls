@@ -72,7 +72,7 @@ const Balance = (() => {
     // faith from Earth for each real minute of play; belief is the average over cities, 0-100
     faithRate: belief => 3 + belief * 0.35, offlineShare: 0.6, startBelief: 12, start: { faith: 250, essence: 40, ore: 20, sigil: 1, echo: 0 },
     call: { one: 120, ten: 1080, odds: [0.62, 0.28, 0.085, 0.015], extra: [0.35, 0.35, 0.2, 0.08, 0.02], /* stars of potential on top of the ones they arrive with */ pityThree: 10, pityFour: 50 },
-    building: (k, lvl) => ({ faith: Math.round(180 * Math.pow(1.75, lvl)), ore: Math.round(12 * Math.pow(1.7, lvl)) }), // price of going from lvl to lvl + 1
+    building: (k, lvl) => { const part = k === 'houses' ? 0.6 : 1; return { faith: Math.round(180 * Math.pow(1.75, lvl) * part), ore: Math.round(12 * Math.pow(1.7, lvl) * part) }; }, // price of going from lvl to lvl + 1; beds come cheaper
     miracle: { heal: 20, gift: 15, match: 40, job: 10, move: 25, power: 150, festival: 120 }, // faith price of kind acts; cruel ones are free but cost Grace
     miracleBelief: { perAct: 1.5, perCityPerHour: 6 }, // real hours; stops belief being farmed by clicking
     breachMinutes: 25, // real minutes of open play between breaches, longer after floors are cleared

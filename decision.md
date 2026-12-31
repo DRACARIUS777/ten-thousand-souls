@@ -384,3 +384,32 @@ Both were found by the full play test and are older than the last changes.
 - **The story hears of a death that is settled at the next start.** It only began to listen a second after the start, and a fight cut off by closing the page is settled before that. So the family never wrote, and the first death had no scene. Now it listens before that fight is settled (`Story.hook` in `main.js`).
 Rejected: forbidding the Stair during a descent (it was allowed on purpose, and a rule against it would only hide the mistake), and paying the loot of a dead party (the others were never down there).
 Left as it is: closing the page during a floor's opening scene is not a retreat, because the fight has not begun.
+
+## 2026-12-31: A paper theatre instead of comic print
+The player said the game looked machine-made: black outlines, bright flat colours, rounded boxes with a hard shadow, an island of nine buildings in a grid.
+- Everything is now cut paper on a dark stage. Pieces have soft shadows, fibres and slightly crooked edges, and no outlines. People are jointed puppets with brass pins. The top bar is a curtain, resources hang from it on tags. The Sanctum is a village on three terraces with paths, and nothing in it lines up.
+- The drawing primitives in `art.js` changed, so all 58 enemies, the bosses, the legends and the scenes changed with them, without being drawn again one by one. No picture files, so the game still starts from one HTML file.
+- One theme only. A light and a dark version of the same screens meant neither was really chosen.
+- Text colours come from the surface it lies on (`base.css`), so a new panel cannot end up with unreadable words.
+The price: a piece with a blurred shadow takes longer to paint the first time. Pieces are painted once and kept (up to 96 MB instead of 60), after which twenty people in a fight cost about 2.8 ms a frame against 1.8 before. Figures as small as in a fight get a plain shadow without blur: with it the same fight took 8 ms, because pieces pushed out of the store had to be blurred again. Effects in flight have no shadow.
+Rejected: painted pictures (hundreds of files, and new enemies would need a painter), pixel art (letters and faces get too small on a phone), keeping the outlines with calmer colours (still the same look).
+
+## 2026-12-31: Nothing pops up, and Back goes back
+Giving a champion a job led to the Sanctum, the Staff list, the job, the person again. Scenes and rewards opened by themselves and had to be closed.
+- A job is chosen on the champion's own page: two taps, and you are still there. A full party asks who makes room in the same place.
+- Back in the top bar says where it leads and restores tab, sheet and scroll position. The nav bar starts afresh. A sheet opened from elsewhere has its own Back button, since it covers the top bar.
+- Ledger's scenes, lessons and first visits wait under Notes. Only the opening, results and what you tapped open a box.
+- The scenes and lessons of the Stair wait among the notes as well. The two about god powers used to open at the start of floors 2 and 6; their notes now come after floors 1 and 5.
+- "While you were away" opens when the game is opened. If the tab only slept, it waits under Notes.
+- Claims pay with flying coins and a line of text. A building's sheet stays open after an upgrade, and goals lead to the sheet they are about.
+Rejected: the browser's own back button (the game also runs from a file, and leaving the page in a fight is a retreat), and a queue that shows pop-ups at quiet moments (that was the old way, and quiet moments are when people tap).
+
+## 2026-12-31: More kinds of fighter, one job per building, houses
+- **Four classes**: brawler, digger, trapper, piper, each with a class skill, an ultimate and two skills of its own. The older eight got two skills of their own as well, so what somebody learns depends on what they are. Brawler and trapper first won far more on floors 12 and 15 than the classes they replace, mostly by stunning. Their stuns are shorter now and both have less health.
+- **Two boosts of one kind from the same person**: the stronger one counts and the weaker one waits. Before, a weaker tune replaced a better one, and a digger's ordinary blow undid their own best skill.
+- **Gifts**: about one soul in three is good at some part of fighting, whatever job they had. It comes from the seed, so people in old saves have it too.
+- **One post per building.** Twelve posts shared nine buildings; the cook, the housekeeper and the storekeeper had none of their own. They got the Kitchen, the Houses and the Storehouse. Posts keep their ids and order, because a person's talent is a number into that list. Old saves get the three buildings at level 1.
+- **Houses** give 6 beds a level and cost 60% of a usual building. With the Barracks that is up to 112 beds instead of 52.
+- **Where people are**: they stand at the building they work, sleep, train or heal in.
+Measured with 96 simulated worlds: no floor under 40%, and 8 worlds stuck below floor 30 within the time given. The old game with the same simulated player leaves 10. The simulated player had to learn one thing for that: with more people called early it kept attacking at half the advised power, and 4 to 5 worlds out of 24 got stuck. It now farms first when below 60%, which the floor page advises too ("They may not come back"). A player who ignores that can still ruin a world a little sooner than before, since more beds make it easier to spend everything on calls.
+Rejected: fewer jobs (the jobs are what the idle people do), and beds only in the Barracks with bigger numbers (nothing to see, nothing to build).

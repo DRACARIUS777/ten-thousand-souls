@@ -23,10 +23,10 @@ function fighters(n, seed) {
     const s = Balance.champ(t.lvl, t.star), c = H.CLASSES[cls], star = Math.floor(t.star) + (i / t.party < t.star % 1 ? 1 : 0);
     const skills = [own(cls, 'class')];
     // the third star teaches one; assume battles have taught a first by floor 20 and a second by 40
-    const back = c.range > 100, pool = ANY.filter(id => !(back && H.SKILLS[id].fx.target === 'self'));
+    const back = c.range > 100, pool = ANY.filter(id => (!H.SKILLS[id].cls || H.SKILLS[id].cls === cls) && !(back && H.SKILLS[id].fx.target === 'self'));
     for (let j = 0; j < (star >= 3) + (n >= 20) + (n >= 40); j++) skills.push(pool[(seed * 7 + i + j * 9) % pool.length]);
     if (star >= 5) skills.push(own(cls, 'ult'));
-    return { id: i + 1, name: cls, cls, star, lvl: t.lvl, row: c.range > 100 ? 2 : cls === 'lancer' || cls === 'shade' ? 1 : 0, morale: 70, loyalty: 60, bonds: { 1: 50 }, traits: ['brave', 'curious'],
+    return { id: i + 1, name: cls, cls, star, lvl: t.lvl, row: c.row, morale: 70, loyalty: 60, bonds: { 1: 50 }, traits: ['brave', 'curious'],
       stats: { ...s, hp: Math.round(s.hp * c.hp * kit), atk: s.atk * c.atk * kit, def: s.def * c.def * kit, spd: s.spd * c.spd, range: c.range, haste: c.haste }, skills };
   });
 }
@@ -253,5 +253,14 @@ for (const r of rows) {
     const open = mk(), r = run(open); assert(!r.win && open.prop.hp <= 0 && open.t < 60 && !r.dead.length, open.prop.kind + ' never broke');
     const held = mk(); held.held = true; run(held); assert.strictEqual(held.prop.hp, held.prop.max, 'a taunt keeps them off the ' + held.prop.kind);
   }
+}
+// a weaker tune from the same piper must not take the better one away
+{
+  const mk = (id, cls, skills) => ({ id, name: cls, cls, star: 5, lvl: 30, row: 1, morale: 70, loyalty: 70, bonds: {}, traits: [], stats: { hp: 4000, atk: 100, def: 20, spd: 60, crit: 0, critDmg: 1.5, range: 250, haste: 1 }, skills });
+  const b = Arena.make({ floor: 12, party: [mk(1, 'piper', ['encore', 'march']), mk(2, 'warden', [])], seed: 5, powers: [] }), piper = b.units.find(u => u.cls === 'piper'), other = b.units.find(u => u.cls === 'warden');
+  for (let i = 0; i < 60; i++) Arena.step(b);
+  for (const u of b.units) if (u.side === 'them') { u.hp = u.max = 1e6; u.stats.atk = 1; }
+  let both = false; for (let i = 0; i < 60; i++) { if (i % 20 === 0) piper.energy = 100; Arena.step(b); const l = other.buffs.filter(f => f.k === 'atk' && f.by === piper.uid).map(f => f.v); both ||= l.includes(0.28) && l.includes(0.14); }
+  assert(both, 'the stronger tune stays while the weaker one runs');
 }
 console.log('arena ok');

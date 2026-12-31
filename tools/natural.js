@@ -37,7 +37,7 @@ module.exports = async ({ page }) => {
     if (s.goal?.id === 'letter' && s.best >= 2) {
       await nav('letters'); if (await has('.s-letters [data-do]')) { await click('.s-letters [data-do]'); await page.wait(300); if (await has('.ea-paper button[data-do]:not([data-do*=back])')) await click('.ea-paper button[data-do]:not([data-do*=back])'); await clear(); }
     }
-    const want = { forge: 'forge', beds: 'barracks', yard: 'yard' }[s.goal?.id];
+    const want = { forge: 'forge', beds: 'houses', yard: 'yard' }[s.goal?.id];
     if (want && await ev(`!Meta.canBuild('${want}')`)) await build(want);
     s = await see();
     while (s.jobs.length && s.champs.filter(c => c.free && !c.party && c.soul).length > 3) { // the bench keeps house
@@ -49,7 +49,7 @@ module.exports = async ({ page }) => {
       if (s.deeds) { await nav('goals'); await click('[data-do=st-tab][data-tab=ach]'); await click('[data-do=st-all]'); await first('deeds'); await clear(); }
       for (let i = 0; i < 4 && (s = await see()).dust >= 100; i++) { await nav('summon'); await click('[data-do=su-tab][data-id=legends]'); await first('legends'); await click(`[data-do=su-legend][data-id="${s.dust >= 1000 ? 10 : 1}"]`); await page.wait(400); await first('legend'); await clear(); }
       for (let i = 0; i < 3; i++) {
-        const k = await ev(`return Object.keys(MetaData.BUILDINGS).filter(k => !Meta.canBuild(k) && (k !== 'barracks' || Champs.cap() - Champs.beds() < 3) && Sim.S.g.res.faith - Meta.buildCost(k).faith > 250).sort((a, b) => Meta.buildCost(a).faith - Meta.buildCost(b).faith)[0] || ''`);
+        const k = await ev(`return Object.keys(MetaData.BUILDINGS).filter(k => !Meta.canBuild(k) && (!['barracks', 'houses'].includes(k) || Champs.cap() - Champs.beds() < 3) && Sim.S.g.res.faith - Meta.buildCost(k).faith > 250).sort((a, b) => Meta.buildCost(a).faith - Meta.buildCost(b).faith)[0] || ''`);
         if (!k || !await build(k)) break;
       }
       s = await see(); const up = s.worn.filter(x => x.ore <= s.ore && x.faith <= s.faith - 250).sort((a, b) => a.ore - b.ore).slice(0, 4);

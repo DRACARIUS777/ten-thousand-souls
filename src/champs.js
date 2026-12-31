@@ -28,7 +28,7 @@ const Champs = (() => {
   const cap = () => 12 + (M()?.effect ? bonus('rosterCap') : 4 * (G().build.barracks || 0));
   const beds = () => list(c => c.kind === 'soul').length; // legends live elsewhere: an old collection must not block the Call
   const partyMax = () => B().partyMax(G().floor.best);
-  const rowOf = cls => cls === 'warden' || cls === 'blade' ? 0 : cls === 'lancer' || cls === 'shade' ? 1 : 2;
+  const rowOf = cls => H().CLASSES[cls].row;
 
   // Unhappy on Earth, and no child to go back to: they would rather stay. Answers a key of HeroData.STAYS, or '' for somebody who wants to go home.
   function homesick(p) {
@@ -52,7 +52,7 @@ const Champs = (() => {
   const room = star => star < 3 ? 2 : 3; // a place is kept free for the one the third star teaches
   function lessons(c) { // what they could still learn. Nobody reaches the back row, so what only helps yourself is wasted there
     const all = H().SKILLS, back = rowOf(c.cls) === 2;
-    return Object.keys(all).filter(id => all[id].kind === 'any' && !all[id].gear && !c.skills.includes(id) && !(back && all[id].fx.target === 'self'));
+    return Object.keys(all).filter(id => all[id].kind === 'any' && (!all[id].cls || all[id].cls === c.cls) && !all[id].gear && !c.skills.includes(id) && !(back && all[id].fx.target === 'self'));
   }
   function learn(c) {
     const pool = lessons(c);
@@ -149,6 +149,7 @@ const Champs = (() => {
 
   // ---- what fighting teaches ----
   const adept = c => Object.keys(H().ADEPT)[Math.floor(c.seed / 997) % 15] || null; // from the seed, so it is born with them and old saves have it
+  const gift = c => c.kind === 'soul' ? Object.keys(H().GIFTS)[Math.floor(c.seed / 100003) % 16 - 10] || null : null; // good in a fight from birth; the seed again
   // battle experience. Levels can be bought, this cannot. A save from before it existed counts as usual for the level
   const fought = c => c.fought ??= Math.max(B().exp.need(c.lvl), (c.climbs || 0) / 2);
   const rank = c => B().exp.ranks.filter(n => fought(c) >= n).length;
@@ -226,6 +227,7 @@ const Champs = (() => {
       const tr = D.TRAITS[t];
       if (tr && (!tr.when || met[tr.when])) for (const k in tr.stats) add(k, tr.stats[k]);
     }
+    if (gift(c)) { const own = D.GIFTS[gift(c)][2]; for (const k in own) add(k, own[k]); }
     const close = Math.min(0.12, bonds.reduce((s, v) => s + v / 100 * 0.04, 0));
     pct.atk += close; pct.def += close;
     if (peak) ; else if (c.morale >= 75) pct.atk += 0.05; else if (c.morale < 25) { pct.atk -= 0.15; pct.def -= 0.1; }
@@ -447,6 +449,24 @@ const Champs = (() => {
     if (c.morale < 25 && c.loyalty < 70) return 'Refuses to go. Morale is too low.';
     return '';
   }
+  // where somebody is right now. at: the Sanctum building they are found in, or 'gate' (the foot of the Stair), or '' when they are not there at all
+  function where(c, now = G().seen) {
+    const built = k => G().build[k] > 0, at = (k, text) => ({ at: k, text });
+    const until = t => { const m = Math.max(1, Math.ceil((t - now) / 60000)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; };
+    if (c.busy === 'exped') { const e = G().exped.find(x => x.champs.includes(c.id)), k = e && globalThis.MetaData?.EXPEDS.find(x => x.id === e.kind); return { at: '', text: `On an errand${k ? ': ' + k.name : ''}${!e ? '' : e.end > now ? `, back in ${until(e.end)}` : ', back and waiting to be collected'}` }; }
+    if (c.busy === 'visit') return { at: '', text: `Visiting home, back in ${until(c.back)}` };
+    if (descending(c.id)) return { at: '', text: 'In the Undercroft' };
+    if (c.busy === 'post') { const p = M().postHeld(c.id); return at(p.at, `Working as the ${p.name.toLowerCase()}`); }
+    if (c.busy === 'bed') return at('infirmary', `Sick in bed, ${until(c.sick)} to go`);
+    if (c.wound > now) return at('infirmary', `Healing a wound, ${until(c.wound)} to go`);
+    if (c.away > now) return at('infirmary', `Recovering, ${until(c.away)} to go`);
+    if (c.kind === 'legend' && ['earth', 'out'].includes(Si().S.roster[c.key]?.st)) return { at: '', text: 'On Earth' };
+    if (G().party.includes(c.id)) return at('gate', 'With the party, at the foot of the Stair');
+    if (c.morale < 45 && built('tavern')) return at('tavern', 'Being cheered up');
+    if (training(c)) return at('yard', 'Practising alone in the arena');
+    const spots = [['yard', 'Keeping in practice'], ['houses', 'Resting at home'], ['kitchen', 'Having something to eat'], ['yard', 'Hitting a straw dummy'], ['library', 'Reading'], ['houses', 'Asleep'], ['tavern', 'Having a drink'], ['barracks', 'Playing cards on a bunk']].filter(s => built(s[0]));
+    return at(...spots[(c.id * 7 + Math.floor(now / 600000)) % spots.length]); // somewhere else every ten minutes
+  }
   function bestParty(now = G().seen) { // only says who would go; the floor page asks it too
     const max = partyMax(), out = [], worth = c => power(c.id) * (F()?.is(c, 'unwilling') || F()?.is(c, 'sick') ? 0.85 : 1); // left at home unless clearly the better choice
     const pool = list(c => !ready(c.id, now)).sort((a, b) => worth(b) - worth(a));
@@ -500,7 +520,7 @@ const Champs = (() => {
     return pick(ok).replace(/\b([Aa]) \{job\}/g, (_, a) => a + (/^[aeiou]/.test(job) ? 'n ' : ' ') + job).replace(/\{(\w+)\}/g, (_, k) => fill[k]);
   }
 
-  return { call, callFree, callNamed, addLegend, syncLegends, get, list, cap, beds, stats, power, ceiling, partyPower, xpNeed, giveXp, feed, promoteCost, canPromote, promote, trial, adept, limit, trained, nextSkill, lessons, practise, stays, settled, drives, training, trainAlone, descending, fought, rank, green, known, full: id => extras(get(id)) >= room(get(id).star),
+  return { call, callFree, callNamed, addLegend, syncLegends, get, list, cap, beds, stats, power, ceiling, partyPower, xpNeed, giveXp, feed, promoteCost, canPromote, promote, trial, adept, limit, trained, nextSkill, lessons, gift, where, practise, stays, settled, drives, training, trainAlone, descending, fought, rank, green, known, full: id => extras(get(id)) >= room(get(id).star),
     offer, release, kill, wound, morale, loyal, bond, equip, unequip, makeGear, upgradeGear, salvage, setParty, partyMax, bestParty, autoParty, ready, fighter, line };
 })();
 globalThis.Champs = Champs;

@@ -14,7 +14,7 @@ function finite(o, path = 'g') {
 
 // ---- tables ----
 assert(D.MAIN.length >= 45, 'main ' + D.MAIN.length);
-assert(D.DAILY.length >= 25); assert(D.ACH.length >= 70, 'ach ' + D.ACH.length); assert(Object.keys(D.BUILDINGS).length === 9);
+assert(D.DAILY.length >= 25); assert(D.ACH.length >= 70, 'ach ' + D.ACH.length); assert(Object.keys(D.BUILDINGS).length === 12); assert.deepEqual(D.POSTS.map(p => p.at).sort(), Object.keys(D.BUILDINGS).sort(), 'one job for each building');
 assert(D.LAWS.length === 14); assert(D.PERKS.length >= 20); assert(D.EXPEDS.length >= 12); assert(D.GIFTS.length === 28);
 assert(D.ALIGN.grace.length === 5 && D.ALIGN.dread.length === 5);
 for (const list of [D.MAIN, D.DAILY, D.ACH, D.EXPEDS, D.LAWS, D.PERKS]) assert.equal(new Set(list.map(x => x.id)).size, list.length, 'duplicate id');
@@ -58,7 +58,7 @@ assert(Champs.get(first).lvl > 1, 'yard pays out');
 assert.equal(Meta.nextGoal().id, 'beds');
 Meta.gain({ faith: Balance.call.ten }); assert(Champs.call(10, now), 'the free ten-call'); // granted by the opening flow
 assert.equal(Meta.badges(now).summon, 0, 'no room for ten yet');
-assert(Meta.build('barracks') && Meta.build('barracks')); assert(Meta.claimMain());
+{ const beds = Champs.cap(); assert(Meta.build('houses') && Meta.build('houses')); assert.equal(Champs.cap(), beds + 12, 'every level of the Houses is six beds'); } assert(Meta.claimMain());
 console.log('faith left with room for ten more: ' + Math.floor(G.res.faith));
 assert(Champs.call(10, now), 'first bought ten-call');
 
@@ -164,7 +164,7 @@ const reach = (key, need) => {
 };
 while (G.quests.main < D.MAIN.length) {
   const g = Meta.nextGoal(), step = D.MAIN[G.quests.main];
-  assert(['earth', 'sanctum', 'stair', 'champs', 'summon', 'goals', 'letters'].includes(g.go), g.go);
+  assert(['earth', 'sanctum', 'stair', 'champs', 'summon', 'goals', 'letters'].includes(g.go.split(':')[0]) && (!g.go.includes(':') || g.go.endsWith(':errands') || D.BUILDINGS[g.go.split(':')[1]]), g.go);
   if (!g.done) reach(step.stat, step.need);
   assert(Meta.claimMain(), 'stuck at ' + g.id);
 }

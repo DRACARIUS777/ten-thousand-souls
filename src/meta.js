@@ -26,7 +26,7 @@ const Meta = (() => {
     const b = globalThis.Balance;
     return { v: 1, born: now, seen: now, res: { ...b.start }, align: 0, belief: Array(24).fill(b.startBelief), laws: [], breach: { left: b.breachMinutes * MIN, count: 0 },
       champs: {}, order: [], staff: {}, nextId: 1, dead: [], party: [], formation: {}, gear: {}, nextGear: 1, floor: { best: 0, stars: {}, tries: {}, fails: {} },
-      build: { circle: 1, barracks: 1, yard: 1, infirmary: 1, forge: 0, tavern: 0, library: 0, memorial: 1, altar: 1 },
+      build: { circle: 1, barracks: 1, houses: 1, kitchen: 1, storehouse: 1, yard: 1, infirmary: 1, forge: 0, tavern: 0, library: 0, memorial: 1, altar: 1 },
       pity: { three: 0, four: 0 }, calls: 0, exped: [], nextExped: 1,
       quests: { main: 0, daily: { day: '', list: [], chest: false }, ach: {}, gifts: { last: '', n: 0 } },
       titan: { week: '', best: 0, tries: 0, claimed: [] }, letters: [], story: { flags: {}, seen: {} }, codex: { enemies: {}, legends: {}, places: {} },
@@ -468,8 +468,8 @@ const Meta = (() => {
     const goals = (nextGoal().done ? 1 : 0) + d.list.filter(q => q.done && !q.claimed).length + (!d.chest && d.list.length && d.list.every(q => q.done) ? 1 : 0)
       + achievements().filter(a => a.done && !a.claimed).length + (gift(now).available ? 1 : 0) + titan(now).tiers.filter(t => t.reached && !t.claimed).length;
     return {
-      sanctum: Object.keys(D().BUILDINGS).filter(k => !canBuild(k)).length,
-      champs: (C()?.canPromote ? list.filter(c => C().canPromote(c.id) === '').length : 0) + G.exped.filter(e => e.end <= now).length,
+      sanctum: Object.keys(D().BUILDINGS).filter(k => !canBuild(k)).length + G.exped.filter(e => e.end <= now).length, // finished errands are collected there
+      champs: C()?.canPromote ? list.filter(c => C().canPromote(c.id) === '').length : 0,
       summon: list.length + 10 <= 12 + effect('rosterCap') && G.res.faith >= one * 9 ? 1 : 0, // ten cost nine
       stair: 0,
       goals: goals + (G.floor.best >= 5 && !G.titan.tries ? 1 : 0), // an untried Titan

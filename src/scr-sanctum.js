@@ -1,22 +1,25 @@
 // The floating island: tap a building for its sheet, or a wandering champion for a word.
 {
   const G = () => Sim.S.g, Meta = () => globalThis.Meta, Data = () => globalThis.MetaData, esc = s => UI.esc(s), sound = (n, o) => globalThis.Sound?.play?.(n, o);
-  const KEYS = ['circle', 'barracks', 'yard', 'infirmary', 'forge', 'tavern', 'library', 'memorial', 'altar'];
+  const KEYS = Object.keys(globalThis.MetaData.BUILDINGS), GATE = 'gate', TITLES = { errands: 'Errands', staff: 'Staff', people: 'Who is where' };
   const nameOf = k => Data()?.BUILDINGS[k]?.name || k[0].toUpperCase() + k.slice(1), lvlOf = k => G().build[k] || 0, eff = n => Meta()?.effect?.(n) || 0, first = n => n.split(' ')[0];
-  let root = null, cv = null, W = 0, H = 0, spots = {}, walkers = [], sheet = null, fx = null, t = 0, second = 0, bubble = null, ro = null, trip = null, hiring = null;
+  let root = null, cv = null, W = 0, H = 0, spots = {}, walkers = [], crowd = '', sheet = null, fx = null, t = 0, second = 0, bubble = null, ro = null, trip = null, hiring = null;
   const crew = new Set();
 
   const mins = ms => ms <= 0 ? 'done' : ms < 3600000 ? Math.ceil(ms / 60000) + ' min' : Math.floor(ms / 3600000) + ' h ' + Math.floor(ms % 3600000 / 60000) + ' min';
   const left = end => `<b data-left="${end}">${mins(end - Date.now())}</b>`;
   const face = c => `<canvas class="sc-thumb" width="48" height="54" data-art="champ:${c.id}"></canvas>`;
   const bar = v => `<span class="bar"><i style="width:${Math.min(100, v)}%"></i></span>`;
-  const champRow = (c, text) => `<div class="item">${face(c)}<span class="sc-grow"><b>${esc(c.name)}</b><br><small>${text}</small></span></div>`;
+  const champRow = (c, text) => `<div class="item"><button class="sc-link" data-do="ui-champ" data-id="${c.id}">${face(c)}<b>${esc(c.name)}</b></button><span class="sc-grow"><small>${text}</small></span></div>`;
+  const at = k => Champs.list(c => Champs.where(c, Date.now()).at === k);
   const spare = () => Champs.list(c => !G().party.includes(c.id) && !c.busy);
 
   // ---- what each building does, beyond its numbers ----
   const BODY = {
     circle: () => '<p><button class="btn go" data-sa="go" data-id="summon">Make a Call</button></p>',
-    barracks: () => `<p>${Champs.beds()} of ${Champs.cap()} beds taken.</p><p><button class="btn" data-sa="go" data-id="champs">See who sleeps here</button></p>`,
+    barracks: () => `<p><b>${Champs.beds()} of ${Champs.cap()}</b> beds taken in the whole Sanctum. The Houses add more, for less.</p>`,
+    houses: () => `<p><b>${Champs.beds()} of ${Champs.cap()}</b> beds taken in the whole Sanctum: 12 to begin with, ${Data().BUILDINGS.barracks.fx(lvlOf('barracks')).rosterCap} in the Barracks, ${Data().BUILDINGS.houses.fx(lvlOf('houses')).rosterCap} here.</p>`,
+    kitchen: () => '', storehouse: () => '',
     yard: () => `<p>Resting champions earn <b>${eff('yardXp')}</b> XP a minute.</p><div class="list">${spare().slice(0, 12).map(c => champRow(c, `Level ${c.lvl} ${bar(100 * c.xp / Champs.xpNeed(c.lvl))}`)).join('') || '<p class="empty">Everyone is busy.</p>'}</div>`,
     infirmary: () => { const now = Date.now(), sick = Champs.list(c => c.wound > now || c.away > now); const F = globalThis.Feel, t = F.today(now), b = F.beds();
       const ill = [...t.bed.map(c => champRow(c, `Sick, in bed. Well in ${left(c.sick)} <button class="btn sm ghost" data-sa="unbed" data-id="${c.id}">Get them up early</button>`)), ...t.sick.map(c => champRow(c, `Sick, and walking about. Well in ${left(c.sick)} <button class="btn sm" data-sa="bed" data-id="${c.id}"${b.used < b.all && c.busy !== 'exped' ? '' : ' disabled'}>Put to bed</button>`))];
@@ -41,20 +44,30 @@
 
   function sheetBody(k) {
     if (k === 'errands') return errands();
-    if (k === 'staff') return staff();
+    if (k === 'staff' || hiring) return staff();
+    if (k === 'people') return people();
     const lvl = lvlOf(k), b = Data()?.BUILDINGS[k], cost = lvl < 10 ? Balance.building(k, lvl) : null, no = Meta()?.canBuild ? Meta().canBuild(k) : 'The builders are not here yet.';
     return `<p class="dim">${esc(b?.blurb || '')}</p><section class="panel"><p><span class="tag">${lvl ? 'Level ' + lvl : 'Not built'}</span> ${esc(lvl ? b?.levels[lvl - 1] || '' : '')}</p>
       ${cost ? `<p><b>${lvl ? 'Next' : 'Once built'}:</b> ${esc(b?.levels[lvl] || '')}</p><p class="row">${UI.icon('faith')}<b>${UI.num(cost.faith)}</b>${UI.icon('ore')}<b>${UI.num(cost.ore)}</b><span class="sc-grow"></span><button class="btn go" data-sa="build"${no ? ' disabled' : ''}>${lvl ? 'Upgrade' : 'Build'}</button></p>${no ? `<p class="dim">${esc(no)}</p>` : ''}` : '<p>As grand as it gets.</p>'}</section>
-      ${lvl ? BODY[k]() : ''}`;
+      ${lvl ? work(k) + BODY[k]() + here(k) : ''}`;
+  }
+  // the job that belongs to a building, and who is there now
+  const work = k => Meta().posts().filter(q => q.at === k).map(q => `<h3 class="h3">${esc(q.name)}</h3><div class="list">${post(q)}</div>`).join('');
+  const here = k => { const list = k === 'infirmary' ? [] : at(k); return list.length ? `<h3 class="h3">Here now</h3><div class="list">${list.slice(0, 12).map(c => champRow(c, esc(Champs.where(c, Date.now()).text))).join('')}</div>${list.length > 12 ? `<p class="dim">And ${list.length - 12} more.</p>` : ''}` : ''; };
+  function people() {
+    const groups = new Map([[GATE, []], ...KEYS.map(k => [k, []]), ['', []]]);
+    for (const c of Champs.list()) groups.get(Champs.where(c, Date.now()).at).push(c);
+    return [...groups].filter(([, l]) => l.length).map(([k, l]) => `<h3 class="h3">${esc(k === GATE ? 'Foot of the Stair' : k ? nameOf(k) : 'Away')} <small class="dim">${l.length}</small></h3><div class="list">${l.map(c => champRow(c, esc(Champs.where(c, Date.now()).text))).join('')}</div>`).join('') || '<p class="empty">Nobody lives here yet.</p>';
   }
   // ---- staff ----
+  const post = q => `<div class="item">${q.who ? face(q.who) : `<canvas class="sc-thumb" width="56" height="56" data-art="building:${q.at}"></canvas>`}<span class="sc-grow"><b>${esc(q.name)}</b>${q.who ? ` <small>${esc(q.who.name)}</small>` : sheet?.k === 'staff' ? ` <small>at the ${esc(nameOf(q.at))}</small>` : ''}<br><small>${esc(q.who ? q.text : q.open ? q.blurb : `Needs the ${nameOf(q.at)}.`)}</small></span>
+      <span class="row">${q.who ? `<button class="btn sm ghost" data-sa="dismiss" data-id="${q.id}">Relieve</button>` : ''}<button class="btn sm${q.who ? '' : ' go'}" data-sa="hire" data-id="${q.id}"${q.open ? '' : ' disabled'}>${q.who ? 'Change' : 'Appoint'}</button></span></div>`;
   function staff() {
     const M = Meta(), list = M.posts(), p = list.find(q => q.id === hiring);
-    if (!p) return `<p class="dim">Whoever takes a post stays off the Stair. More stars do it better, and the right person half as well again.</p><div class="list">${list.map(q => `<div class="item">${q.who ? face(q.who) : `<canvas class="sc-thumb" width="56" height="56" data-art="building:${q.at}"></canvas>`}<span class="sc-grow"><b>${esc(q.name)}</b>${q.who ? ` <small>${esc(q.who.name)}</small>` : ''}<br><small>${esc(q.who ? q.text : q.open ? q.blurb : `Needs the ${nameOf(q.at)}.`)}</small></span>
-      <span class="row">${q.who ? `<button class="btn sm ghost" data-sa="dismiss" data-id="${q.id}">Relieve</button>` : ''}<button class="btn sm${q.who ? '' : ' go'}" data-sa="hire" data-id="${q.id}"${q.open ? '' : ' disabled'}>${q.who ? 'Change' : 'Appoint'}</button></span></div>`).join('')}</div>`;
+    if (!p) return `<p class="dim">Whoever takes a post stays off the Stair. More stars do it better, and the right person half as well again.</p><div class="list">${list.map(post).join('')}</div>`;
     // best first; between equals, whoever the Stair will miss least
     const can = Champs.list(c => c.kind === 'soul' && c.busy !== 'exped' && c.busy !== 'visit' && c !== p.who && !Champs.descending(c.id)).map(c => ({ c, v: Math.abs(M.postPower(c, p)), pw: Champs.power(c.id) })).sort((a, b) => b.v - a.v || a.pw - b.pw);
-    return `<p class="dim">${esc(p.blurb)}</p><div class="list">${can.map(({ c }) => `<button class="item" data-sa="appoint" data-id="${c.id}">${face(c)}<span class="sc-grow"><b>${esc(c.name)}</b> ${UI.stars(c.star)}<br><small>${M.suits(c).includes(p.id) ? `<b>${p.jobs.includes(c.from.job) ? `Was a ${esc(c.from.job.toLowerCase())}.` : 'A natural.'}</b> ` : ''}${esc(p.say(M.postPower(c, p)))}${G().party.includes(c.id) ? ' Leaves the party.' : c.busy === 'post' ? ` Now the ${esc(M.postHeld(c.id).name.toLowerCase())}.` : ''}</small></span></button>`).join('') || '<p class="empty">Nobody is free. Call someone.</p>'}</div>
+    return `<h3 class="h3">Who will be the ${esc(p.name.toLowerCase())}?</h3><p class="dim">${esc(p.blurb)}</p><div class="list">${can.map(({ c }) => `<button class="item" data-sa="appoint" data-id="${c.id}">${face(c)}<span class="sc-grow"><b>${esc(c.name)}</b> ${UI.stars(c.star)}<br><small>${M.suits(c).includes(p.id) ? `<b>${p.jobs.includes(c.from.job) ? `Was a ${esc(c.from.job.toLowerCase())}.` : 'A natural.'}</b> ` : ''}${esc(p.say(M.postPower(c, p)))}${G().party.includes(c.id) ? ' Leaves the party.' : c.busy === 'post' ? ` Now the ${esc(M.postHeld(c.id).name.toLowerCase())}.` : ''}</small></span></button>`).join('') || '<p class="empty">Nobody is free. Call someone.</p>'}</div>
       <div class="row end"><button class="btn" data-sa="hire">Back</button></div>`;
   }
   // ---- expeditions ----
@@ -67,21 +80,21 @@
   }
 
   function redraw() { if (sheet) UI.html(sheet.body, sheetBody(sheet.k)); labels(); }
-  function open(k) {
+  function open(k, arrived) {
     sheet?.m.close(); hiring = null;
-    const m = UI.modal({ title: k === 'errands' ? 'Errands' : k === 'staff' ? 'Staff' : nameOf(k), cls: 'sc-sheet', onClose: () => { if (sheet?.m === m) sheet = null; } });
+    const m = UI.modal({ title: TITLES[k] || nameOf(k), cls: 'sc-sheet', onClose: () => { if (sheet?.m === m) sheet = null; } });
     sheet = { k, m, body: m.el.querySelector('.body') }; redraw();
+    if (arrived && UI.behind()) m.el.querySelector('.body').insertAdjacentHTML('beforebegin', `<button class="btn sm sc-back" data-do="ui-back"><i aria-hidden="true"></i>Back to ${esc(UI.behind())}</button>`); // the top bar's own Back is behind this sheet
     m.el.addEventListener('click', e => { const b = e.target.closest('[data-sa]'); if (b && !b.disabled && sheet) act(b); });
   }
   const spent = () => { sound('coin'); UI.save(); UI.refresh(); redraw(); };
   function act(b) {
     const id = b.dataset.id, a = b.dataset.sa, k = sheet.k;
-    if (a === 'go') { sheet.m.close(); UI.go(id); }
-    else if (a === 'names') { sheet.m.close(); UI.go('champs', { tab: 'fallen' }); }
+    if (a === 'go') UI.go(id);
+    else if (a === 'names') UI.go('champs', { tab: 'fallen' });
     else if (a === 'build') {
       if (!Meta().build(k)) return;
-      sheet.m.close(); sound('build'); fx = { k, at: t }; UI.save(); UI.refresh();
-      UI.toast(`${nameOf(k)} is level ${lvlOf(k)}.`, { label: 'Open', act: () => open(k), icon: 'sanctum' });
+      sound('build'); fx = { k, at: t }; UI.save(); UI.refresh(); redraw();
     } else if (a === 'up') { const r = Champs.upgradeGear(+id); if (!r.ok) return UI.toast('Not enough ore or faith.', { icon: 'ore' }); sound('forge'); spent(); }
     else if (a === 'salvage' || a === 'junk') { const got = Champs.salvage(a === 'junk' ? Object.values(G().gear).filter(i => i.rar === 0).map(i => i.id) : [+id]); UI.fly(b, { ore: got }); sound('salvage'); spent(); }
     else if (a === 'reroll') {
@@ -99,7 +112,7 @@
     else if (a === 'send') { const no = Meta().sendExped(trip, [...crew], Date.now()); if (no) return UI.toast(no); trip = null; crew.clear(); sound('tap'); UI.save(); UI.refresh(); redraw(); }
     else if (a === 'claim') {
       const r = Meta().claimExped(+id, Date.now()); if (!r) return;
-      UI.save(); UI.refresh(); redraw(); UI.reward(r.reward, r.name); UI.toast(r.story);
+      sound('claim'); UI.fly(b, r.reward); UI.save(); UI.refresh(); redraw(); UI.toast(`${r.name}: ${r.story}`);
     }
   }
 
@@ -109,38 +122,62 @@
     const box = cv.parentElement; W = box.clientWidth; H = box.clientHeight; if (!W || !H) return;
     const d = Math.min(2, devicePixelRatio || 1); cv.width = W * d; cv.height = H * d; cv.getContext('2d').setTransform(d, 0, 0, d, 0, 0);
     spots = globalThis.Art?.sanctumSpots?.(W, H) || Object.fromEntries(KEYS.map((k, i) => [k, { x: (i % 3) * W / 3, y: Math.floor(i / 3) * H / 3, w: W / 3, h: H / 3 }]));
-    for (const b of box.querySelectorAll('.sc-spot')) { const s = spots[b.dataset.id]; if (s) Object.assign(b.style, { left: s.x + 'px', top: s.y + 'px', width: s.w + 'px', height: s.h + 'px' }); }
-    paint();
+    for (const b of box.querySelectorAll('.sc-spot')) { const s = spots[b.classList.contains('sc-gate') ? GATE : b.dataset.id]; if (s) Object.assign(b.style, { left: s.x + 'px', top: s.y + 'px', width: s.w + 'px', height: s.h + 'px' }); }
+    gather(); paint();
   }
   function labels() {
     if (!root) return;
-    for (const b of root.querySelectorAll('.sc-spot')) {
+    for (const b of root.querySelectorAll('.sc-spot:not(.sc-gate)')) {
       const k = b.dataset.id, lvl = lvlOf(k), can = Meta()?.canBuild?.(k) === '';
       UI.html(b, `<span>${esc(nameOf(k).replace('Calling ', '').replace('Training ', ''))} <b>${lvl || 'new'}</b>${can ? '<i class="badge" aria-label="can upgrade">+</i>' : ''}</span>`);
     }
+    gather();
+  }
+  // everybody who is in the Sanctum stands at the building they are in; three fit in front of one (two on a phone), the rest are a number
+  const SIDE = [[-0.56, 0.02], [0.56, 0.05]];
+  const tall = () => Math.max(36, (spots[KEYS[0]]?.w || 80) * 0.52); // how tall a person is drawn
+  function gather() {
+    if (!cv || !W) return;
+    const by = {}; for (const c of Champs.list()) { const k = Champs.where(c, Date.now()).at; if (spots[k]) (by[k] ||= []).push(c); }
+    const sig = W + JSON.stringify(Object.entries(by).map(([k, l]) => [k, l.map(c => c.id)])); if (sig === crowd) return; crowd = sig;
+    const box = root.querySelector('.sc-people'), size = tall(), badged = new Set(); let markup;
+    const badge = k => [Math.min(W - 48, spots[k].x + spots[k].w * 0.86), spots[k].y + spots[k].h * 0.28];
+    const person = (x, y) => walkers.some(w => Math.abs(w.x - x) < 24 + size * 0.32 && Math.abs(w.y - y) < size * 0.6);
+    const hidden = (x, y) => [...badged].some(k => { const [l, t] = badge(k); return Math.abs(l + 22 - x) < 24 + size * 0.16 && Math.abs(t + 22 - (y - size + Math.max(44, size) / 2)) < 30; });
+    for (let before = -1; before < badged.size;) { // whoever does not fit adds a badge, and that badge may be in somebody's way: again, until no new one comes
+      before = badged.size; markup = ''; walkers = [];
+      for (const [k, l] of Object.entries(by)) {
+        const s = spots[k], most = W < 1000 && l.length > 2 ? 1 : 2; let put = 0;
+        for (const [i, [dx, dy]] of SIDE.entries()) {
+          const x = Math.max(26, Math.min(W - 26, s.x + s.w * (0.5 + dx))), y = s.y + s.h * (0.88 + dy), c = l[put];
+          if (put >= most || !c || person(x, y) || hidden(x, y)) continue;
+          put++; walkers.push({ id: c.id, x, y, n: i }); markup += `<button class="sc-walker" data-do="sa-say" data-id="${c.id}" aria-label="Talk to ${esc(c.name)}"></button>`;
+        }
+        if (l.length > put) { const [x, y] = badge(k); badged.add(k); markup += `<button class="sc-more" data-do="sa-open" data-id="${k === GATE ? 'people' : k}" style="left:${x}px;top:${y}px" aria-label="${l.length - put} more at the ${k === GATE ? 'Stair' : esc(nameOf(k))}">+${l.length - put}</button>`; }
+      }
+    }
+    box.innerHTML = markup; walkers.forEach((w, i) => { w.el = box.querySelectorAll('.sc-walker')[i]; });
   }
   function paint() {
     if (!cv || !W) return;
     const g = cv.getContext('2d'), A = globalThis.Art;
     A?.sanctum?.(g, G().build, W, H, t);
-    const size = Math.max(38, Math.min(W, H) * 0.095);
+    const size = tall();
     walkers.forEach((w, i) => {
       const c = Champs.get(w.id); if (!c) return;
-      // each paces a short stretch of their own, so nobody needs a path finder
-      const sp = 0.25 + (i % 3) * 0.08, a = t * sp + i * 2, x = W * w.x + Math.sin(a) * W * 0.06, y = H * w.y;
-      const pose = { state: Math.abs(Math.cos(a)) > 0.35 ? 'walk' : 'idle', t: t + i, face: Math.cos(a) > 0 ? 1 : -1 };
+      // a few steps to and fro, so nobody needs a path finder
+      const a = t * (0.25 + (i % 3) * 0.08) + i * 2, x = Math.max(26, Math.min(W - 26, w.x + Math.sin(a) * size * 0.16)), y = w.y, moving = Math.abs(Math.cos(a)) > 0.75;
+      const pose = { state: moving ? 'walk' : 'idle', t: t + i, face: moving ? Math.sign(Math.cos(a)) : w.n === 1 ? -1 : 1 };
       if (c.kind === 'legend') A?.legend?.(g, c.key, x, y, size, pose); else A?.soul?.(g, c.look, c.cls, c.star, x, y, size, pose);
-      const s = w.el.style; s.transform = `translate(${x - 24}px,${y - size}px)`; s.height = size + 'px';
-      // whoever strolls past the middle of a building or its name must not catch the tap meant for it
-      s.pointerEvents = Object.values(spots).some(b => Math.abs(x - b.x - b.w / 2) < 24 + b.w * 0.15 && y > b.y + b.h * 0.35 && y - size < b.y + b.h + 12) ? 'none' : '';
-      if (bubble?.id === w.id) bubble.el.style.transform = `translate(${Math.max(4, Math.min(W - 224, x - 110))}px,${Math.max(4, y - size - 12)}px) translateY(-100%)`;
+      const s = w.el.style; s.transform = `translate(${x - 22}px,${y - size}px)`; s.height = size + 'px';
+      if (bubble?.id === w.id) bubble.el.style.transform = `translate(${Math.max(4, Math.min(W - 224, x - 110))}px,${Math.max(4, y - size - 12)}px) translateY(${y - size < 110 ? '0' : '-100%'})`;
     });
     if (fx && A?.fx) { const k = (t - fx.at) / 0.9, s = spots[fx.k]; if (k >= 1 || !s) fx = null; else { A.fx(g, 'levelup', s.x + s.w / 2, s.y + s.h * 0.6, k, s.w * 0.8); A.fx(g, 'burst', s.x + s.w / 2, s.y + s.h * 0.4, k, s.w * 0.6); } }
   }
   function say(id) {
     const c = Champs.get(id); if (!c) return;
     bubble?.el.remove(); const el = document.createElement('div'); el.className = 'sc-bubble'; el.setAttribute('role', 'status');
-    el.innerHTML = `<b>${esc(first(c.name))}</b> ${esc(Champs.line(id, 'idle'))}`; cv.parentElement.append(el); sound('tap');
+    el.innerHTML = `<b>${esc(first(c.name))}</b> <small>${esc(Champs.where(c, Date.now()).text)}</small><br>${esc(Champs.line(id, 'idle'))}`; cv.parentElement.append(el); sound('tap');
     bubble = { id, el, until: t + 4.5 }; paint();
   }
 
@@ -152,22 +189,20 @@
   UI.screen('sanctum', {
     title: 'Sanctum',
     mount(el, args) {
-      root = el; t = 0; bubble = fx = null;
-      const places = [[0.3, 0.52], [0.7, 0.5], [0.45, 0.68], [0.62, 0.72], [0.36, 0.34], [0.66, 0.33], [0.5, 0.45], [0.28, 0.72]];
-      const out = spare().slice(0, 8);
-      el.innerHTML = `<div class="sc-island"><canvas aria-hidden="true"></canvas>${KEYS.map(k => `<button class="sc-spot" data-do="sa-open" data-id="${k}"></button>`).join('')}${out.map(c => `<button class="sc-walker" data-do="sa-say" data-id="${c.id}" aria-label="Talk to ${esc(c.name)}"></button>`).join('')}</div>
-        <div class="row sc-dock"><button class="btn go" data-do="sa-open" data-id="staff">Staff</button><button class="btn go" data-do="sa-open" data-id="errands">Errands</button><button class="btn" data-do="sa-list">All buildings</button>${under()}</div>`;
+      root = el; t = 0; bubble = fx = null; crowd = '';
+      el.innerHTML = `<div class="sc-island"><canvas aria-hidden="true"></canvas>${KEYS.map(k => `<button class="sc-spot" data-do="sa-open" data-id="${k}"></button>`).join('')}<button class="sc-spot sc-gate" data-do="ui-go" data-id="stair"><span>The Stair</span></button><div class="sc-people"></div></div>
+        <div class="row sc-dock"><button class="btn go" data-do="sa-open" data-id="staff">Staff</button><button class="btn go" data-do="sa-open" data-id="errands">Errands</button><button class="btn" data-do="sa-open" data-id="people">People</button><button class="btn" data-do="sa-list">All buildings</button>${under()}</div>`;
       cv = el.querySelector('canvas');
-      walkers = out.map((c, i) => ({ id: c.id, x: places[i][0], y: places[i][1] + 0.08, el: el.querySelectorAll('.sc-walker')[i] }));
-      labels(); ro = new ResizeObserver(layout); ro.observe(cv.parentElement); layout(); if (args?.sheet) open(args.sheet);
+      labels(); ro = new ResizeObserver(layout); ro.observe(cv.parentElement); layout(); if (args?.sheet) open(args.sheet, true);
     },
     tick(dt) {
       t += dt; if (bubble && t > bubble.until) { bubble.el.remove(); bubble = null; }
       paint();
       if ((second += dt) < 1) return;
-      second = 0; for (const e of document.querySelectorAll('[data-left]')) e.textContent = mins(e.dataset.left - Date.now());
+      second = 0; gather(); for (const e of document.querySelectorAll('[data-left]')) e.textContent = mins(e.dataset.left - Date.now());
     },
     refresh: redraw,
+    state: () => ({ sheet: sheet?.k }), // coming back opens the same sheet
     leave() { ro?.disconnect(); sheet?.m.close(); root = cv = null; walkers = []; },
   });
   UI.on('sa-open', b => open(b.dataset.id));

@@ -78,17 +78,17 @@ function play(seed) {
       const got = Sim.pull(n); if (!got) break;
       for (const x of got) Champs.addLegend(x.key, now);
     }
-    if (!freeTen && G.floor.best >= 5) { freeTen = true; track(() => { Meta.gain({ faith: Balance.call.ten }); if (!call(10)) { Meta.build('barracks'); call(10); } }); }
+    if (!freeTen && G.floor.best >= 5) { freeTen = true; track(() => { Meta.gain({ faith: Balance.call.ten }); if (!call(10)) { Meta.build('houses'); call(10); } }); }
     const price = Balance.call.ten * (1 - Math.max(0, Meta.effect('callDiscount')));
     const room = () => Champs.cap() - roster().length;
     if (room() >= 10 && G.res.faith >= price && call(10) && boughtTen === null) boughtTen = played;
     if (roster().length < 6 && G.res.faith >= Balance.call.one) call(1);
     // Sanctum: cheapest useful thing, keeping enough back for the next ten-call while there is room for it
     for (let i = 0; i < 6; i++) {
-      const want = ['forge', 'yard', 'infirmary', 'tavern', 'altar', 'library', 'memorial', 'circle', ...(room() < 10 ? ['barracks'] : [])]
+      const want = ['forge', 'yard', 'infirmary', 'tavern', 'altar', 'library', 'memorial', 'circle', 'kitchen', 'storehouse', ...(room() < 10 ? ['houses', 'barracks'] : [])]
         .filter(k => !Meta.canBuild(k)).sort((a, b) => Meta.buildCost(a).faith - Meta.buildCost(b).faith);
-      const k = room() < 10 ? (want.includes('barracks') ? 'barracks' : want.includes('forge') && !G.build.forge ? 'forge' : null) : want[0]; // saving for beds
-      if (!k || (k !== 'barracks' && room() >= 10 && G.res.faith - Meta.buildCost(k).faith < price * 0.5 && G.build[k] > 0)) break;
+      const k = room() < 10 ? (want.includes('houses') ? 'houses' : want.includes('barracks') ? 'barracks' : want.includes('forge') && !G.build.forge ? 'forge' : null) : want[0]; // saving for beds
+      if (!k || (!['barracks', 'houses'].includes(k) && room() >= 10 && G.res.faith - Meta.buildCost(k).faith < price * 0.5 && G.build[k] > 0)) break;
       track(() => Meta.build(k));
     }
     for (const c of roster()) if (!Champs.canPromote(c.id)) track(() => Champs.promote(c.id));
@@ -123,7 +123,7 @@ function play(seed) {
     wait(20); manage();
     if (G.party.length < Math.min(3, roster().length) || !G.party.length) { if (roster().length < 3 && G.res.faith >= 100) call(1); wait(180); if (!G.party.length) continue; }
     let n = G.floor.best + 1;
-    if (streak >= 2) { // two defeats: farm something safer, rest, then try again
+    if (streak >= 2 || Champs.partyPower() < 0.6 * Arena.floorInfo(n).power) { // far too weak (the floor page says so), or two defeats: farm something safer, rest, then try again
       // the highest floor the people they have now would find comfortable: after a wipe that is far below the best one
       const farm = () => { for (let f = G.floor.best; f > 1; f--) if (Champs.partyPower() >= 1.3 * Arena.floorInfo(f).power) return f; return 1; };
       for (let i = 0; i < 5; i++) { wait(20); manage(); if (G.party.length) fight(farm()); }

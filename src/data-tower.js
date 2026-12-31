@@ -34,21 +34,21 @@ const TowerData = (() => {
   act({ id: 'orchard', name: 'The Drowned Orchard', palette: pal('#bfe6d8', '#6fae9a', '#3f7f6b', '#2f5b4a', '#f2a03d', '#12262a'), blurb: 'Fruit trees standing in still water. The fruit is heavier than it should be.' }, [
     ['windfall', 'Windfall', 'swarmer', 'blob', '#f2a03d', '#7a3b12', 'stem', 'Fallen fruit that resents it.'],
     ['bogroot', 'Bog Root', 'brute', 'plant', '#5c7a3f', '#2b3d1f', 'knot fists', 'Slow, patient, very heavy.'],
-    ['reedling', 'Reed Archer', 'archer', 'humanoid', '#9ccb5e', '#4a6b2a', 'reed bow', 'Shoots from the shallows.'],
+    ['reedling', 'Reed Archer', 'archer', 'humanoid', '#7d9a52', '#4a6b2a', 'reed bow', 'Shoots from the shallows.'],
     ['mossnurse', 'Moss Nurse', 'healer', 'plant', '#7fc29b', '#f7f1d5', 'white blossoms', 'Tends the others. Deal with her first.'],
   ], ['twinpear', 'The Twin Pear', 'brute', 'blob', '#d9c23f', '#5c4a10', 'seam down middle', 'Cut it and there are two of it.', { mech: [{ type: 'split', at: 0.5, into: 'windfall', n: 4 }] }],
   ['odile', 'Odile', 'who kept the orchard watered', ['I watered every tree. Nobody came back to eat.', 'You will ask them to climb too. Then you will stop asking.', 'Mind the water. It was always rising.'],
     'plant', '#3f7f6b', '#f2a03d', 'watering crown', [{ type: 'flood', every: 90, mult: 1.1 }, { type: 'summon', every: 110, enemy: 'windfall', n: 2, max: 5 }]]);
 
-  act({ id: 'market', name: 'The Clockwork Market', palette: pal('#ffe3a3', '#e8a94e', '#b86a2c', '#6b3f22', '#2f9fb8', '#24160e'), blurb: 'Stalls that open and shut on the second. Everything is for sale, mostly teeth of gears.' }, [
+  act({ id: 'market', name: 'The Clockwork Market', palette: pal('#ffe3a3', '#e8a94e', '#b86a2c', '#6b3f22', '#2a7f86', '#24160e'), blurb: 'Stalls that open and shut on the second. Everything is for sale, mostly teeth of gears.' }, [
     ['cogmite', 'Cog Mite', 'swarmer', 'insect', '#c9842f', '#3a2412', 'gear back', 'Winds itself and runs at you.'],
-    ['pickpocket', 'Tin Pickpocket', 'thief', 'machine', '#8aa3a8', '#2f9fb8', 'long fingers', 'Steals the energy right out of your hand.'],
-    ['porter', 'Iron Porter', 'shielder', 'machine', '#7a7f86', '#ffd23f', 'shutter shield', 'Puts itself and its awning between you and the rest.'],
+    ['pickpocket', 'Tin Pickpocket', 'thief', 'machine', '#8aa3a8', '#2a7f86', 'long fingers', 'Steals the energy right out of your hand.'],
+    ['porter', 'Iron Porter', 'shielder', 'machine', '#7a7f86', '#e3a72f', 'shutter shield', 'Puts itself and its awning between you and the rest.'],
     ['crier', 'Spring Crier', 'archer', 'bird', '#d65a31', '#ffe3a3', 'brass beak', 'Calls prices and throws coins hard.'],
-    ['tinker', 'Night Tinker', 'healer', 'humanoid', '#5d6b8a', '#ffd23f', 'oil can', 'Repairs what you break.'],
-  ], ['appraiser', 'The Appraiser', 'shielder', 'machine', '#b88a2f', '#2f9fb8', 'lens dome', 'While its glass is up, your blows come back.', { mech: [{ type: 'mirror', every: 90, dur: 30, back: 0.35 }] }],
+    ['tinker', 'Night Tinker', 'healer', 'humanoid', '#5d6b8a', '#e3a72f', 'oil can', 'Repairs what you break.'],
+  ], ['appraiser', 'The Appraiser', 'shielder', 'machine', '#b88a2f', '#2a7f86', 'lens dome', 'While its glass is up, your blows come back.', { mech: [{ type: 'mirror', every: 90, dur: 30, back: 0.35 }] }],
   ['bellwether', 'Bellwether', 'the last shopkeeper', ['Closing time was a suggestion. I never took it.', 'My god liked a bargain. I was the bargain.', 'Everything must go.'],
-    'machine', '#b86a2c', '#2f9fb8', 'clock face', [{ type: 'summon', every: 100, enemy: 'cogmite', n: 3, max: 6 }, { type: 'enrage', at: 0.35, atk: 0.4, haste: 0.4 }]]);
+    'machine', '#b86a2c', '#2a7f86', 'clock face', [{ type: 'summon', every: 100, enemy: 'cogmite', n: 3, max: 6 }, { type: 'enrage', at: 0.35, atk: 0.4, haste: 0.4 }]]);
 
   act({ id: 'cathedral', name: 'The Salt Cathedral', palette: pal('#f4eee6', '#d9c7c0', '#b79a9e', '#8a6f7a', '#2a7a8c', '#2a1c25'), blurb: 'A nave cut from white salt. Sound carries. So does sorrow.' }, [
     ['brinewisp', 'Brine Wisp', 'caster', 'ghost', '#cfe8ea', '#2a7a8c', 'halo of crystals', 'Bursts of salt over a small patch.'],
@@ -61,14 +61,14 @@ const TowerData = (() => {
     'ghost', '#f4eee6', '#8a3f55', 'salt veil', [{ type: 'mirror', every: 110, dur: 35, back: 0.4 }, { type: 'summon', every: 140, enemy: 'brinewisp', n: 1, max: 3 }]]);
 
   // soft: this act's foes, but not its boss, ask for less power than their numbers say (only used for the advised power above floor 70)
-  act({ id: 'hive', soft: 0.72, name: 'The Hive of Lanterns', palette: pal('#3b2a1a', '#7a4a16', '#c4781a', '#4a2c0e', '#ffd23f', '#1a0f05'), blurb: 'Paper combs glowing from inside. Something hums in every one.' }, [
-    ['glowbee', 'Lamp Bee', 'swarmer', 'insect', '#ffd23f', '#3b2a1a', 'lit belly', 'Never alone.'],
+  act({ id: 'hive', soft: 0.72, name: 'The Hive of Lanterns', palette: pal('#3b2a1a', '#7a4a16', '#c4781a', '#4a2c0e', '#e3a72f', '#1a0f05'), blurb: 'Paper combs glowing from inside. Something hums in every one.' }, [
+    ['glowbee', 'Lamp Bee', 'swarmer', 'insect', '#e3a72f', '#3b2a1a', 'lit belly', 'Never alone.'],
     ['waxguard', 'Wax Guard', 'shielder', 'insect', '#e0a72e', '#7a4a16', 'wax plate', 'Holds the door.'],
     ['stinger', 'Needle Wasp', 'charger', 'insect', '#d6641a', '#1a0f05', 'long sting', 'Dives at the back line.'],
-    ['fuseling', 'Fuse Moth', 'bomber', 'bird', '#f08a3c', '#ffd23f', 'sparking wings', 'Bursts into flame when it falls.'],
-  ], ['drummer', 'Hive Drummer', 'brute', 'insect', '#a85f10', '#ffd23f', 'drum belly', 'Hurt it and the whole comb goes wild.', { mech: [{ type: 'enrage', at: 0.6, atk: 0.5, haste: 0.5 }] }],
+    ['fuseling', 'Fuse Moth', 'bomber', 'bird', '#f08a3c', '#e3a72f', 'sparking wings', 'Bursts into flame when it falls.'],
+  ], ['drummer', 'Hive Drummer', 'brute', 'insect', '#a85f10', '#e3a72f', 'drum belly', 'Hurt it and the whole comb goes wild.', { mech: [{ type: 'enrage', at: 0.6, atk: 0.5, haste: 0.5 }] }],
   ['ysolde', 'Ysolde', 'who lit ten thousand lamps', ['A lamp for every soul he sent me. I ran out of shelves.', 'My children will see you out.', 'Burn bright. It does not last.'],
-    'insect', '#ffd23f', '#d6641a', 'lantern abdomen', [{ type: 'summon', every: 80, enemy: 'glowbee', n: 3, max: 7 }, { type: 'bombs', every: 100, mult: 1.2, r: 70 }]]);
+    'insect', '#e3a72f', '#d6641a', 'lantern abdomen', [{ type: 'summon', every: 80, enemy: 'glowbee', n: 3, max: 7 }, { type: 'bombs', every: 100, mult: 1.2, r: 70 }]]);
 
   act({ id: 'desert', name: 'The Glass Desert', palette: pal('#ffb86b', '#f2e2b8', '#79c7c5', '#d9b46a', '#e0432f', '#2b1d12'), blurb: 'Dunes fused into bright glass. Your reflection arrives a little late.' }, [
     ['shardling', 'Shardling', 'swarmer', 'beast', '#79c7c5', '#2b1d12', 'glass spines', 'Small and sharp.'],
@@ -90,15 +90,15 @@ const TowerData = (() => {
   ['grimsby', 'Master Grimsby', 'who wrote every name down', ['Yours is here too. Page nine hundred.', 'My god stopped reading halfway. Rude.', 'I will file you under former.'],
     'book', '#8a3b2e', '#f3e9c6', 'open jaws', [{ type: 'devour', every: 70, mult: 0.04 }, { type: 'summon', every: 100, enemy: 'folio', n: 3, max: 6 }]]);
 
-  act({ id: 'upside', soft: 0.72, name: 'The Upside-Down City', palette: pal('#7fb4e8', '#e6e1d3', '#c65b7c', '#4b5468', '#ffd23f', '#171b28'), blurb: 'Rooftops below, pavements above. Nobody will explain.' }, [
+  act({ id: 'upside', soft: 0.72, name: 'The Upside-Down City', palette: pal('#7fb4e8', '#e6e1d3', '#c65b7c', '#4b5468', '#e3a72f', '#171b28'), blurb: 'Rooftops below, pavements above. Nobody will explain.' }, [
     ['pigeon', 'Roof Pigeon', 'swarmer', 'bird', '#8a8fa3', '#c65b7c', 'neck sheen', 'Flies in the wrong direction, at you.'],
-    ['lamppost', 'Bent Lamppost', 'shielder', 'machine', '#4b5468', '#ffd23f', 'glass head', 'Stands where you want to stand.'],
+    ['lamppost', 'Bent Lamppost', 'shielder', 'machine', '#4b5468', '#e3a72f', 'glass head', 'Stands where you want to stand.'],
     ['tenant', 'Falling Tenant', 'bomber', 'humanoid', '#c65b7c', '#e6e1d3', 'suitcase', 'Arrives from above, loudly.'],
-    ['cabbie', 'Mad Cab', 'charger', 'machine', '#ffd23f', '#171b28', 'checker stripe', 'No fare, no brakes.'],
+    ['cabbie', 'Mad Cab', 'charger', 'machine', '#e3a72f', '#171b28', 'checker stripe', 'No fare, no brakes.'],
     ['widow', 'Window Widow', 'archer', 'ghost', '#e6e1d3', '#7fb4e8', 'flowerpot', 'Throws the geraniums.'],
-  ], ['conductor', 'The Conductor', 'caster', 'humanoid', '#31385a', '#ffd23f', 'peaked cap', 'All change. Your line-up too.', { mech: [{ type: 'swap', every: 80 }] }],
+  ], ['conductor', 'The Conductor', 'caster', 'humanoid', '#31385a', '#e3a72f', 'peaked cap', 'All change. Your line-up too.', { mech: [{ type: 'swap', every: 80 }] }],
   ['pennock', 'Mayor Pennock', 'elected by a single voter', ['I ran unopposed. My god was very thorough.', 'Round here, up is a matter of policy.', 'The drains are backing up. Forward.'],
-    'giant', '#c65b7c', '#ffd23f', 'sash and chain', [{ type: 'flood', every: 70, mult: 1.2 }, { type: 'swap', every: 120 }]]);
+    'giant', '#c65b7c', '#e3a72f', 'sash and chain', [{ type: 'flood', every: 70, mult: 1.2 }, { type: 'swap', every: 120 }]]);
 
   act({ id: 'winter', name: 'The Winter That Stayed', palette: pal('#cfe3f5', '#8fb0d6', '#5a7ea8', '#eef4fa', '#d94f30', '#15233a'), blurb: 'It was meant to last a season. It liked it here.' }, [
     ['snowkin', 'Snowkin', 'swarmer', 'blob', '#eef4fa', '#d94f30', 'carrot', 'Cheerful until it reaches you.'],
@@ -115,20 +115,20 @@ const TowerData = (() => {
     ['idol', 'Chipped Idol', 'shielder', 'machine', '#c9b58a', '#6a3f9e', 'cracked face', 'Still expects worship.'],
     ['nectar', 'Nectar Priest', 'healer', 'plant', '#e06a8e', '#a8d672', 'cup', 'Pours life back into them.'],
     ['hound', 'Prayer Hound', 'charger', 'beast', '#6a3f9e', '#fbd3e0', 'ribbons', 'Fetches the weakest.'],
-    ['oracleweed', 'Oracle Weed', 'caster', 'plant', '#4f8a4b', '#ffd23f', 'one eye', 'Knows where you will stand.'],
+    ['oracleweed', 'Oracle Weed', 'caster', 'plant', '#4f8a4b', '#e3a72f', 'one eye', 'Knows where you will stand.'],
   ], ['gardener', 'The Under-Gardener', 'brute', 'humanoid', '#4f8a4b', '#e06a8e', 'shears', 'Plants more help as he goes.', { mech: [{ type: 'summon', every: 90, enemy: 'hound', n: 2, max: 4 }] }],
   ['seraphine', 'Seraphine', 'favourite of three gods running', ['Three gods chose me. Three gods got bored.', 'You have his eyes. All of you do.', 'Go on. Show me you will finish.'],
-    'humanoid', '#6a3f9e', '#ffd23f', 'broken halos', [{ type: 'mirror', every: 120, dur: 30, back: 0.3 }, { type: 'summon', every: 130, enemy: 'cherub', n: 2, max: 4 }, { type: 'enrage', at: 0.3, atk: 0.35, haste: 0.35 }]]);
+    'humanoid', '#6a3f9e', '#e3a72f', 'broken halos', [{ type: 'mirror', every: 120, dur: 30, back: 0.3 }, { type: 'summon', every: 130, enemy: 'cherub', n: 2, max: 4 }, { type: 'enrage', at: 0.3, atk: 0.35, haste: 0.35 }]]);
 
-  act({ id: 'landing', name: 'The Landing', palette: pal('#fff1c9', '#ffd23f', '#e8892b', '#7a5a3a', '#2f9fb8', '#15212b'), blurb: 'The top step. A small office, a kettle, and whoever is left.' }, [
-    ['stamp', 'Rubber Stamp', 'brute', 'machine', '#d02622', '#fff1c9', 'DENIED', 'Comes down hard.'],
-    ['memo', 'Paper Flock', 'swarmer', 'bird', '#fff1c9', '#2f9fb8', 'folded wings', 'Endless correspondence.'],
-    ['auditor', 'Auditor', 'caster', 'humanoid', '#4a5560', '#ffd23f', 'abacus', 'Adds up, then subtracts you.'],
+  act({ id: 'landing', name: 'The Landing', palette: pal('#fff1c9', '#e3a72f', '#e8892b', '#7a5a3a', '#2a7f86', '#2a2233'), blurb: 'The top step. A small office, a kettle, and whoever is left.' }, [
+    ['stamp', 'Rubber Stamp', 'brute', 'machine', '#b8392b', '#fff1c9', 'DENIED', 'Comes down hard.'],
+    ['memo', 'Paper Flock', 'swarmer', 'bird', '#fff1c9', '#2a7f86', 'folded wings', 'Endless correspondence.'],
+    ['auditor', 'Auditor', 'caster', 'humanoid', '#4a5560', '#e3a72f', 'abacus', 'Adds up, then subtracts you.'],
     ['usher', 'Silent Usher', 'healer', 'ghost', '#e8892b', '#fff1c9', 'torch', 'Shows the others back in.'],
-    ['doorman', 'The Doorman', 'shielder', 'humanoid', '#2f9fb8', '#ffd23f', 'epaulettes', 'No appointment, no entry.'],
-  ], ['registrar', 'The Registrar', 'brute', 'humanoid', '#7a5a3a', '#d02622', 'stacked trays', 'Takes a number. Takes yours.', { mech: [{ type: 'freeze', every: 110, ticks: 12 }, { type: 'split', at: 0.5, into: 'memo', n: 4 }] }],
+    ['doorman', 'The Doorman', 'shielder', 'humanoid', '#2a7f86', '#e3a72f', 'epaulettes', 'No appointment, no entry.'],
+  ], ['registrar', 'The Registrar', 'brute', 'humanoid', '#7a5a3a', '#b8392b', 'stacked trays', 'Takes a number. Takes yours.', { mech: [{ type: 'freeze', every: 110, ticks: 12 }, { type: 'split', at: 0.5, into: 'memo', n: 4 }] }],
   ['adam', 'Adam Vell', 'the first one anybody Called', ['I climbed all of it. Nobody was up here.', 'You are about to do to them what was done to me.', 'Then do it kindly. Come on.'],
-    'humanoid', '#ffd23f', '#15212b', 'plain work coat', [{ type: 'bombs', every: 100, mult: 1.3, r: 75 }, { type: 'mirror', every: 130, dur: 30, back: 0.3 }, { type: 'swap', every: 150 }, { type: 'summon', every: 140, enemy: 'memo', n: 3, max: 6 }, { type: 'enrage', at: 0.3, atk: 0.35, haste: 0.3 }]]);
+    'humanoid', '#e3a72f', '#2a2233', 'plain work coat', [{ type: 'bombs', every: 100, mult: 1.3, r: 75 }, { type: 'mirror', every: 130, dur: 30, back: 0.3 }, { type: 'swap', every: 150 }, { type: 'summon', every: 140, enemy: 'memo', n: 3, max: 6 }, { type: 'enrage', at: 0.3, atk: 0.35, haste: 0.3 }]]);
 
   // each boss against Balance.boss (its own character, not the floor), and the factor that evens out Titan damage
   const BOSS_HP = [0.9, 0.75, 1.0, 1, 0.9, 0.8, 0.75, 0.75, 0.75, 0.75], BOSS_ATK = [0.85, 0.7, 1.0, 0.9, 0.9, 0.75, 0.75, 0.7, 0.7, 0.6];

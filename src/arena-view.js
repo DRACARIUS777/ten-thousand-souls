@@ -66,25 +66,25 @@ const ArenaView = (() => {
       if (e.k === 'hit' || e.k === 'crit') {
         const crit = e.k === 'crit';
         if (u) { flash.set(u.uid, crit ? 0.16 : 0.09); kick.set(u.uid, (by ? Math.sign(u.x - by.x) || -u.face : -u.face) * (crit ? 16 : 7)); }
-        if (n) word(x, y - 12, String(n), crit ? '#ffd23f' : u?.side === 'us' ? '#ff8a80' : '#ffffff', crit ? 30 : 18);
-        fx(by?.cls === 'ember' ? 'fire' : by?.cls === 'hunter' ? 'arrow' : 'slash', x, y, 0.22, size * 0.55);
-        spray(x, y, crit ? '#ffd23f' : '#ffffff', crit ? 12 : 4);
+        if (n) word(x, y - 12, String(n), crit ? '#e3a72f' : u?.side === 'us' ? '#ff8a80' : '#ffffff', crit ? 30 : 18);
+        fx(by?.cls === 'ember' ? 'fire' : by?.cls === 'hunter' ? 'arrow' : by?.cls === 'piper' ? 'ice' : 'slash', x, y, 0.22, size * 0.55);
+        spray(x, y, crit ? '#e3a72f' : '#ffffff', crit ? 12 : 4);
         if (crit) { shake = Math.max(shake, 7); return 0.06; }
-      } else if (e.k === 'heal') { if (n) word(x, y - 12, '+' + n, '#9ccb5e', 18); fx('heal', x, y, 0.5, size * 0.6); spray(x, y, '#9ccb5e', 5, 60); }
+      } else if (e.k === 'heal') { if (n) word(x, y - 12, '+' + n, '#7d9a52', 18); fx('heal', x, y, 0.5, size * 0.6); spray(x, y, '#7d9a52', 5, 60); }
       else if (e.k === 'miss') word(x, y - 12, 'miss', '#dfe6e9', 15);
       else if (e.k === 'shield') { fx('ward', x, y, 0.5, size * 0.7); }
-      else if (e.k === 'burst') { fx('burst', X(e.x ?? 500), Y(e.y ?? 210) - size * 0.3, 0.4, size * 1.2); shake = Math.max(shake, 5); spray(X(e.x ?? 500), Y(e.y ?? 210), '#ff9a5c', 16, 240); }
+      else if (e.k === 'burst') { fx('burst', X(e.x ?? 500), Y(e.y ?? 210) - size * 0.3, 0.4, size * 1.2); shake = Math.max(shake, 5); spray(X(e.x ?? 500), Y(e.y ?? 210), '#e2a77c', 16, 240); }
       else if (e.k === 'cast') fx('soul', x, y, 0.45, size * 0.7);
       else if (e.k === 'power') {
         const px = X(e.x ?? 500), py = Y(e.y ?? 210), id = e.id;
         const kind = id === 'smite' ? 'smite' : id === 'mend' ? 'heal' : id === 'ward' ? 'ward' : id === 'slow' ? 'ice' : id === 'refuse' ? 'soul' : 'levelup';
-        fx(kind, px, py - size * 0.4, 0.6, size * 1.6); add({ k: 'ring', x: px, y: py, color: id === 'smite' ? '#ffd23f' : id === 'slow' ? '#8fd3e6' : '#ffffff', r: size * 1.5, life: 0.45 });
-        spray(px, py, id === 'mend' ? '#9ccb5e' : '#ffd23f', 18, 260); if (id === 'smite') { shake = 11; return 0.08; }
-      } else if (e.k === 'down') { if (u) { bleedMax.set(u.uid, u.bleed || globalThis.Balance?.bleedTicks || 120); shake = Math.max(shake, 8); spray(x, y, '#d02622', 14); return 0.12; } }
-      else if (e.k === 'guard') { fx('ward', x, y, 0.8, size); word(x, y - 34, 'Steps in!', '#ffd23f', 26); shake = Math.max(shake, 9); return 0.45; }
-      else if (e.k === 'rise') { if (u) { bleedMax.delete(u.uid); fx('levelup', x, y, 0.8, size); word(x, y - 20, 'Back!', '#ffd23f', 24); spray(x, y, '#ffd23f', 20, 220); } }
+        fx(kind, px, py - size * 0.4, 0.6, size * 1.6); add({ k: 'ring', x: px, y: py, color: id === 'smite' ? '#e3a72f' : id === 'slow' ? '#7fb6bd' : '#ffffff', r: size * 1.5, life: 0.45 });
+        spray(px, py, id === 'mend' ? '#7d9a52' : '#e3a72f', 18, 260); if (id === 'smite') { shake = 11; return 0.08; }
+      } else if (e.k === 'down') { if (u) { bleedMax.set(u.uid, u.bleed || globalThis.Balance?.bleedTicks || 120); shake = Math.max(shake, 8); spray(x, y, '#b8392b', 14); return 0.12; } }
+      else if (e.k === 'guard') { fx('ward', x, y, 0.8, size); word(x, y - 34, 'Steps in!', '#e3a72f', 26); shake = Math.max(shake, 9); return 0.45; }
+      else if (e.k === 'rise') { if (u) { bleedMax.delete(u.uid); fx('levelup', x, y, 0.8, size); word(x, y - 20, 'Back!', '#e3a72f', 24); spray(x, y, '#e3a72f', 20, 220); } }
       else if (e.k === 'dead') {
-        fx('soul', x, y, 0.9, size); spray(x, y, u?.side === 'us' ? '#d02622' : '#ffd23f', 12);
+        fx('soul', x, y, 0.9, size); spray(x, y, u?.side === 'us' ? '#b8392b' : '#e3a72f', 12);
         shake = Math.max(shake, u?.boss ? 16 : 4); return u?.boss ? 0.35 : 0.05;
       }
       return 0;
@@ -99,7 +99,7 @@ const ArenaView = (() => {
       else A.soul?.(g, u.look, u.cls, u.star, x, y, h, pose);
     }
     function bar(x, y, w, k, color, shield = 0) {
-      g.fillStyle = '#15212b'; g.fillRect(x - w / 2 - 2, y - 2, w + 4, 9);
+      g.fillStyle = '#2a2233'; g.fillRect(x - w / 2 - 2, y - 2, w + 4, 9);
       g.fillStyle = color; g.fillRect(x - w / 2, y, w * clamp(k, 0, 1), 5);
       if (shield > 0) { g.fillStyle = '#ffffff'; g.fillRect(x - w / 2, y, w * clamp(shield, 0, 1), 2); }
     }
@@ -116,7 +116,7 @@ const ArenaView = (() => {
       if ((flash.get(u.uid) || 0) > 0 && !down) { g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.ellipse(x, y - h * 0.5, h * 0.25, h * 0.45, 0, 0, 7); g.fill(); g.globalCompositeOperation = 'source-over'; }
       g.globalAlpha = 1;
       let ix = x - ((u.buffs?.length || 0) - 1) * 5;
-      for (const buff of u.buffs || []) { star(ix, y - h - 18, 5, /slow|stun|burn|poison|weak/.test(buff.k) ? '#8fd3e6' : '#ffd23f'); ix += 11; }
+      for (const buff of u.buffs || []) { star(ix, y - h - 18, 5, /slow|stun|burn|poison|weak/.test(buff.k) ? '#7fb6bd' : '#e3a72f'); ix += 11; }
     }
     function hurtBars(units, a) {
       const taken = [];
@@ -125,31 +125,31 @@ const ArenaView = (() => {
         const [x, feet] = at(u, a), w = Math.min(64, size * 0.55);
         let y = feet - height(u) - 9;
         while (taken.some(t => Math.abs(t[0] - x) < w + 4 && Math.abs(t[1] - y) < 10)) y -= 10;
-        taken.push([x, y]); bar(x, y, w, u.hp / u.max, u.side === 'us' ? '#9ccb5e' : '#d02622', (u.shield || 0) / u.max);
+        taken.push([x, y]); bar(x, y, w, u.hp / u.max, u.side === 'us' ? '#7d9a52' : '#b8392b', (u.shield || 0) / u.max);
       }
     }
     function bleedRing(u, a) {
       const [x, y] = at(u, a), max = bleedMax.get(u.uid) || Math.max(u.bleed, 1), k = clamp((u.bleed - a) / max, 0, 1), beat = still() ? 0 : Math.pow(Math.max(0, Math.sin(clock * 7)), 6), r = size * 0.42 * (1 + beat * 0.12), cy = y - size * 0.3;
-      g.lineWidth = 9; g.strokeStyle = '#15212b'; g.beginPath(); g.arc(x, cy, r, 0, 7); g.stroke();
-      g.lineWidth = 5; g.strokeStyle = k < 0.35 ? '#ff5a4e' : '#ffd23f'; g.beginPath(); g.arc(x, cy, r, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); g.stroke();
+      g.lineWidth = 9; g.strokeStyle = '#2a2233'; g.beginPath(); g.arc(x, cy, r, 0, 7); g.stroke();
+      g.lineWidth = 5; g.strokeStyle = k < 0.35 ? '#d9523f' : '#e3a72f'; g.beginPath(); g.arc(x, cy, r, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); g.stroke();
       text(safe ? 'down' : String(Math.ceil(u.bleed / 10)), x, cy - r - 12, safe ? 16 : 22, '#ffffff');
     }
     function text(s, x, y, px, color) {
-      g.font = `${px}px "Lilita One",system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = Math.max(3, px / 5); g.strokeStyle = '#15212b'; g.lineJoin = 'round';
+      g.font = `${px}px "Londrina Solid",system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = Math.max(3, px / 5); g.strokeStyle = '#2a2233'; g.lineJoin = 'round';
       g.strokeText(s, x, y); g.fillStyle = color; g.fillText(s, x, y);
     }
     function prop(p) {
       const x = X(p.x), y = Y(p.y), s = size;
-      g.lineWidth = 3; g.strokeStyle = '#15212b';
+      g.lineWidth = 3; g.strokeStyle = '#2a2233';
       if (p.kind === 'cart') {
         g.fillStyle = '#b9855a'; g.fillRect(x - s * 0.5, y - s * 0.55, s, s * 0.36); g.strokeRect(x - s * 0.5, y - s * 0.55, s, s * 0.36);
-        g.fillStyle = '#ffd23f'; g.fillRect(x - s * 0.32, y - s * 0.75, s * 0.4, s * 0.2); g.strokeRect(x - s * 0.32, y - s * 0.75, s * 0.4, s * 0.2);
+        g.fillStyle = '#e3a72f'; g.fillRect(x - s * 0.32, y - s * 0.75, s * 0.4, s * 0.2); g.strokeRect(x - s * 0.32, y - s * 0.75, s * 0.4, s * 0.2);
         g.fillStyle = '#4a3326'; for (const d of [-0.3, 0.3]) { g.beginPath(); g.arc(x + s * d, y - s * 0.14, s * 0.15, 0, 7); g.fill(); g.stroke(); }
       } else {
         const glow = g.createRadialGradient(x, y - s * 0.6, 4, x, y - s * 0.6, s * 0.9); glow.addColorStop(0, 'rgba(255,226,120,.75)'); glow.addColorStop(1, 'rgba(255,226,120,0)');
         g.fillStyle = glow; g.fillRect(x - s, y - s * 1.6, s * 2, s * 2);
         g.fillStyle = '#4a3326'; g.fillRect(x - 4, y - s * 0.45, 8, s * 0.45);
-        g.fillStyle = '#ffd23f'; g.beginPath(); g.roundRect(x - s * 0.18, y - s * 0.85, s * 0.36, s * 0.42, 6); g.fill(); g.stroke();
+        g.fillStyle = '#e3a72f'; g.beginPath(); g.roundRect(x - s * 0.18, y - s * 0.85, s * 0.36, s * 0.42, 6); g.fill(); g.stroke();
       }
     }
     function drawBit(p, k) {
@@ -159,13 +159,13 @@ const ArenaView = (() => {
       else { g.save(); Art()?.fx?.(g, p.kind, p.x, p.y, k, p.r); g.restore(); }
     }
     function bubble(x, y, s) {
-      g.font = '800 14px "Nunito Sans",system-ui,sans-serif';
+      g.font = '800 14px "Alegreya Sans",system-ui,sans-serif';
       const max = Math.min(190, W * 0.46), lines = [''];
       for (const w of s.split(' ')) { const l = lines[lines.length - 1], t = l ? l + ' ' + w : w; if (g.measureText(t).width > max && l) lines.push(w); else lines[lines.length - 1] = t; }
       const bw = Math.max(...lines.map(l => g.measureText(l).width)) + 18, bh = lines.length * 17 + 10, bx = clamp(x - bw / 2, 4, W - bw - 4), by = Math.max(top + 4, y - bh - 8);
-      g.fillStyle = '#ffffff'; g.strokeStyle = '#15212b'; g.lineWidth = 2.5; g.beginPath(); g.roundRect(bx, by, bw, bh, 10); g.fill(); g.stroke();
-      g.beginPath(); g.moveTo(x - 6, by + bh); g.lineTo(x, by + bh + 8); g.lineTo(x + 6, by + bh); g.fill(); g.stroke(); g.fillRect(x - 5, by + bh - 3, 10, 4);
-      g.fillStyle = '#15212b'; g.textAlign = 'center'; g.textBaseline = 'middle'; lines.forEach((l, i) => g.fillText(l, bx + bw / 2, by + 13 + i * 17));
+      g.fillStyle = '#eef1e7'; g.beginPath(); g.moveTo(bx + 2, by + 1); g.lineTo(bx + bw - 1, by - 1); g.lineTo(bx + bw + 1, by + bh - 1); g.lineTo(x + 6, by + bh); g.lineTo(x, by + bh + 9); g.lineTo(x - 6, by + bh); g.lineTo(bx - 1, by + bh + 1); g.closePath();
+      g.shadowColor = 'rgba(28,18,40,.5)'; g.shadowOffsetY = 3; g.shadowBlur = 6; g.fill(); g.shadowColor = 'transparent';
+      g.fillStyle = '#2a2233'; g.textAlign = 'center'; g.textBaseline = 'middle'; lines.forEach((l, i) => g.fillText(l, bx + bw / 2, by + 13 + i * 17));
     }
 
     // o: alpha between ticks, dt seconds of this frame, shake on/off, aim {x,y} in pixels while a power is armed
@@ -179,7 +179,7 @@ const ArenaView = (() => {
         if (Art()?.backdrop) {
           bg.fillStyle = globalThis.TowerData?.ACTS?.[(act - 1) % 10]?.palette.ground || '#2f5b4a'; bg.fillRect(0, 0, W, H);
           bg.save(); bg.translate(0, -slide); Art().backdrop(bg, act, W, H, still() ? 0 : clock); bg.restore();
-        } else { bg.fillStyle = '#2f9fb8'; bg.fillRect(0, 0, W, H); bg.fillStyle = '#9ccb5e'; bg.fillRect(0, oy - 20, W, H); }
+        } else { bg.fillStyle = '#2a7f86'; bg.fillRect(0, 0, W, H); bg.fillStyle = '#7d9a52'; bg.fillRect(0, oy - 20, W, H); }
       }
       g.save();
       if (shake > 0.3 && o.shake && !still()) g.translate(Math.sin(clock * 91) * shake, Math.cos(clock * 77) * shake * 0.7);
@@ -199,23 +199,23 @@ const ArenaView = (() => {
       for (const z of b.zones || []) {
         const x = X(z.x), y = Y(z.y), k = z.max ? z.life / z.max : 1, warn = z.kind === 'bomb' || z.kind === 'flood';
         if (z.kind === 'freeze') { g.globalAlpha = 0.28 * k + 0.1; g.fillStyle = '#d6f4ff'; g.fillRect(-20, -20, W + 40, H + 40); g.globalAlpha = 1; continue; }
-        g.globalAlpha = warn ? 0.3 + 0.35 * (1 - k) : 0.25 + 0.25 * k; g.fillStyle = warn ? '#ff3b2f' : /mend/.test(z.kind) ? '#9ccb5e' : /smite/.test(z.kind) ? '#ffd23f' : '#ff7a3d';
+        g.globalAlpha = warn ? 0.3 + 0.35 * (1 - k) : 0.25 + 0.25 * k; g.fillStyle = warn ? '#ff3b2f' : /mend/.test(z.kind) ? '#7d9a52' : /smite/.test(z.kind) ? '#e3a72f' : '#d9682f';
         g.beginPath(); if (z.kind === 'flood') g.rect(-20, y - z.r * sy, W + 40, z.r * sy * 2); else g.ellipse(x, y, z.r * sx, z.r * sx * 0.45, 0, 0, 7);
-        g.fill(); g.globalAlpha = 1; g.lineWidth = warn ? 4 : 2.5; g.strokeStyle = '#15212b'; if (warn) g.setLineDash([14, 9]); g.stroke(); g.setLineDash([]);
+        g.fill(); g.globalAlpha = 1; g.lineWidth = warn ? 4 : 2.5; g.strokeStyle = '#2a2233'; if (warn) g.setLineDash([14, 9]); g.stroke(); g.setLineDash([]);
       }
       const fallen = u => u.side === 'us' && u.state === 'down', feet = new Map(b.units.map(u => [u, at(u, a)[1]])), order = b.units.slice().sort((p, q) => fallen(p) - fallen(q) || feet.get(p) - feet.get(q)); // the fallen stay in sight
       let propDone = !b.prop;
       for (const u of order) { if (!propDone && feet.get(u) > Y(b.prop.y)) { prop(b.prop); propDone = true; } lift(u, a); }
       if (!propDone) prop(b.prop);
       hurtBars(order, a);
-      if (b.prop) bar(X(b.prop.x), Y(b.prop.y) - size - 4, size * 0.8, b.prop.hp / b.prop.max, '#ffd23f'); // over the crowd around it
+      if (b.prop) bar(X(b.prop.x), Y(b.prop.y) - size - 4, size * 0.8, b.prop.hp / b.prop.max, '#e3a72f'); // over the crowd around it
       for (const s of b.shots || []) {
         // s.x,s.y is where the shot left from; life counts down to the hit
         const k = s.max ? clamp(1 - (s.life - a) / s.max, 0, 1) : 1, up = size * 0.55, x = X(s.x + (s.tx - s.x) * k), y = Y(s.y + (s.ty - s.y) * k) - up - Math.sin(k * Math.PI) * size * 0.25;
         const ang = Math.atan2(Y(s.ty) - Y(s.y), X(s.tx) - X(s.x));
-        const color = /fire|ember|bomb/.test(s.kind) ? '#ff7a3d' : /heal|mend/.test(s.kind) ? '#9ccb5e' : /arrow|bolt/.test(s.kind) ? '#fff0c2' : s.side === 'us' ? '#ffd23f' : '#d9a6ff';
-        g.lineCap = 'round'; g.strokeStyle = '#15212b'; g.lineWidth = 7; g.beginPath(); g.moveTo(x - Math.cos(ang) * size * 0.2, y - Math.sin(ang) * size * 0.2); g.lineTo(x, y); g.stroke(); g.strokeStyle = color; g.lineWidth = 3.5; g.stroke();
-        g.fillStyle = color; g.beginPath(); g.arc(x, y, /arrow/.test(s.kind) ? 3 : 6, 0, 7); g.fill(); g.lineWidth = 2; g.strokeStyle = '#15212b'; g.stroke();
+        const color = /fire|ember|bomb/.test(s.kind) ? '#d9682f' : /heal|mend/.test(s.kind) ? '#7d9a52' : /arrow|bolt/.test(s.kind) ? '#fff0c2' : s.side === 'us' ? '#e3a72f' : '#d9a6ff';
+        g.lineCap = 'round'; g.strokeStyle = '#2a2233'; g.lineWidth = 7; g.beginPath(); g.moveTo(x - Math.cos(ang) * size * 0.2, y - Math.sin(ang) * size * 0.2); g.lineTo(x, y); g.stroke(); g.strokeStyle = color; g.lineWidth = 3.5; g.stroke();
+        g.fillStyle = color; g.beginPath(); g.arc(x, y, /arrow/.test(s.kind) ? 3 : 6, 0, 7); g.fill(); g.lineWidth = 2; g.strokeStyle = '#2a2233'; g.stroke();
       }
       for (const u of bleeding) bleedRing(u, a);
       for (let i = bits.length - 1; i >= 0; i--) {
@@ -231,8 +231,8 @@ const ArenaView = (() => {
       }
       if (o.aim) {
         const { x, y } = o.aim, r = Math.max(34, size * 0.8);
-        g.strokeStyle = '#15212b'; g.lineWidth = 7; g.beginPath(); g.ellipse(x, y, r, r * 0.5, 0, 0, 7); g.stroke();
-        g.strokeStyle = '#ffd23f'; g.lineWidth = 3.5; g.setLineDash([12, 8]); g.lineDashOffset = -clock * 40; g.stroke(); g.setLineDash([]);
+        g.strokeStyle = '#2a2233'; g.lineWidth = 7; g.beginPath(); g.ellipse(x, y, r, r * 0.5, 0, 0, 7); g.stroke();
+        g.strokeStyle = '#e3a72f'; g.lineWidth = 3.5; g.setLineDash([12, 8]); g.lineDashOffset = -clock * 40; g.stroke(); g.setLineDash([]);
       }
       g.restore();
     }
@@ -262,11 +262,6 @@ if (globalThis.UI) {
       : kids.length ? `${WORDS[kids.length] || kids.length} ${kids.length === 1 ? 'child' : 'children'} in ${city}.`
         : partner ? `${partner} is waiting up in ${city}.` : job ? `${/^[aeiou]/i.test(job) ? 'An' : 'A'} ${job.toLowerCase()} from ${city}.` : `From ${city}.`;
     return { id, name: c.name, kind: c.kind, lvl: c.lvl, xp: c.xp, job, city, age, kids, partner, joined: c.joined, climbs: c.climbs || 0, green: C().green(c), fact, fallen: C().line(id, 'down') };
-  }
-
-  // a scene the story has not shown yet, played once
-  function tale(id) {
-    return globalThis.Story?.scene && !G().story?.seen?.[id] ? UI.tell(id) : null;
   }
 
   // a fight that is already over: just the result page
@@ -347,10 +342,9 @@ if (globalThis.UI) {
     addEventListener('keydown', s.keys);
     Snd()?.music?.(info.boss ? 'boss' : 'battle');
     const act = Math.ceil((floor || 1) / 10);
-    const intro = floor && floor <= 100 && (floor % 10 === 1 ? tale(`act${act}-arrive`) : floor % 10 === 0 ? tale(`act${act}-boss`) : floor === g.floor.best + 1 && (floor === 2 ? tale('lesson-powers') : floor === 6 && tale('lesson-refuse')));
     // the opening events (a boss walking in) wait until any scene is over
     const open = () => { if (st !== s) return; banner(info.name || place, plainGoal(b)); drain(); };
-    if (intro) intro.then(open); else open();
+    open();
   }
 
   const plainGoal = b => st?.titan ? 'Hurt it as much as you can' : ({ slay: 'Defeat everyone', hold: 'Stay alive until the clock runs out', guard: 'Keep the lantern lit', escort: 'Get the cart across', boss: 'Bring it down' })[b.info?.objective?.type || b.info?.objective] || 'Defeat everyone';
@@ -517,7 +511,7 @@ if (globalThis.UI) {
     s.titanBest = G().titan?.best || 0;
     store('');
     s.out = A().settle(b, Date.now()) || {};
-    s.scene = s.titan ? null : globalThis.Story?.onFloor?.(s.floor, !!d.win);
+    if (!s.titan) globalThis.Story?.onFloor?.(s.floor, !!d.win);
     UI.save();
     arm(null); s.q('.st-fallen').hidden = true;
     s.after = d.withdrew ? 0.2 : 1.4;
@@ -613,7 +607,6 @@ if (globalThis.UI) {
     setTimeout(() => { if (!box.isConnected) return; for (const i of box.querySelectorAll('[data-to]')) i.style.width = i.dataset.to + '%'; if (res.length) UI.fly(box.querySelector('.st-loot'), Object.fromEntries(res)); }, 500);
     if (out.levels?.length) setTimeout(() => snd('levelup'), 700);
     s.shown = performance.now();
-    const id = s.scene; s.scene = null; if (id) await UI.tell(id);
   }
 
   // go straight up if the same party can, otherwise show why not
@@ -633,8 +626,8 @@ if (globalThis.UI) {
   UI.on('st-leave', retreat);
   // walking away from a Stair fight is a retreat, so ask first
   const go = UI.go;
-  UI.go = (name, args) => {
-    if (!atStake(st)) return go(name, args);
+  UI.go = (name, args, how) => {
+    if (!atStake(st)) return go(name, args, how);
     if (!document.querySelector('dialog')) retreat();
     return false;
   };
@@ -648,9 +641,8 @@ if (globalThis.UI) {
     document.body.classList.remove('st-fighting');
     if (atStake(st)) {
       A().withdraw(st.b); finish();
-      const r = { ...st }; setTimeout(() => go('battle', { result: r }), 0);
+      const r = { ...st }; setTimeout(() => go('battle', { result: r }, 'swap'), 0);
     }
-    if (st?.scene) UI.play(st.scene); // left before the result page came to it
     if (st) { st.watch?.disconnect(); removeEventListener('keydown', st.keys); st = null; }
   }
   UI.screen('battle', { title: 'The Stair', mount, tick: dt => tick(dt), leave });

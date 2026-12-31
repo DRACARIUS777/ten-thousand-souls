@@ -109,7 +109,7 @@ module.exports = async ({ page }) => {
     await p.reload(); await shot('51-after-reload');
     assert.strictEqual(await ev('return JSON.stringify([Sim.S.g.dead.length, Champs.list().length])'), before, 'a reload undid a death');
     await clear(); await nav('champs'); await click('[data-do=ch-tab][data-id=fallen]'); await page.wait(300); await shot('52-fallen');
-    await click('.sc-grave'); await page.wait(400); await shot('53-epitaph'); await click('[data-do=ch-back]');
+    await click('.sc-grave'); await page.wait(400); await shot('53-epitaph'); await click('#back');
     // reload in the middle of a fight
     await ev('for (const c of Champs.list()) { c.wound = 0; c.morale = 80; } return 1');
     await boost(29); await goFloor(); await click('dialog [data-do=st-climb]'); await page.wait(2500); await clear();

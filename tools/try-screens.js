@@ -39,15 +39,19 @@ module.exports = async ({ page }) => {
   }
   await click('[data-do="sa-open"][data-id="staff"]'); await shot('staff'); await click('dialog [data-sa="hire"][data-id="cook"]'); await shot('staff-pick'); await click('dialog [data-sa="appoint"]'); await shot('staff-set');
   assert(await ev('const id = Sim.S.g.staff.cook; return !!id && !Sim.S.g.party.includes(id) && /cook/.test(Champs.ready(id, Date.now())) && Meta.posts()[0].text.length > 5'), 'no cook'); await closeAll();
-  await ev('UI.go("champ", { id: Sim.S.g.staff.cook }); return 1'); await shot('cook'); await click('[data-do="ch-post"]'); assert(await ev('!Sim.S.g.staff.cook'), 'still cooking'); await closeAll(); await ev('UI.go("sanctum"); return 1'); await page.wait(600);
-  await click('.sc-spot[data-id="forge"]'); await shot('forge-new'); await click('dialog [data-sa="build"]'); await shot('built');
-  await click('.sc-spot[data-id="forge"]'); await shot('forge'); await closeAll();
+  await ev('UI.go("champ", { id: Sim.S.g.staff.cook }); return 1'); await shot('cook'); await click('[data-do="ch-post"]'); await shot('job'); await click('dialog [data-post=""]'); assert(await ev('!Sim.S.g.staff.cook && UI.current === "champ"'), 'still cooking'); await closeAll(); await ev('UI.go("sanctum"); return 1'); await page.wait(600);
+  await click('.sc-spot[data-id="forge"]'); await shot('forge-new'); await click('dialog [data-sa="build"]'); await shot('built'); assert(await ev('!!document.querySelector("dialog[open] [data-sa=build]")'), 'the sheet closed after building'); await shot('forge'); await closeAll();
   await click('[data-do="sa-open"][data-id="errands"]'); await click('dialog [data-sa="trip"]'); await click('dialog [data-sa="crew"]'); await shot('errands'); await click('dialog [data-sa="send"]'); await closeAll();
-  for (const k of ['circle', 'barracks', 'yard', 'infirmary', 'tavern', 'library', 'memorial', 'altar']) { await ev(`Sim.S.g.build.${k} ||= 1; document.querySelector('.sc-spot[data-id="${k}"]').click(); return 1`); assert(await ev('!!document.querySelector("dialog[open] .panel")'), k); await closeAll(); }
+  for (const k of ['houses', 'kitchen', 'storehouse', 'circle', 'barracks', 'yard', 'infirmary', 'tavern', 'library', 'memorial', 'altar']) { await ev(`Sim.S.g.build.${k} ||= 1; document.querySelector('.sc-spot[data-id="${k}"]').click(); return 1`); assert(await ev('!!document.querySelector("dialog[open] .panel")'), k); await closeAll(); }
   await ev('const c = Champs.list().find(c => c.kind === "soul"); Champs.kill(c.id, 6, "the Stair", Date.now()); UI.go("champs", { tab: "fallen" }); return 1'); await shot('fallen');
   // everybody left is on a post: the floor sheet says so and leads to the staff list
   await ev('for (const c of Champs.list()) { if (c.kind === "soul" && Object.keys(Sim.S.g.staff).length < 2) Meta.appoint(["cook", "nurse"][Object.keys(Sim.S.g.staff).length], c.id); else c.wound = Date.now() + 6e5; } Champs.setParty([]); UI.go("stair", { floor: 1 }); return 1'); await page.wait(400); await shot('all-posted');
   await click('dialog [data-sheet="staff"]'); await page.wait(400); assert(await ev('return UI.current === "sanctum" && !!document.querySelector("dialog [data-sa=dismiss]")'), 'no way from the sheet to the staff'); await closeAll();
   assert(await ev('document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll(".screen")].every(s => s.scrollWidth <= s.clientWidth + 1)'), 'sideways scroll');
+  // choosing a job starts and ends on the champion, and Back undoes one step at a time
+  await ev('for (const c of Champs.list()) c.wound = 0; for (const p of Object.keys(Sim.S.g.staff)) Meta.appoint(p, null); UI.go("champs"); return 1'); await ev('UI.go("champ", { id: Champs.list().find(c => c.kind === "soul").id }); return 1'); const who = await ev('document.querySelector(".s-champ h2").textContent');
+  await click('[data-do="ch-post"]'); await click('dialog [data-post="blacksmith"]'); assert(await ev('UI.current === "champ" && !!Sim.S.g.staff.blacksmith && !document.querySelector("dialog[open]")'), 'a job leads away from the champion');
+  assert.strictEqual(await ev('document.querySelector(".s-champ h2").textContent'), who); await click('.sc-where button'); assert(await ev('UI.current === "sanctum" && !!document.querySelector("dialog[open]")'), 'where does not lead there'); await closeAll();
+  await click('#back'); assert.strictEqual(await ev('UI.current'), 'champ'); await click('#back'); assert.strictEqual(await ev('UI.current'), 'champs');
   console.log('screens ok');
 };

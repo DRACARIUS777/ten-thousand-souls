@@ -130,12 +130,12 @@ const Story = (() => {
     ['lesson-known', c => Object.values(c.knows || {}).some(n => n >= 3)],
     ['lesson-arena', c => G().floor.best >= 3 && !G().party.includes(c.id) && C()?.ready?.(c.id, G().seen) === '' && C()?.training?.(c)],
   ];
-  // asked only when it can be shown at once; it counts as told when it has been closed (heard), so a reload loses nothing
+  // leaves a note, about one a minute at most, and answers its id
   function lesson(now) {
-    const s = G() && state(); if (!s || !(G().floor?.best >= 1) || now >= s.taught && now - s.taught < LESSON_GAP) return null;
+    const s = G() && state(); if (!s || !(G().floor?.best >= 1) || now >= s.taught && now - s.taught < LESSON_GAP || s.waiting.some(id => id.startsWith('lesson-'))) return null; // one at a time, or they pile up unread
     for (const [id, is] of LESSONS) {
       const c = !s.seen[id] && Object.values(G().champs || {}).find(is); if (!c) continue;
-      s.taught = now; s.about = { ...s.about, [id]: first(c) }; return id;
+      s.taught = now; s.about = { ...s.about, [id]: first(c) }; s.seen[id] = 1; return wait(id);
     }
     return null;
   }
@@ -219,8 +219,10 @@ const Story = (() => {
       const [title, body, ...choices] = D().LANDING;
       post({ family: 'landing', from: { name: 'The first favourite', pid: null, cid: null }, city: null, title, body, choices: choices.map(([label, fx]) => ({ label, fx: { ...fx } })) }, now);
     }
-    const k = { 1: 'arrive', 9: 'boss', 0: 'after' }[n % 10];
-    return k ? once(`act${Math.ceil(n / 10)}-${k}`) : null;
+    if (n === 1) once('lesson-powers'); if (n === 5) once('lesson-refuse'); // told on the way out, in time for the next floor
+    const act = Math.ceil(n / 10), k = { 1: 'arrive', 9: 'boss', 0: 'after' }[n % 10], id = k ? once(`act${act}-${k}`) : null;
+    if (n % 10 === 0) once(`act${act + 1}-arrive`); // the next place, before anybody goes there
+    return id;
   }
 
   // something a passer-by says; pid makes it possible to name someone they know who was Called

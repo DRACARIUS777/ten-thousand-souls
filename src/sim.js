@@ -48,17 +48,17 @@ const Sim = (() => {
   // key, name, side, rarity, ability, signature move, line, [body, cape, accent], headgear
   const CHARS = [
     ['lamp', 'Lamplighter', 'h', 0, 'stun', 'Flashbulb', 'Somebody has to leave a light on.', ['#f3b51b', '#7a4a12', '#fff4b8'], 'hat'],
-    ['kettle', 'Kid Kettle', 'h', 0, 'strike', 'Full Boil', 'I run hot. Doctor says it is fine.', ['#e5322d', '#f5f1e6', '#9fd9e6'], 'helmet'],
-    ['umbrella', 'Big Umbrella', 'h', 0, 'guard', 'Everyone Under', 'Room for one more under here.', ['#2f6fd0', '#16325f', '#ffd23f'], 'hat'],
-    ['dandelion', 'Doctor Dandelion', 'h', 0, 'mend', 'Deep Breath', 'Breathe in. Now hold still.', ['#ffffff', '#5aa845', '#ffd23f'], 'leaf'],
+    ['kettle', 'Kid Kettle', 'h', 0, 'strike', 'Full Boil', 'I run hot. Doctor says it is fine.', ['#c2452f', '#eee9db', '#9fd9e6'], 'helmet'],
+    ['umbrella', 'Big Umbrella', 'h', 0, 'guard', 'Everyone Under', 'Room for one more under here.', ['#2f5d86', '#16325f', '#e3a72f'], 'hat'],
+    ['dandelion', 'Doctor Dandelion', 'h', 0, 'mend', 'Deep Breath', 'Breathe in. Now hold still.', ['#ffffff', '#5aa845', '#e3a72f'], 'leaf'],
     ['saltwing', 'Saltwing', 'h', 1, 'storm', 'Gull Squall', 'I came as soon as the wind turned.', ['#4bb7c6', '#ffffff', '#ff7a45'], 'wings'],
-    ['auntie', 'Iron Auntie', 'h', 1, 'guard', 'Kitchen Door', 'You will not touch my street.', ['#7d8894', '#d8458b', '#ffd23f'], 'bun'],
-    ['echo', 'Echo Fox', 'h', 1, 'stun', 'Say That Again', 'You heard me the first time. And the second.', ['#f07b22', '#5a2b0d', '#ffffff'], 'ears'],
+    ['auntie', 'Iron Auntie', 'h', 1, 'guard', 'Kitchen Door', 'You will not touch my street.', ['#7d8894', '#b84a6e', '#e3a72f'], 'bun'],
+    ['echo', 'Echo Fox', 'h', 1, 'stun', 'Say That Again', 'You heard me the first time. And the second.', ['#cf6d2e', '#5a2b0d', '#ffffff'], 'ears'],
     ['harvest', 'Harvest Moon', 'h', 1, 'mend', 'Second Helping', 'Eat something. Then we fight.', ['#b8862b', '#6d3fa0', '#fff1b0'], 'halo'],
     ['monsoon', 'Monsoon', 'h', 2, 'storm', 'First Rain', 'The city needed washing anyway.', ['#1b6f8f', '#123a63', '#8ff0ff'], 'hood'],
-    ['paper', 'Paper Tiger', 'h', 2, 'strike', 'Thousand Folds', 'Go on. Call me harmless.', ['#fff7e3', '#ff8a1f', '#1a1a1a'], 'ears'],
+    ['paper', 'Paper Tiger', 'h', 2, 'strike', 'Thousand Folds', 'Go on. Call me harmless.', ['#efe9d6', '#dd7a2c', '#1a1a1a'], 'ears'],
     ['granite', 'Granite Saint', 'h', 2, 'guard', 'Old Foundation', 'I was here before the city.', ['#8d8a80', '#c9a227', '#ffffff'], 'halo'],
-    ['daybreak', 'Daybreak', 'h', 3, 'storm', 'Noon Everywhere', 'Good morning. All of you.', ['#ffd23f', '#ff5a36', '#ffffff'], 'crown'],
+    ['daybreak', 'Daybreak', 'h', 3, 'storm', 'Noon Everywhere', 'Good morning. All of you.', ['#e3a72f', '#ff5a36', '#ffffff'], 'crown'],
     ['rust', 'Rust Rat', 'v', 0, 'drain', 'Gnaw Through', 'Nice bridge. Shame about the bolts.', ['#a4552a', '#4a2a1a', '#ffb36b'], 'ears'],
     ['mildew', 'Mister Mildew', 'v', 0, 'stun', 'Damp Handshake', 'I do so love a neglected corner.', ['#6f8f5a', '#3c4a2e', '#d8e6a8'], 'hat'],
     ['jill', 'Jackdaw Jill', 'v', 0, 'strike', 'Smash and Grab', 'If it shines, it is mine.', ['#2b2b33', '#59506e', '#f3f3f3'], 'beak'],
@@ -69,7 +69,7 @@ const Sim = (() => {
     ['needle', 'Needlepoint', 'v', 1, 'strike', 'Loose Thread', 'One pull and you all unravel.', ['#c22a5b', '#f0e2e8', '#2b1020'], 'spikes'],
     ['tide', 'Black Tide', 'v', 2, 'storm', 'Low Water Mark', 'The coast is only a suggestion.', ['#12232e', '#1f5f6b', '#7fe3d2'], 'hood'],
     ['hollow', 'Hollow Queen', 'v', 2, 'drain', 'Empty Throne', 'Kneel. It saves time.', ['#e9e4f2', '#5c1f4f', '#ff4060'], 'crown'],
-    ['magpie', 'General Magpie', 'v', 2, 'strike', 'Forward, All', 'I collect cities.', ['#f4f4f4', '#111111', '#2f6fd0'], 'beak'],
+    ['magpie', 'General Magpie', 'v', 2, 'strike', 'Forward, All', 'I collect cities.', ['#f4f4f4', '#111111', '#2f5d86'], 'beak'],
     ['winter', 'The Last Winter', 'v', 3, 'storm', 'Long Night', 'It was always going to end quietly.', ['#cfeaf5', '#5d8fb5', '#ffffff'], 'horns'],
   ].map(([key, name, side, rar, abil, move, line, col, head]) => ({ key, name, side, rar, abil, move, line, col, head }));
   const CHAR = Object.fromEntries(CHARS.map(c => [c.key, c]));
@@ -85,7 +85,7 @@ const Sim = (() => {
     ['gloam', 'Gloam', 'stun', 'Lights Out', '', ['#2a2f4a', '#141726', '#9fb4ff'], 'hood', '#4b5580', 8, 160],
     ['gristle', 'Gristle', 'guard', 'Thick Hide', '', ['#8d7f74', '#4d423b', '#e8ddd0'], 'spikes', '#b09c8c', 7, 240],
     ['leech', 'Lanternleech', 'drain', 'Slow Sip', '', ['#5e1f55', '#2b0d28', '#ff7ac8'], 'leaf', '#8a3b80', 9, 170],
-    ['caw', 'Rift Crow', 'storm', 'Black Flurry', '', ['#22262b', '#3d2b52', '#ffd23f'], 'beak', '#4a5058', 8, 150],
+    ['caw', 'Rift Crow', 'storm', 'Black Flurry', '', ['#22262b', '#3d2b52', '#e3a72f'], 'beak', '#4a5058', 8, 150],
   ].map(([key, name, abil, move, line, col, head, skin, pow, hp]) => ({ key, name, side: 'v', rar: 0, abil, move, line, col, head, skin, pow, hp, beast: true }));
   for (const b of BEASTS) CHAR[b.key] = b;
   const CRUEL = { smite: 3, plague: 8, meteor: 10 }; // how far each pushes alignment towards Dread

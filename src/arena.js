@@ -2,7 +2,7 @@
 const Arena = (() => {
   const B = () => globalThis.Balance, T = () => globalThis.TowerData;
   const W = 1000, H = 420, HZ = 10, TOP = 70, BOT = 395;
-  const RANGE = { warden: 45, blade: 45, lancer: 90, hunter: 340, ember: 300, shade: 45, mender: 280, oracle: 260 };
+  const RANGE = { warden: 45, blade: 45, lancer: 90, hunter: 340, ember: 300, shade: 45, mender: 280, oracle: 260, brawler: 45, digger: 70, trapper: 210, piper: 250 };
   const MELEE = 100; // longer reach than this is a ranged attack
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -218,7 +218,7 @@ const Arena = (() => {
   }
 
   // ---- numbers ----
-  function buff(u, k) { let v = u.passive[k] || 0; for (const f of u.buffs) if (f.k === k) v += f.v; return v; }
+  function buff(u, k) { let v = u.passive[k] || 0; for (const f of u.buffs) if (f.k === k && !u.buffs.some(o => o.k === k && o.by === f.by && Math.abs(o.v) > Math.abs(f.v))) v += f.v; return v; } // two of one kind from one person: only the stronger counts, and the weaker one is still there when it ends
   const stunned = u => u.buffs.some(f => f.k === 'stun');
   const atkOf = u => u.stats.atk * Math.max(0.2, 1 + buff(u, 'atk'));
   const defOf = u => u.stats.def * Math.max(0, 1 + buff(u, 'def'));
@@ -226,7 +226,7 @@ const Arena = (() => {
   const hasteOf = u => u.stats.haste * Math.max(0.3, 1 + buff(u, 'haste'));
 
   function addBuff(u, k, v, ticks, by) {
-    const old = u.buffs.find(f => f.k === k && f.by === by);
+    const old = u.buffs.find(f => f.k === k && f.by === by && (f.v === v || k === 'dot'));
     if (old) { old.v = v; old.left = Math.max(old.left, ticks); } else u.buffs.push({ k, v, left: ticks, by });
   }
   // skills share one pool and take turns, so each one learned on top of the class skill brings energy of its own; without it a new skill only crowds out the old
@@ -454,13 +454,17 @@ const Arena = (() => {
 
   function basic(b, u, t) {
     const atk = atkOf(u);
-    if (u.stats.range > MELEE) shot(b, u, t, u.cls === 'ember' || u.role === 'caster' ? 'fire' : u.cls === 'mender' || u.cls === 'oracle' || u.role === 'healer' ? 'orb' : 'arrow');
+    if (u.stats.range > MELEE) shot(b, u, t, u.cls === 'ember' || u.role === 'caster' ? 'fire' : ['mender', 'oracle', 'piper'].includes(u.cls) || u.role === 'healer' ? 'orb' : 'arrow');
     const dealt = hurt(b, u, t, atk);
     if (u.side === 'us') {
       gainEnergy(u, 9);
       if (u.cls === 'lancer') { const dx = t.x - u.x; for (const v of enemiesOf(b, u)) if (v !== t && Math.abs(v.y - t.y) < 26 && (v.x - t.x) * dx > 0 && Math.abs(v.x - t.x) < 80) hurt(b, u, v, atk * 0.5); }
       if (u.cls === 'ember') for (const v of enemiesOf(b, u)) if (v !== t && dist(v, t) < 55) hurt(b, u, v, atk * 0.4);
       if (u.cls === 'oracle') { addBuff(t, 'spd', -0.25, 20, u.uid); addBuff(t, 'haste', -0.15, 20, u.uid); }
+      if (u.cls === 'brawler') heal(b, u, u, dealt * 0.08);
+      if (u.cls === 'digger') addBuff(t, 'def', -0.18, 30, u.uid);
+      if (u.cls === 'trapper') addBuff(t, 'spd', -0.2, 20, u.uid);
+      if (u.cls === 'piper') { const v = living(b, 'us').filter(x => x !== u && !x.summon && x.skills.length).sort((x, y) => x.energy - y.energy)[0]; if (v) gainEnergy(v, 3); } // the tune carries whoever is most worn out
       if (b.info.mods.includes('thorns') && u.stats.range <= MELEE) hurt(b, t, u, dealt * T().MODS.thorns.thorns, { flat: true });
     } else {
       gainEnergy(u, 12);

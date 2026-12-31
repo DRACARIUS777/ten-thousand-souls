@@ -160,6 +160,7 @@
       if (args?.floor && args.floor <= G().floor.best + 1) open(args.floor);
     },
     refresh() { if (root && TD() && signature() !== drawn) { const top = root.scrollTop; render(); root.scrollTop = top; } },
+    state: () => ({ floor: sheet?.n }),
     leave() { sheet?.m.close(); root = null; },
   });
 }

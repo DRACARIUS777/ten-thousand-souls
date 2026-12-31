@@ -1,53 +1,55 @@
 // The Undercroft screen. Under keeps the run in S.g.under, so what shows here is worked out from that alone.
 {
   const G = () => Sim.S.g, U = () => globalThis.Under, D = () => globalThis.UnderData, esc = s => UI.esc(s), sound = n => globalThis.Sound?.play?.(n);
-  const INK = '#15212b', ROMAN = ['', 'I', 'II', 'III'];
+  const INK = '#2a2233', ROMAN = ['', 'I', 'II', 'III'];
   const KIND = { fight: 'Fight', elite: 'Big one', story: 'Strange room', rest: 'Rest', forge: 'Forge', shrine: 'Shrine', boss: 'Bottom' };
   const COIN = { faith: 'faith', essence: 'essence', ore: 'ore', dust: 'stardust' };
   let root = null, note = null, last = null, party = null, view = '';
 
   // ---- drawings ----
   const svg = (box, body, cls = '') => `<svg class="${cls}" viewBox="${box}" aria-hidden="true" focusable="false" stroke="${INK}" stroke-linejoin="round" stroke-linecap="round">${body}</svg>`;
-  const P = (d, fill = 'none', w = 4) => `<path d="${d}" fill="${fill}" stroke-width="${w}"/>`;
-  const C = (x, y, r, fill, w = 4) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke-width="${w}"/>`;
-  const R = (x, y, w, h, fill, r = 3, sw = 4) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" stroke-width="${sw}"/>`;
+  // a filled shape is a piece of paper with a light cut edge; only a shape without a fill is a drawn line
+  const cut = (fill, w) => fill === 'none' || !w ? `fill="${fill}" stroke-width="${w}"` : `class="cut" fill="${fill}" stroke="rgba(255,255,255,.32)" stroke-width="1.5"`;
+  const P = (d, fill = 'none', w = 4) => `<path d="${d}" ${cut(fill, w)}/>`;
+  const C = (x, y, r, fill, w = 4) => `<circle cx="${x}" cy="${y}" r="${r}" ${cut(fill, w)}/>`;
+  const R = (x, y, w, h, fill, r = 3, sw = 4) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" ${cut(fill, sw)}/>`;
   const EMBLEM = {
     // Oru: an oven with its door open
-    oru: R(30, 12, 16, 22, '#8d5a44', 2) + R(12, 30, 76, 62, '#e8a27c', 10, 5) + P('M26 82V60a24 22 0 0 1 48 0v22z', INK) + P('M50 80c-22 0-20-20-8-28 0 9 4 10 6 11-4-18 6-28 14-36-2 14 13 22 12 36-1 11-9 17-24 17z', '#ffd23f') + P('M50 80c-9 0-9-10-2-16 0 6 4 6 5 6 0-6 2-9 6-12 0 8 6 10 6 13 0 6-6 9-15 9z', '#d02622', 3),
+    oru: R(30, 12, 16, 22, '#8d5a44', 2) + R(12, 30, 76, 62, '#e8a27c', 10, 5) + P('M26 82V60a24 22 0 0 1 48 0v22z', INK) + P('M50 80c-22 0-20-20-8-28 0 9 4 10 6 11-4-18 6-28 14-36-2 14 13 22 12 36-1 11-9 17-24 17z', '#e3a72f') + P('M50 80c-9 0-9-10-2-16 0 6 4 6 5 6 0-6 2-9 6-12 0 8 6 10 6 13 0 6-6 9-15 9z', '#b8392b', 3),
     // Mell: a folded blanket with a heart patch
-    mell: R(10, 58, 80, 30, '#f4ead2', 13, 5) + R(14, 32, 72, 30, '#8fd3c4', 13, 5) + P('M22 68v12M78 68v12', 'none', 3) + P('M50 56C30 42 34 22 46 26q4 2 4 7 0-5 4-7c12-4 16 16-4 30z', '#d02622') + P('M20 40h8M72 40h8', 'none', 3),
+    mell: R(10, 58, 80, 30, '#e2e8dc', 13, 5) + R(14, 32, 72, 30, '#8fd3c4', 13, 5) + P('M22 68v12M78 68v12', 'none', 3) + P('M50 56C30 42 34 22 46 26q4 2 4 7 0-5 4-7c12-4 16 16-4 30z', '#b8392b') + P('M20 40h8M72 40h8', 'none', 3),
     // Vint: a coin and a die
-    vint: C(40, 44, 32, '#ffd23f', 5) + C(40, 44, 22, 'none', 3) + P('M31 34l9 22 9-22', 'none', 6) + `<g transform="rotate(14 68 70)">${R(50, 52, 36, 36, '#fffdf5', 7, 5)}${[[59, 61], [68, 70], [77, 79]].map(([x, y]) => C(x, y, 3.5, INK, 0)).join('')}</g>`,
+    vint: C(40, 44, 32, '#e3a72f', 5) + C(40, 44, 22, 'none', 3) + P('M31 34l9 22 9-22', 'none', 6) + `<g transform="rotate(14 68 70)">${R(50, 52, 36, 36, '#f3f5ec', 7, 5)}${[[59, 61], [68, 70], [77, 79]].map(([x, y]) => C(x, y, 3.5, INK, 0)).join('')}</g>`,
     // The Quiet One: a hood with nothing in it but one eye
-    quiet: P('M50 6C22 16 14 46 14 92q18-8 36 0 18-8 36 0C86 46 78 16 50 6z', '#8b79ad', 5) + P('M50 24c-16 8-21 26-20 48q20-10 40 0c1-22-4-40-20-48z', INK) + P('M36 48q14-12 28 0-14 11-28 0z', '#fffdf5', 2) + P('M50 41v14', 'none', 5),
+    quiet: P('M50 6C22 16 14 46 14 92q18-8 36 0 18-8 36 0C86 46 78 16 50 6z', '#8b79ad', 5) + P('M50 24c-16 8-21 26-20 48q20-10 40 0c1-22-4-40-20-48z', INK) + P('M36 48q14-12 28 0-14 11-28 0z', '#f3f5ec', 2) + P('M50 41v14', 'none', 5),
     // Hask: a squat stone in a ring of thorns
-    hask: P('M20 62L6 56l14-6M26 36l-10-13 17 3M50 24l2-16 9 15M74 34l15-11-6 17M82 60l13 1-12 9', '#9ccb5e') + P('M20 90l4-48 18-18h22l14 16 4 50z', '#a9b0a0', 5) + P('M24 66q26 12 54-4M28 46q22 10 46-2', 'none', 6) + P('M42 90l4-14h10l6 14', INK, 3),
+    hask: P('M20 62L6 56l14-6M26 36l-10-13 17 3M50 24l2-16 9 15M74 34l15-11-6 17M82 60l13 1-12 9', '#7d9a52') + P('M20 90l4-48 18-18h22l14 16 4 50z', '#a9b0a0', 5) + P('M24 66q26 12 54-4M28 46q22 10 46-2', 'none', 6) + P('M42 90l4-14h10l6 14', INK, 3),
   };
   const emblem = (god, cls = 'un-emblem') => svg('0 0 100 100', EMBLEM[god], cls);
   const boonMark = d => d.duo ? `<span class="un-pair">${d.gods.map(g => emblem(g)).join('')}</span>` : emblem(d.god);
 
   const ROOM = {
     fight: P('M22 16l48 56M78 16L30 72', 'none', 9) + P('M54 80l24-22M22 58l24 22M70 70l12 14M30 70L18 84', 'none', 8),
-    elite: P('M22 14q-10 30 14 36M78 14q10 30-14 36', 'none', 10) + C(50, 58, 28, '#d02622', 5) + P('M36 50l10 6M64 50l-10 6M38 74q12-10 24 0', 'none', 5),
-    story: P('M14 26q18-10 36 2 18-12 36-2v50q-18-10-36 2-18-12-36-2z', '#fffdf5', 5) + P('M50 28v50', 'none', 4) + P('M23 40l17 4M23 54l17 4M60 44l17-4M60 58l17-4', 'none', 3),
-    rest: P('M50 12c2 18 22 24 20 44-1 14-10 22-20 22s-20-8-20-22c0-10 7-16 10-22 2 8 6 9 8 10-4-12-2-22 2-32z', '#ffd23f', 5) + P('M20 88l60-12M20 76l60 12', 'none', 8),
+    elite: P('M22 14q-10 30 14 36M78 14q10 30-14 36', 'none', 10) + C(50, 58, 28, '#b8392b', 5) + P('M36 50l10 6M64 50l-10 6M38 74q12-10 24 0', 'none', 5),
+    story: P('M14 26q18-10 36 2 18-12 36-2v50q-18-10-36 2-18-12-36-2z', '#f3f5ec', 5) + P('M50 28v50', 'none', 4) + P('M23 40l17 4M23 54l17 4M60 44l17-4M60 58l17-4', 'none', 3),
+    rest: P('M50 12c2 18 22 24 20 44-1 14-10 22-20 22s-20-8-20-22c0-10 7-16 10-22 2 8 6 9 8 10-4-12-2-22 2-32z', '#e3a72f', 5) + P('M20 88l60-12M20 76l60 12', 'none', 8),
     forge: P('M16 40h58q14 0 14-8v14q-6 14-26 14l4 12h10v14H26V72h10l4-12Q20 58 16 40z', '#a9b0a0', 5) + P('M34 14l24 20M50 12l-18 18', 'none', 8),
-    shrine: P('M20 88V40L50 12l30 28v48z', '#8a3f75', 5) + C(50, 50, 13, '#ffd23f', 4) + P('M14 90h72M50 63v24', 'none', 6),
-    boss: P('M50 12c-24 0-34 16-34 34 0 12 6 18 12 22v18h44V68c6-4 12-10 12-22 0-18-10-34-34-34z', '#f4ead2', 5) + C(36, 46, 9, INK, 0) + C(64, 46, 9, INK, 0) + P('M42 86V74M58 86V74M50 56l-5 9h10z', 'none', 4),
+    shrine: P('M20 88V40L50 12l30 28v48z', '#8a3f75', 5) + C(50, 50, 13, '#e3a72f', 4) + P('M14 90h72M50 63v24', 'none', 6),
+    boss: P('M50 12c-24 0-34 16-34 34 0 12 6 18 12 22v18h44V68c6-4 12-10 12-22 0-18-10-34-34-34z', '#e2e8dc', 5) + C(36, 46, 9, INK, 0) + C(64, 46, 9, INK, 0) + P('M42 86V74M58 86V74M50 56l-5 9h10z', 'none', 4),
   };
   const room = (k, cls = 'un-ico') => svg('0 0 100 100', ROOM[k], cls);
 
   function doorArt() {
-    const stair = Array.from({ length: 6 }, (_, i) => P(`M${112 + i * 14} ${150 + i * 16}h${176 - i * 28}v16h-${176 - i * 28}z`, ['#c9b99a', '#b3a283', '#9a8a6e', '#7f715c', '#65594a', '#4c4339'][i], 3)).join('');
-    const arch = Object.keys(EMBLEM).map((g, i) => { const a = Math.PI * (0.93 - i * 0.215), x = 200 + Math.cos(a) * 116, y = 120 - Math.sin(a) * 90; return C(x, y, 21, '#f4ead2', 4) + `<g transform="translate(${x - 16} ${y - 16}) scale(.32)">${EMBLEM[g]}</g>`; }).join('');
-    return svg('0 0 400 250', R(0, 0, 400, 250, '#7a5a45', 0, 0) + P('M0 60q100-18 200 0t200-6M0 130q120 16 210-4t190 8', 'none', 3) + P('M66 250V112C66 44 126 14 200 14s134 30 134 98v138z', '#c9b99a', 5) + P('M100 250V124c0-48 44-66 100-66s100 18 100 66v126z', INK) + stair +
-      P('M74 158h20M306 178h22M82 210l18 8M318 220l-20 10', 'none', 4) + arch + P('M28 250l12-70 14 70z', '#9ccb5e', 3) + P('M372 250l-14-52-12 52z', '#9ccb5e', 3), 'un-doorart');
+    const stair = Array.from({ length: 6 }, (_, i) => P(`M${112 + i * 14} ${150 + i * 16}h${176 - i * 28}v16h-${176 - i * 28}z`, ['#a9b5ac', '#b3a283', '#9a8a6e', '#7f715c', '#65594a', '#4c4339'][i], 3)).join('');
+    const arch = Object.keys(EMBLEM).map((g, i) => { const a = Math.PI * (0.93 - i * 0.215), x = 200 + Math.cos(a) * 116, y = 120 - Math.sin(a) * 90; return C(x, y, 21, '#e2e8dc', 4) + `<g transform="translate(${x - 16} ${y - 16}) scale(.32)">${EMBLEM[g]}</g>`; }).join('');
+    return svg('0 0 400 250', R(0, 0, 400, 250, '#7a5a45', 0, 0) + P('M0 60q100-18 200 0t200-6M0 130q120 16 210-4t190 8', 'none', 3) + P('M66 250V112C66 44 126 14 200 14s134 30 134 98v138z', '#a9b5ac', 5) + P('M100 250V124c0-48 44-66 100-66s100 18 100 66v126z', INK) + stair +
+      P('M74 158h20M306 178h22M82 210l18 8M318 220l-20 10', 'none', 4) + arch + P('M28 250l12-70 14 70z', '#7d9a52', 3) + P('M372 250l-14-52-12 52z', '#7d9a52', 3), 'un-doorart');
   }
 
   // a small picture for the left page of the storybook
   function vignette(kind) {
-    const lamp = P('M36 40q0-26 14-26t14 26', 'none', 5) + R(32, 40, 36, 40, '#ffd23f', 8, 5) + P('M28 40h44M28 80h44M50 48v24', 'none', 5);
-    return svg('0 0 200 220', R(4, 4, 192, 212, '#2f9fb8', 6, 4) + P('M30 216V96q0-64 70-64t70 64v120z', '#1d5f70', 4) + P('M4 176h60v18h30v18h102v4H4z', '#c9b99a', 4) + `<g transform="translate(46 70) scale(1.1)">${ROOM[kind] || lamp}</g>` + C(34, 40, 3, '#fffdf5', 0) + C(168, 60, 4, '#fffdf5', 0) + C(150, 30, 2, '#fffdf5', 0), 'un-vignette');
+    const lamp = P('M36 40q0-26 14-26t14 26', 'none', 5) + R(32, 40, 36, 40, '#e3a72f', 8, 5) + P('M28 40h44M28 80h44M50 48v24', 'none', 5);
+    return svg('0 0 200 220', R(4, 4, 192, 212, '#2a7f86', 6, 4) + P('M30 216V96q0-64 70-64t70 64v120z', '#1d5f70', 4) + P('M4 176h60v18h30v18h102v4H4z', '#a9b5ac', 4) + `<g transform="translate(46 70) scale(1.1)">${ROOM[kind] || lamp}</g>` + C(34, 40, 3, '#f3f5ec', 0) + C(168, 60, 4, '#f3f5ec', 0) + C(150, 30, 2, '#f3f5ec', 0), 'un-vignette');
   }
 
   // ---- the strip that never leaves ----
@@ -105,14 +107,14 @@
     let back = `<rect width="${MW}" height="${MH}" fill="#8ccfe0" stroke="none"/>`;
     back += bands.map((c, i) => P(`M-4 ${TOP - 60 + i * ROW}q90 ${i % 2 ? 14 : -12} 180 ${i % 3 - 1}t188 ${i % 2 ? -4 : 6}V${MH + 4}H-4z`, c, 3)).join('');
     // the old Stair's ruins: ledges, fallen blocks, roots
-    back += bands.map((_, i) => { const y = TOP + i * ROW, l = i % 2; return P(`M${l ? 0 : MW} ${y - 40}h${l ? 26 : -26}v12h${l ? -12 : 12}v12h${l ? -8 : 8}v10H${l ? 0 : MW}z`, '#c9b99a', 3) + C(l ? MW - 16 : 18, y + 34, 5 + i % 3, '#c9b99a', 2) + P(`M${l ? MW - 60 : 60} ${y - 52}q6 14-4 24t2 22`, 'none', 3); }).join('');
-    back += P(`M20 ${TOP - 58}v-26h30v26M${MW - 60} ${TOP - 58}v-18h24v18`, '#c9b99a', 3) + P(`M140 ${TOP - 58}v-6q40-48 80 0v6z`, INK, 4);
-    const way = (d, lit, cls = '') => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="9"/><path d="${d}" class="${cls}" fill="none" stroke="${lit ? '#ffd23f' : '#c9b99a'}" stroke-width="${lit ? 5 : 3}"/>`;
+    back += bands.map((_, i) => { const y = TOP + i * ROW, l = i % 2; return P(`M${l ? 0 : MW} ${y - 40}h${l ? 26 : -26}v12h${l ? -12 : 12}v12h${l ? -8 : 8}v10H${l ? 0 : MW}z`, '#a9b5ac', 3) + C(l ? MW - 16 : 18, y + 34, 5 + i % 3, '#a9b5ac', 2) + P(`M${l ? MW - 60 : 60} ${y - 52}q6 14-4 24t2 22`, 'none', 3); }).join('');
+    back += P(`M20 ${TOP - 58}v-26h30v26M${MW - 60} ${TOP - 58}v-18h24v18`, '#a9b5ac', 3) + P(`M140 ${TOP - 58}v-6q40-48 80 0v6z`, INK, 4);
+    const way = (d, lit, cls = '') => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="9"/><path d="${d}" class="${cls}" fill="none" stroke="${lit ? '#e3a72f' : '#a9b5ac'}" stroke-width="${lit ? 5 : 3}"/>`;
     const lines = nodes.flatMap(n => n.links.map(id => {
       const walked = path.includes(n.id) && path.includes(id), open = r.at === n.id && next.includes(id);
       return way(flight(at[n.id], at[id]), walked || open, open ? 'un-open' : '');
     })).join('') + (r.at ? '' : r.map[0].map(n => way(flight({ x: 180, y: TOP - 64 }, at[n.id]), true, 'un-open')).join(''));
-    const ledges = nodes.map(n => P(`M${at[n.id].x - 44} ${at[n.id].y + 20}h88l-10 14h-18l-6 9-10-9h-34z`, '#c9b99a', 3)).join('');
+    const ledges = nodes.map(n => P(`M${at[n.id].x - 44} ${at[n.id].y + 20}h88l-10 14h-18l-6 9-10-9h-34z`, '#a9b5ac', 3)).join('');
     const spots = nodes.map(n => {
       const p = at[n.id], can = next.includes(n.id), been = path.includes(n.id), state = can ? 'next' : been ? 'been' : n.step > r.step ? 'far' : 'gone';
       return `<button class="un-node ${state} k-${n.kind}" style="left:${p.x / MW * 100}%;top:${p.y / MH * 100}%" ${can ? `data-do="un-enter" data-id="${n.id}"` : 'disabled'} aria-label="${KIND[n.kind]}${can ? ': ' + esc(n.label) : been ? ', done' : ''}">${room(n.kind)}<span>${KIND[n.kind]}</span></button>`;
