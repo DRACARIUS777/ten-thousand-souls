@@ -3,6 +3,7 @@
 const path = require('path'), { spawn } = require('child_process');
 // --nights: the breaks are 8 hours long, as for somebody who plays once a day
 // --nofeel: without feelings and sickness, to see what they cost; --nolife: without scars, feuds, promises and the rest of life.js
+// --noarena: nobody is ever sent into the arena
 // --deep: 3 seeds to floor 60 or 20 hours, to see where the climb stalls. --worlds=N plays more or fewer of them
 const args = process.argv.slice(2), opt = k => args.find(a => a.startsWith('--' + k));
 const deep = !!opt('deep'), TOP = deep ? 60 : 30, HOURS = deep ? 20 : 6;
@@ -71,6 +72,7 @@ function play(seed) {
   }
   function manage() {
     claims();
+    for (const c of Champs.pupils?.() || []) Champs.leaveArena(c.id); // whoever is needed may go; the rest go back in below, and nothing is lost by it
     if (Feel) for (const c of Feel.today(now).sick) Feel.toBed(c.id, now);
     if (Life) for (const c of roster()) if (c.vow?.k === 'child') track(() => Life.helpChild(c.id, now));
     // Legends: spend stardust as soon as there is enough
@@ -112,6 +114,12 @@ function play(seed) {
     if (!opt('nostaff')) for (const p of Meta.posts()) {
       const free = roster().filter(c => c.kind === 'soul' && !c.busy && !G.party.includes(c.id)).sort((a, b) => Meta.postPower(b, { ...p, v: 1 }) - Meta.postPower(a, { ...p, v: 1 }));
       if (p.open && !p.who && free.length > 2) Meta.appoint(p.id, free[0].id);
+    }
+    // the arena: the strongest who stay behind, so that a place in the party can be filled; a Veteran from the bench helps
+    if (Champs.enterArena && !opt('noarena')) {
+      const bench = () => roster().filter(c => !c.busy && !G.party.includes(c.id) && !Champs.noArena(c)).sort((a, b) => Champs.power(b.id) - Champs.power(a.id));
+      for (const c of bench()) { if (Champs.pupils().length >= Champs.places()) break; const k = Champs.nextLesson(c); if (!Champs.lesson(c, k).done) Champs.enterArena(c.id, k); }
+      for (const c of Champs.pupils()) { const m = c.lesson === 'sense' && bench().filter(o => Champs.rank(o) >= 3).pop(); if (m) Champs.spar(c.id, m.id); }
     }
     // errands for whoever is not climbing
     const idle = roster().filter(c => !G.party.includes(c.id) && !Champs.ready(c.id, now)).slice(0, 3).map(c => c.id);
@@ -157,7 +165,9 @@ if (opt('seed')) {
     p.on('close', code => code ? no(new Error(err)) : ok(JSON.parse(out)));
   });
   const mean = a => a.reduce((s, v) => s + v, 0) / a.length, fix = (v, d = 0) => v.toFixed(d).padStart(6);
-  Promise.all(SEEDS.map(run)).then(all => {
+  // a few at a time: every world is a process of its own, and a hundred at once would choke the machine
+  const all = [], turn = async () => { for (let i; (i = all.length) < SEEDS.length;) { all.push(null); all[i] = await run(SEEDS[i]); } };
+  Promise.all(Array.from({ length: Math.max(1, require('os').cpus().length - 4) }, turn)).then(() => {
     console.log('floor  1stwin tries   min  plvl pstar  dead   faith essence    ore | unused faith ess ore   (seeds)');
     for (const n of ROWS) {
       const tried = all.map(r => r.floors[n]).filter(Boolean), won = tried.filter(f => f.min !== null);

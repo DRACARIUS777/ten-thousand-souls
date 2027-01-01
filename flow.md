@@ -23,7 +23,7 @@ flowchart LR
 ## Every frame (`main.js:frame`)
 1. On the Earth screen, elapsed time times the speed becomes Earth minutes: `Sim.step` once per minute.
 2. `UI.tick` lets the open screen draw. Four times a second `UI.pulse` refreshes text.
-3. Once a second `second` calls `Meta.tick` (income, rest and practice alone through `Champs.trainAlone`, breaches, expeditions) and `Story.tick` (letters). Nothing pops up: what Ledger has to say goes to `story.waiting` and shows as a number on the Notes button (`ui.js:hud`). `UI.read` opens the notes and `Story.heard` crosses them off. After a gap (the tab slept) `second` calls `welcome(now, null, true)`, which leaves the summary through `UI.note` (kept in memory only, gone after a reload). At start-up the same summary opens as a box.
+3. Once a second `second` calls `Meta.tick` (income, rest, practice in the yard through `Champs.trainAlone` and lessons in the arena through `Champs.trainArena`, breaches, expeditions) and `Story.tick` (letters). Nothing pops up: what Ledger has to say goes to `story.waiting` and shows as a number on the Notes button (`ui.js:hud`). `UI.read` opens the notes and `Story.heard` crosses them off. After a gap (the tab slept) `second` calls `welcome(now, null, true)`, which leaves the summary through `UI.note` (kept in memory only, gone after a reload). At start-up the same summary opens as a box.
 4. Every 30 seconds outside a fight, and whenever the page is hidden, `save` writes `Sim.S`.
 
 ## A click
@@ -33,13 +33,13 @@ A button carries `data-do` and `data-id`. `ui.js` finds the handler of the open 
 `UI.go(name, args, how)` closes open sheets, puts the place you leave on `trail` (name, args, `state()`, scroll) and mounts the new one. The nav bar passes 'top', which empties the trail. Going to a place that is already on the trail goes back to it. The Back button is `UI.back` → last entry of `trail` → `UI.go` with its scroll position. `UI.behind()` gives the name Back would lead to. A Sanctum sheet opened through `args.sheet` shows it on a Back button of its own, because it covers the top bar.
 
 ## Who is where
-`Champs.where(c, now)` turns post, errand, party, bed, wound and time of day into `{at, text}`. `scr-sanctum:gather` places people by `at` on the spots of `Art.sanctumSpots`; the People sheet, the building sheets and the champion page use the same text. At most two people are drawn per building (one on phones and tablets when there are more than two), and nobody where a neighbour already stands; the rest are the "+N" badge.
+`Champs.where(c, now)` turns post, errand, arena, party, bed, wound and time of day into `{at, text}`. `scr-sanctum:gather` places people by `at` on the spots of `Art.sanctumSpots`; the People sheet, the building sheets and the champion page use the same text. At most two people are drawn per building (one on phones and tablets when there are more than two), and nobody where a neighbour already stands; the rest are the "+N" badge.
 
 ## Giving somebody a job
 Champion page `ch-post` → `postPicker` → `Meta.appoint` → the page draws itself again. Or a building's sheet / the Staff sheet → `appoint` with the post fixed.
 
 ## Calling someone
-`scr-summon` → `Champs.call` → `pay` → `rollStar` (odds and guarantees) → `enlist` takes a citizen out of `Sim` → event `call` → cards.
+`scr-summon` → `Champs.call` → `pay` → who comes: `Life.heir` (a child of the fallen) or else `Champs.caller`, which passes over two of three people with nobody at home → `rollStar` (odds and guarantees) → `enlist` takes them out of `Sim` and settles whether they have nowhere else to be (`from.stays`) → event `call` → cards.
 
 ## Climbing a floor
 1. `scr-stair` picks floor and party → `UI.go('battle')` → `arena-view` → `Arena.make`. Foe strength comes from `Balance.foe`: eased (`EASE`) on the Stair only (`b.stair`); Titans and the Undercroft keep the full numbers. The floor page warns when nobody who goes is a mender (`scr-stair:noHealer`) and names the one `Champs.bestParty` would take.
@@ -69,7 +69,16 @@ Champion page `ch-post` → `postPicker` → `Meta.appoint` → the page draws i
 1. `scr-sanctum` (Staff button) lists `Meta.posts()`. Appoint shows everyone free, best first by `Meta.postPower`.
 2. `Meta.appoint(post, id)` takes the person out of the party, marks them busy and stores them in `S.g.staff`.
 3. `Meta.effect` adds each holder's bonus next to the buildings, so every rule that reads an effect gets it.
-4. `Champs.remove` (death, release, offering) empties the post.
+4. `Champs.remove` (death, release, offering) empties the post and the place in the arena.
+
+## The arena
+1. The Training Yard's sheet (`scr-sanctum:arena`) shows each place, the lesson and how far they are (`Champs.lesson`). "Send somebody in" and "Find a partner" open `arenaPicker` → `Champs.enterArena` or `Champs.spar`.
+2. `Meta.rest` (every second, and once for the time away) gives everybody inside the yard's XP and calls `Champs.trainArena`, which raises the one lesson up to its limit.
+3. "Take out", a bed in the infirmary, a visit home, a post or leaving the Sanctum all go through `Champs.leaveArena`, which frees the partner too.
+
+## Sending people home
+1. Champions page → `scr-champs:homeward` ticks people, shows who waits for them and what they wear, asks again if somebody does not want to go → `Champs.releaseAll`. The champion page and letters send one → `Champs.release`.
+2. Both end in `Champs.sendHome`: everybody is removed (gear stays), goes back to Earth (`Sim.comeHome`), and the first five of the day bring Grace and loyalty. One `release` event for all of them → `Story.on` → one letter, and `Meta` counts them for goals.
 
 ## Undercroft
 `scr-under` → `Under.start` builds the map → `Under.enter` gives an event or a battle (its smite and hazards scale off `Balance.underBlow`, not the Stair's foes) → `UI.go('battle', {battle, done})` → `Under.settleFight` → `Under.pick` a boon → next room → `Under.finish` pays. The party may climb the Stair in between: `Under.ended` ends the descent when nobody who could go on is left, and `finish` pays nothing when all of them are dead. `Champs.kill` takes a fallen legend out of the run.

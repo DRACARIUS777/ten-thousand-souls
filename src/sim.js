@@ -396,7 +396,7 @@ const Sim = (() => {
   function bench(key) { // a Legend is on Earth or in the Stair party, never both
     const g = S.g; if (g?.party) g.party = g.party.filter(id => !(g.champs?.[id]?.kind === 'legend' && g.champs[id].key === key));
   }
-  const abed = key => Object.values(S.g?.champs || {}).some(c => c.key === key && c.busy === 'bed'); // sick in the infirmary
+  const abed = key => Object.values(S.g?.champs || {}).find(c => c.key === key && (c.busy === 'bed' || c.busy === 'arena'))?.busy || ''; // what keeps them in the Sanctum: sick in the infirmary, or in the arena
   function deploy(key, city) {
     const r = S.roster[key], c = CHAR[key]; if (!r || r.st === 'out' || r.battle || abed(key)) return false;
     if (r.st === 'ready') { const p = cityPoint(city); Object.assign(r, { st: 'earth', city, fx: p.x, fy: p.y - 12, x: p.x, y: p.y, t0: S.t, t1: S.t + 2, hp: power(key).hp }); }

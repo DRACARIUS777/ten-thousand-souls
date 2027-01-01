@@ -141,6 +141,52 @@ assert(haul.reward.faith > 0 && !haul.story.includes('{') && !Champs.get(p).busy
   assert.equal(Meta.appoint('nurse', null), ''); assert(!b.busy && !G.staff.nurse && !Champs.ready(q, now).includes('Works'));
 }
 
+{ // the arena: one lesson, three times as fast as alone and no further. Whoever is inside is taken, and leaving costs nothing
+  const B = globalThis.Balance, had = [G.build.yard, G.floor.best, G.party, G.laws], crew = Champs.callFree(4, now).map(r => Champs.get(r.id)), [x, y, v, z] = crew, in_ = c => c.busy === 'arena', zero = () => ({ hp: 0, atk: 0, def: 0, crit: 0 });
+  for (const c of crew) { Object.assign(c, { seed: 14 * 997, star: 3, pot: 4, lvl: 30, traits: ['shy', 'chatty'], train: zero(), fought: 0, knows: {} }); c.from.stays = ''; }
+  G.laws = [];
+  G.build.yard = 0; assert(Champs.places() === 0 && Champs.enterArena(x.id, 'atk')); for (const [l, n] of [[1, 1], [3, 1], [4, 2], [7, 3], [10, 4]]) { G.build.yard = l; assert.equal(Champs.places(), n); }
+  G.build.yard = 1; G.floor.best = 9; G.party = [x.id]; Meta.appoint('cook', y.id);
+  assert.equal(Champs.enterArena(x.id, 'atk'), ''); assert(in_(x) && !G.party.length && /arena/.test(Champs.ready(x.id, now)) && Champs.where(x, now).at === 'yard'); assert(/taken/.test(Champs.enterArena(y.id, 'hp')) && y.busy === 'post', 'one place');
+  y.train = zero(); y.traits = ['brave', 'shy']; Champs.trainAlone(y.id, 20); Champs.trainArena(x.id, 20); assert(Math.abs(x.train.atk - 3 * y.train.atk) < 1e-9 && !x.train.hp, 'three times as fast, one thing only'); y.traits = ['shy', 'chatty'];
+  Champs.trainArena(x.id, 95); assert(!Champs.lesson(x).done); Champs.trainArena(x.id, 10); assert(Champs.lesson(x).done && x.train.atk === 7.25 && !Champs.trainArena(x.id, 60), 'level 30: about two hours to the usual amount, then no more');
+  x.train.atk = 12; Champs.trainArena(x.id, 60); assert(x.train.atk === 12, 'never takes anything away');
+  // through the minutes that pass: here in full, away at 60%, also during a fight, and with the experience of the yard
+  Champs.enterArena(x.id, 'hp'); assert(in_(x) && x.lesson === 'hp'); const xp = x.xp; x.lvl = 29; Meta.tick(now += MIN, 1, { battle: true }); const one = x.train.hp; assert(one > 0 && (x.xp > xp || x.lvl > 29)); x.lvl = 30;
+  G.seen = now; const r = Meta.offline(now += 10 * MIN); assert(Math.abs(x.train.hp - one * 7) < 1e-9 && r.xp.find(q => q.id === x.id).arena);
+  { const h = Champs.get(Champs.callFree(1, now)[0].id), laws = G.laws; G.laws = []; Object.assign(h, { lvl: 5, xp: 0, train: zero(), wound: 0, away: 0 }); Champs.leaveArena(x.id); assert.equal(Champs.enterArena(h.id, 'hp'), ''); Meta.offline(now += 30 * HOUR); assert(h.lvl > 5 && Champs.lesson(h).done, 'levels gained while away count for the lesson'); Champs.release(h.id, now); G.laws = laws; Champs.enterArena(x.id, 'hp'); }
+  // battle sense: half of what the level asks, 80% with a Veteran, who tells what they know; nobody becomes a Veteran here
+  const need = B.exp.need(30); v.fought = B.exp.ranks[2]; v.knows = { reedling: 40, odile: 2 }; assert(Champs.spar(x.id, v.id), 'only for battle sense'); Champs.enterArena(x.id, 'sense'); assert(Champs.spar(x.id, z.id) && Champs.spar(x.id, x.id), 'only a Veteran');
+  Champs.trainArena(x.id, 1e5); assert(Math.abs(x.fought - need / 2) < 1e-9 && !Object.keys(x.knows).length); Meta.appoint('mason', v.id); assert.equal(Champs.spar(x.id, v.id), '');
+  assert(in_(v) && !G.staff.mason && Champs.pupils().length === 1 && /Sparring/.test(Champs.ready(v.id, now)) && !Champs.trainArena(v.id, 60), 'a partner takes no place and learns nothing');
+  Champs.trainArena(x.id, 1e5); assert(Math.abs(x.fought - need * 0.8) < 1e-9 && x.knows.reedling === 3 && x.knows.odile === 1 && v.knows.reedling === 40 && Champs.lesson(x).done);
+  x.lvl = 60; x.star = 6; for (const s of ['', 'nowhere']) { x.from.stays = s; G.floor.best = 30; Champs.trainArena(x.id, 1e6); assert(Champs.rank(x) === 2); } x.from.stays = ''; x.lvl = 30; G.floor.best = 9;
+  Champs.enterArena(x.id, 'def'); assert(!v.busy && in_(x), 'no partner for anything else'); Champs.enterArena(x.id, 'sense'); Champs.spar(x.id, v.id);
+  // sent in without a lesson, they get what they lack most; whoever is green for their level starts with battle sense
+  Champs.leaveArena(x.id); x.fought = 0; assert.equal(Champs.nextLesson(x), 'sense'); x.fought = need; x.train = { hp: 7, atk: 7, def: 1, crit: 2 }; assert(Champs.enterArena(x.id) === '' && x.lesson === 'def');
+  // every way out frees the place and the partner
+  const again = () => { assert.equal(Champs.enterArena(x.id, 'sense'), ''); assert.equal(Champs.spar(x.id, v.id), ''); }, out = () => assert(!in_(x) && !v.busy && !Champs.pupils().length && x.spar == null);
+  Champs.leaveArena(v.id); assert(!v.busy && in_(x)); again(); Champs.leaveArena(x.id); out(); again(); Meta.appoint('cook', x.id); out(); assert(G.staff.cook === x.id && !y.busy);
+  if (globalThis.Feel) { again(); x.sick = now + 60 * MIN; assert.equal(Feel.toBed(x.id, now), ''); out(); assert(x.busy === 'bed' && Champs.enterArena(x.id, 'hp')); Feel.leaveBed(x.id, now); x.sick = 0; }
+  again(); assert(Champs.release(x.id, now)); assert(!v.busy && !Champs.pupils().length);
+  // with nowhere else to be they can fill all of it, from floor 10 on
+  G.floor.best = 10; Object.assign(z.from, { stays: 'nowhere' }); Champs.enterArena(z.id, 'atk'); Champs.trainArena(z.id, 1e5); assert(z.train.atk === Champs.limit(z, 'atk') && z.train.atk === 30);
+  for (const c of [y, v, z]) Champs.release(c.id, now); [G.build.yard, G.floor.best, G.party, G.laws] = had;
+}
+
+{ // several go home at once: one letter, and Grace and loyalty for the first five of a day only, however they leave
+  const heard = [], ear = (t, d) => { if (t === 'release') heard.push(d); }, had = [G.align, G.party, G.homes]; Meta.listeners.push(ear); G.align = 0; G.homes = null; now += 864e5;
+  const crew = Champs.callFree(9, now).map(r => Champs.get(r.id)), ids = crew.map(c => c.id), stay = Champs.get(Champs.callFree(1, now)[0].id), done = G.stats.released, forced = G.stats.unwilling || 0; for (const c of crew) c.from.stays = ''; stay.from.stays = ''; stay.loyalty = 20;
+  const gid = Champs.makeGear('weapon', 1, 5); Champs.equip(ids[1], gid); G.party = [ids[0]]; crew[1].busy = null; crew[2].keep = true; crew[3].busy = 'exped'; crew[6].busy = 'visit'; crew[8].from.stays = 'nowhere'; Meta.appoint('cook', ids[4]);
+  assert(Champs.release(ids[7], now) && G.align === 3 && Champs.homesLeft(now) === 4 && heard.length === 1); const loyal = stay.loyalty;
+  assert.equal(Champs.releaseAll([...ids, ids[1]], now), 4, 'not the party, not whoever is kept or away'); assert([0, 2, 3, 6].every(i => Champs.get(ids[i])) && [1, 4, 5, 7, 8].every(i => !Champs.get(ids[i])) && !G.staff.cook && G.gear[gid].who === null);
+  assert(heard.length === 3 && heard[1].n === 3 && !heard[1].unwilling && heard[2].n === 1 && heard[2].unwilling && G.stats.released === done + 4 && G.stats.unwilling === forced + 1);
+  assert(G.align === 3 + 9 - 3 && Champs.homesLeft(now) === 1 && stay.loyalty > loyal);
+  G.party = []; crew[3].busy = crew[6].busy = null; crew[2].keep = false; assert.equal(Champs.releaseAll([0, 2, 3, 6].map(i => ids[i]), now), 4); assert(G.align === 12 && !Champs.homesLeft(now), 'the fifth counts, the rest do not');
+  const rest = stay.loyalty; for (const r of Champs.callFree(2, now)) { Champs.get(r.id).from.stays = ''; Champs.release(r.id, now); } assert(G.align === 12 && stay.loyalty === rest, 'one by one is no way round it');
+  assert.equal(Champs.homesLeft(now + 864e5), 5, 'a new day'); Meta.listeners.splice(Meta.listeners.indexOf(ear), 1); Champs.release(stay.id, now); [G.align, G.party, G.homes] = had;
+}
+
 // ---- JSON round trip ----
 finite(Sim.S.g);
 assert.deepStrictEqual(JSON.parse(JSON.stringify(Sim.S.g)), Sim.S.g);

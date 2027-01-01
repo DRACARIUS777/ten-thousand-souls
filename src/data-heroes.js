@@ -162,8 +162,12 @@ const HeroData = (() => {
     skill: ['learning', 'Picks up new skills in half the wins.'],
   };
 
-  // why somebody does not want to go home: what they say about it
+  // what the arena teaches, one at a time: [name, what it does]
+  const LESSONS = { hp: ['Health', 'more health'], atk: ['Attack', 'more attack'], def: ['Defence', 'more defence'], crit: ['Critical hits', 'more critical hits'], sense: ['Battle sense', 'battle experience'] };
+
+  // why somebody does not want to go home: what they say about it. Only `nowhere` is still given out; the others belong to people Called before 2027
   const STAYS = {
+    nowhere: ['They have nobody left down there.', 'There is no door down there with a light on for me. There is one up here. I would like to keep it.'],
     work: ['There was no work for them there.', 'Back to what? I sent out ninety applications. You are the only one who called.'],
     alone: ['They lived alone, and it did not suit them.', 'Nobody has asked where I am. I checked. I would like to stay where people ask.'],
     fear: ['They no longer felt safe there.', 'At least up here the monsters are on a numbered floor. I am staying.'],
@@ -190,7 +194,7 @@ const HeroData = (() => {
     weapon: bases('bread_knife,Bread Knife,atk:0.1,haste:0.05;rolling_pin,Rolling Pin,atk:0.12,def:0.03;garden_fork,Garden Fork,atk:0.14;pipe_wrench,Pipe Wrench,atk:0.17,haste:-0.04;cricket_bat,Cricket Bat,atk:0.12,hp:0.04;nail_gun,Nail Gun,atk:0.09,crit:0.05;umbrella_stick,Stout Umbrella,atk:0.08,def:0.08'),
     armor: bases('apron,Waxed Apron,def:0.12,hp:0.06;raincoat,Yellow Raincoat,def:0.1,spd:0.06;bike_helmet,Bicycle Helmet,hp:0.14;padded_vest,Padded Vest,def:0.18,spd:-0.03;wool_jumper,Hand-knit Jumper,hp:0.1,def:0.07;work_boots,Steel-toed Boots,def:0.09,hp:0.08;dressing_gown,Dressing Gown,hp:0.08,haste:0.05'),
     charm: bases('house_key,House Key,hp:0.06,def:0.05;bus_pass,Bus Pass,spd:0.1;lucky_coin,Lucky Coin,crit:0.05;wrist_watch,Wrist Watch,haste:0.07;photo,Folded Photograph,hp:0.1;whistle,Referee Whistle,atk:0.05,haste:0.04;reading_glasses,Reading Glasses,crit:0.03,critDmg:0.15'),
-    maxLevel: 15, perRarity: 0.45, perLevel: 0.07,
+    maxLevel: 15,
     cost: (lvl, rar) => ({ ore: Math.round(8 * Math.pow(1.3, lvl) * (1 + rar * 0.4)), faith: Math.round(20 * Math.pow(1.28, lvl) * (1 + rar * 0.4)) }),
     salvage: (rar, lvl) => Math.round(4 * Math.pow(2.2, rar) + lvl * 3 * (1 + rar * 0.4)),
     adjectives: [['Plain', 'Borrowed', 'Dented', 'Secondhand'], ['Sturdy', 'Mended', 'Decent', 'Well-kept'], ['Favourite', 'Blessed', 'Stubborn', 'Bright'], ['Heirloom', 'Unreasonable', 'Sainted', 'Thunderous'], ['Impossible', 'Last', 'Sunlit', 'Unrepeatable']],
@@ -306,7 +310,7 @@ const HeroData = (() => {
     lonely: L(["Everybody up here seems to know somebody.", "I ate facing the wall today. Nice wall.", "You're the only one who talks to me, and you're the sky.", "I'm good company, you know. I think. It's been a while."], { shy: ["I nearly said hello to somebody. Nearly."], chatty: ["I've been talking to the kettle. It listens."] }),
   });
 
-  return { CLASSES, SKILLS, TRAITS, RANKS, ADEPT, GIFTS, STAYS, JOB_CLASS, LEGEND_CLASS, GEAR, gearName, AFFIX, UNIQUES, LINES, FEELINGS };
+  return { CLASSES, SKILLS, TRAITS, RANKS, ADEPT, GIFTS, LESSONS, STAYS, JOB_CLASS, LEGEND_CLASS, GEAR, gearName, AFFIX, UNIQUES, LINES, FEELINGS };
 })();
 globalThis.HeroData = HeroData;
 if (typeof module !== 'undefined') module.exports = HeroData;

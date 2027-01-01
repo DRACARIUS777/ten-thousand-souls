@@ -106,8 +106,8 @@
         <button class="btn sm" data-do="st-row" data-id="${esc(c.id)}" aria-label="Position of ${esc(c.name)}: ${ROWS[row]}. Change">${ROWS[row]}</button><button class="btn sm ghost" data-do="st-drop" data-id="${esc(c.id)}" aria-label="Remove ${esc(c.name)}">×</button></li>`;
     };
     const bench = C().list(c => !g.party.includes(c.id)).sort((a, b) => C().power(b.id) - C().power(a.id)).slice(0, 12);
-    const posted = !fit.length && C().list(c => c.busy === 'post').length, idle = C().list(c => !C().ready(c.id, now)).length;
-    const fallen = fit.length ? '' : `<p class="st-warn">${posted && !idle ? 'Everybody fit to climb has a post in the Sanctum.' : 'Nobody in the party can climb.'}${C().list(c => c.busy === 'bed').length && !idle ? ' <button class="btn sm" data-do="ui-go" data-id="sanctum" data-sheet="infirmary">See the infirmary</button>' : ''}</p>`;
+    const working = k => C().list(c => c.busy === k).length, posted = !fit.length && working('post'), lessons = !fit.length && working('arena'), idle = C().list(c => !C().ready(c.id, now)).length;
+    const fallen = fit.length ? '' : `<p class="st-warn">${(posted || lessons) && !idle ? `Everybody fit to climb ${[posted && 'has a post in the Sanctum', lessons && 'is in the arena'].filter(Boolean).join(' or ')}.${lessons ? ' <button class="btn sm" data-do="ui-go" data-id="sanctum" data-sheet="yard">See the arena</button>' : ''}` : 'Nobody in the party can climb.'}${C().list(c => c.busy === 'bed').length && !idle ? ' <button class="btn sm" data-do="ui-go" data-id="sanctum" data-sheet="infirmary">See the infirmary</button>' : ''}</p>`;
     return `<p class="st-intro">${esc(info.intro)}</p>
       <p><b>${esc(GOAL[info.objective] || GOAL.slay)}</b> ${info.kind === 'elite' ? '<em class="tag">Elite floor</em>' : ''}</p>
       <ul class="st-foes">${info.enemies.map(id => { const e = TD().ENEMIES?.[id] || TD().BOSSES?.[id]; return `<li title="${esc(e?.text || '')}"><canvas width="100" height="100" data-art="enemy:${esc(id)}"></canvas><span>${esc(e?.name || id)}</span></li>`; }).join('')}</ul>

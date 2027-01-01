@@ -20,7 +20,7 @@
     barracks: () => `<p><b>${Champs.beds()} of ${Champs.cap()}</b> beds taken in the whole Sanctum. The Houses add more, for less.</p>`,
     houses: () => `<p><b>${Champs.beds()} of ${Champs.cap()}</b> beds taken in the whole Sanctum: 12 to begin with, ${Data().BUILDINGS.barracks.fx(lvlOf('barracks')).rosterCap} in the Barracks, ${Data().BUILDINGS.houses.fx(lvlOf('houses')).rosterCap} here.</p>`,
     kitchen: () => '', storehouse: () => '',
-    yard: () => `<p>Resting champions earn <b>${eff('yardXp')}</b> XP a minute.</p><div class="list">${spare().slice(0, 12).map(c => champRow(c, `Level ${c.lvl} ${bar(100 * c.xp / Champs.xpNeed(c.lvl))}`)).join('') || '<p class="empty">Everyone is busy.</p>'}</div>`,
+    yard: () => `${arena()}<h3 class="h3">The yard</h3><p>Resting champions earn <b>${eff('yardXp')}</b> XP a minute.</p><div class="list">${spare().slice(0, 12).map(c => champRow(c, `Level ${c.lvl} ${bar(100 * c.xp / Champs.xpNeed(c.lvl))}`)).join('') || '<p class="empty">Everyone is busy.</p>'}</div>`,
     infirmary: () => { const now = Date.now(), sick = Champs.list(c => c.wound > now || c.away > now); const F = globalThis.Feel, t = F.today(now), b = F.beds();
       const ill = [...t.bed.map(c => champRow(c, `Sick, in bed. Well in ${left(c.sick)} <button class="btn sm ghost" data-sa="unbed" data-id="${c.id}">Get them up early</button>`)), ...t.sick.map(c => champRow(c, `Sick, and walking about. Well in ${left(c.sick)} <button class="btn sm" data-sa="bed" data-id="${c.id}"${b.used < b.all && c.busy !== 'exped' ? '' : ' disabled'}>Put to bed</button>`))];
       return `<p>${b.used} of ${b.all} sick beds taken. In bed they get well sooner and nobody catches it.</p><div class="list">${[...ill, ...sick.map(c => champRow(c, `Back in ${left(Math.max(c.wound, c.away))}`))].join('') || '<p class="empty">Every bed is made. Lovely.</p>'}</div>`; },
@@ -67,8 +67,31 @@
     if (!p) return `<p class="dim">Whoever takes a post stays off the Stair. More stars do it better, and the right person half as well again.</p><div class="list">${list.map(post).join('')}</div>`;
     // best first; between equals, whoever the Stair will miss least
     const can = Champs.list(c => c.kind === 'soul' && c.busy !== 'exped' && c.busy !== 'visit' && c !== p.who && !Champs.descending(c.id)).map(c => ({ c, v: Math.abs(M.postPower(c, p)), pw: Champs.power(c.id) })).sort((a, b) => b.v - a.v || a.pw - b.pw);
-    return `<h3 class="h3">Who will be the ${esc(p.name.toLowerCase())}?</h3><p class="dim">${esc(p.blurb)}</p><div class="list">${can.map(({ c }) => `<button class="item" data-sa="appoint" data-id="${c.id}">${face(c)}<span class="sc-grow"><b>${esc(c.name)}</b> ${UI.stars(c.star)}<br><small>${M.suits(c).includes(p.id) ? `<b>${p.jobs.includes(c.from.job) ? `Was a ${esc(c.from.job.toLowerCase())}.` : 'A natural.'}</b> ` : ''}${esc(p.say(M.postPower(c, p)))}${G().party.includes(c.id) ? ' Leaves the party.' : c.busy === 'post' ? ` Now the ${esc(M.postHeld(c.id).name.toLowerCase())}.` : ''}</small></span></button>`).join('') || '<p class="empty">Nobody is free. Call someone.</p>'}</div>
+    return `<h3 class="h3">Who will be the ${esc(p.name.toLowerCase())}?</h3><p class="dim">${esc(p.blurb)}</p><div class="list">${can.map(({ c }) => `<button class="item" data-sa="appoint" data-id="${c.id}">${face(c)}<span class="sc-grow"><b>${esc(c.name)}</b> ${UI.stars(c.star)}<br><small>${M.suits(c).includes(p.id) ? `<b>${p.jobs.includes(c.from.job) ? `Was a ${esc(c.from.job.toLowerCase())}.` : 'A natural.'}</b> ` : ''}${esc(p.say(M.postPower(c, p)))}${G().party.includes(c.id) ? ' Leaves the party.' : c.busy === 'post' ? ` Now the ${esc(M.postHeld(c.id).name.toLowerCase())}.` : goes(c)}</small></span></button>`).join('') || '<p class="empty">Nobody is free. Call someone.</p>'}</div>
       <div class="row end"><button class="btn" data-sa="hire">Back</button></div>`;
+  }
+  // ---- the arena ----
+  const goes = c => G().party.includes(c.id) ? ' Leaves the party.' : c.busy === 'post' ? ` Leaves the job of ${esc(Meta().postHeld(c.id).name.toLowerCase())}.` : c.busy === 'arena' ? c.spar != null ? ` Stops sparring with ${esc(first(Champs.get(c.spar).name))}.` : ' Gives up their place in the arena.' : '';
+  const part = (k, v) => k === 'sense' ? (Math.floor(v * 10) / 10).toFixed(1) : v.toFixed(1) + '%';
+  function arena() {
+    const L = HeroData.LESSONS, A = Balance.train.arena, l = Champs.pupils(), all = Champs.places(), teachers = Champs.list(c => Champs.rank(c) >= 3 && c.busy !== 'arena' && !Champs.noArena(c));
+    return `<h3 class="h3">The arena</h3><p class="dim">One lesson at a time, three times as fast as practising alone and no further: half of what they can reach, and the rest has to be fought for. Once floor ${Balance.train.stayFloor} is cleared, those with nowhere else to be, or here to stay, can learn all of it. Nobody in the arena climbs or works, and you can take them out at any time.</p>
+      <div class="list">${l.map(c => { const x = Champs.lesson(c), mate = Champs.partner(c.id), to = (x.most - x.have) / x.rate, hurt = Math.max(c.wound, c.away) > Date.now();
+        return `<div class="item sc-pupil"><button class="sc-link" data-do="ui-champ" data-id="${c.id}">${face(c)}<b>${esc(c.name)}</b></button><span class="sc-grow"><small>${L[c.lesson][0]} ${part(c.lesson, x.have)} of ${part(c.lesson, Math.max(x.most, x.have))}${hurt ? '. Starts once they are well.' : x.done ? '. <b>Nothing left to learn here at this level.</b>' : to > 0 ? `, about ${mins(to * 60000)} to go` : `. Hearing about ${x.tells.length} kind${x.tells.length > 1 ? 's' : ''} of enemy`}</small>${bar(x.most > 0 ? 100 * x.have / x.most : 100)}</span>
+          <span class="row sc-lessons" role="group" aria-label="Lesson">${Object.entries(L).map(([k, [name]]) => `<button class="btn sm" aria-pressed="${k === c.lesson}" data-sa="lesson" data-id="${c.id}" data-k="${k}">${name}</button>`).join('')}</span>
+          ${c.lesson === 'sense' ? `<span class="row"><small>${mate ? `Sparring partner: <b>${esc(mate.name)}</b>` : `A ${HeroData.RANKS[3][0]} as sparring partner ${Champs.settled(c) ? '' : `takes this to ${Math.round(A.spar * 100)}% of what their level asks for, and `}tells them about the enemies they know.${teachers.length ? '' : ' You have none free.'}`}</small>${mate ? `<button class="btn sm ghost" data-sa="out" data-id="${mate.id}">Send away</button>` : teachers.length ? `<button class="btn sm" data-sa="in" data-id="${c.id}">Find one</button>` : ''}</span>` : ''}
+          <span class="row"><button class="btn sm ghost" data-sa="out" data-id="${c.id}">Take out</button></span></div>`; }).join('')}
+      ${l.length < all ? `<button class="item" data-sa="in"><span><b>Send somebody in</b><br><small>${all - l.length} of ${all} place${all > 1 ? 's' : ''} free</small></span></button>` : ''}</div>`;
+  }
+  function arenaPicker(pupil) { // who goes in, or with `pupil` who teaches them
+    const inside = c => c.busy === 'arena' && c.spar == null, list = Champs.list(c => !Champs.noArena(c) && (pupil ? c.id !== pupil.id && Champs.rank(c) >= 3 && Champs.partner(pupil.id) !== c : !inside(c)))
+      .map(c => { const k = Champs.nextLesson(c); return { c, k, done: Champs.lesson(c, k).done, busy: goes(c) ? 1 : 0, pw: Champs.power(c.id) }; }).sort((a, b) => (pupil ? 0 : a.done - b.done) || a.busy - b.busy || b.pw - a.pw);
+    const m = UI.modal({ title: pupil ? `Who spars with ${first(pupil.name)}?` : 'Who goes into the arena?', html: `<div class="list">${list.map(({ c, k, done }) => `<button class="item" data-go="${c.id}"><canvas class="sc-thumb" width="48" height="54" data-art="champ:${c.id}"></canvas><span><b>${esc(c.name)}</b> ${UI.stars(c.star)}<br><small>Level ${c.lvl} ${esc(HeroData.CLASSES[c.cls].name)}. ${pupil ? esc(HeroData.RANKS[Champs.rank(c)][0]) + '.' : done ? 'Nothing to learn here at this level.' : `Lacks ${HeroData.LESSONS[k][0].toLowerCase()} most.`}${goes(c)}</small></span></button>`).join('') || '<p class="empty">Nobody is free.</p>'}</div>` });
+    m.el.addEventListener('click', e => {
+      const b = e.target.closest('[data-go]'); if (!b) return;
+      const no = pupil ? Champs.spar(pupil.id, +b.dataset.go) : Champs.enterArena(+b.dataset.go); if (no) return UI.toast(no);
+      sound('tap'); m.close(); UI.save(); UI.refresh(); redraw();
+    });
   }
   // ---- expeditions ----
   function errands() {
@@ -107,6 +130,8 @@
     else if (a === 'bed' || a === 'unbed') { if (a === 'bed') UI.toBed([+id]); else Feel.leaveBed(+id, Date.now()); sound('tap'); UI.save(); UI.refresh(); redraw(); }
     else if (a === 'hire') { hiring = id || null; redraw(); sheet.m.el.scrollTop = 0; }
     else if (a === 'appoint' || a === 'dismiss') { const no = Meta().appoint(a === 'dismiss' ? id : hiring, a === 'dismiss' ? null : +id); if (no) return UI.toast(no); hiring = null; sound('tap'); UI.save(); UI.refresh(); redraw(); sheet.m.el.scrollTop = 0; }
+    else if (a === 'in') arenaPicker(id ? Champs.get(+id) : null);
+    else if (a === 'out' || a === 'lesson') { const no = a === 'out' ? Champs.leaveArena(+id) && '' : Champs.enterArena(+id, b.dataset.k); if (no) return UI.toast(no); sound('tap'); UI.save(); UI.refresh(); redraw(); }
     else if (a === 'trip') { trip = id; redraw(); }
     else if (a === 'crew') { const n = +id; if (crew.has(n)) crew.delete(n); else if (crew.size < 3) crew.add(n); else UI.toast('Three at most.'); redraw(); }
     else if (a === 'send') { const no = Meta().sendExped(trip, [...crew], Date.now()); if (no) return UI.toast(no); trip = null; crew.clear(); sound('tap'); UI.save(); UI.refresh(); redraw(); }

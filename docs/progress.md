@@ -59,6 +59,9 @@ The lantern and the cart can be lost now: enemies run for them (`Balance.prop`).
 The whole look is a paper theatre now (see decision.md 2026-12-31), with Back and Notes in the top bar, 12 classes, 12 buildings with one job each, houses, gifts, and people standing where they are.
 Two older bugs fixed: a party that died on the Stair went on in the Undercroft, and the story missed deaths settled at the next start.
 
+## Done 2027-01-01
+Part A of `docs/next-upgrade-plan.md`: gear screens show what fights count, several people can be sent home at once, "Nowhere else to be" instead of "does not want to go back" (about 1 in 20 of those Called), and the arena in the Training Yard. `tools/balance.js --noarena` plays without the arena. Parts B to F are not built.
+
 ## Next
 Seen in the play test and left for a decision:
 - The bosses of 40, 50 and 60 were made a little tougher again (80% of full strength). A rested, well-chosen party at the advised power still nearly always wins there.

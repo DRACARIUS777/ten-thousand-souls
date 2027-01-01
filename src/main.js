@@ -20,7 +20,7 @@
     let r = null; try { r = Meta()?.offline?.(now); } catch (e) { console.error(e); }
     if (!r || !(r.faith || r.xp?.length || r.exped?.length || r.news?.length)) return;
     const h = Math.floor(r.ms / 3600000), m = Math.floor(r.ms / 60000) % 60, text = x => UI.esc(typeof x === 'string' ? x : x.text || x.title || '');
-    const lines = [...[[x => x.n > 0, 'trained in the yard'], [x => x.alone, 'practised alone in the arena']].map(([f, did]) => { const k = (r.xp || []).filter(f).length; return k && `${k} champion${k > 1 ? 's' : ''} ${did}.`; }), r.exped?.length && `${r.exped.length} expedition${r.exped.length > 1 ? 's are' : ' is'} home and waiting.`].filter(Boolean).concat((r.news || []).slice(0, 6).map(text)).filter(Boolean);
+    const lines = [...[[x => x.n > 0 && !x.arena, 'trained in the yard'], [x => x.alone, 'practised in the yard by themselves'], [x => x.arena, 'had lessons in the arena']].map(([f, did]) => { const k = (r.xp || []).filter(f).length; return k && `${k} champion${k > 1 ? 's' : ''} ${did}.`; }), r.exped?.length && `${r.exped.length} expedition${r.exped.length > 1 ? 's are' : ' is'} home and waiting.`].filter(Boolean).concat((r.news || []).slice(0, 6).map(text)).filter(Boolean);
     const news = `<p class="dim">Gone for ${h ? h + ' h ' : ''}${m} min.${lost ? '' : ' Nobody died waiting for you.'}</p>
       ${r.faith ? `<p class="gain">${UI.icon('faith')}<b class="num">+${UI.num(r.faith)}</b> faith from Earth</p>` : ''}${lines.length ? `<ul>${lines.map(l => `<li>${l}</li>`).join('')}</ul>` : ''}`;
     if (playing) UI.note(`<h3 class="h3">While you were away</h3>${news}`); // a box would cut in

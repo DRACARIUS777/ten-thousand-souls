@@ -95,6 +95,12 @@ dialog.sc-rare .h2{margin-inline:44px}
 .sc-acts{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:12px}
 .sc-link{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 6px 0 0;background:none;text-align:left}.sc-link b{text-decoration:underline dotted;text-underline-offset:4px}
 .sc-back{margin-bottom:10px}
+/* sending several home, and the arena */
+.sc-home.on{--bg:var(--sun);background:var(--sun);color:var(--on)}.sc-home .sc-link b{text-decoration:none}.sc-home .sc-link:disabled{opacity:.6}
+.sc-tick{flex:none;width:22px;height:22px;border:2px solid currentColor;border-radius:4px 6px 3px 5px}.sc-home.on .sc-tick::after{content:"";display:block;width:6px;height:12px;margin:0 auto;border:solid currentColor;border-width:0 3px 3px 0;transform:rotate(45deg)}
+.sc-foot{position:sticky;bottom:-20px;margin:0 -22px;padding:12px 22px 16px;background:var(--bg);box-shadow:0 -6px 8px -6px rgba(20,12,30,.35);z-index:1}
+.sc-kept{text-align:center;margin:0}
+.sc-pupil>.row{width:100%;gap:6px}.sc-pupil .bar{display:block;margin-top:4px}
 .sc-people{position:absolute;inset:0;pointer-events:none;z-index:2}.sc-people>*{pointer-events:auto}
 .sc-more{position:absolute;min-width:44px;min-height:44px;padding:0;background:none;font-size:0;z-index:3}
 .sc-more{display:grid;place-items:center;font-size:15px;isolation:isolate}.sc-more::before{content:"";position:absolute;inset:9px 6px;z-index:-1;background:#f3f5ec;border-radius:3px 6px 4px 7px;box-shadow:var(--lift)}

@@ -104,10 +104,8 @@ const Meta = (() => {
       if (!c) return 'Nobody there.';
       if (!(G.build[p.at] > 0)) return `Build the ${D().BUILDINGS[p.at].name} first.`;
       if (c.kind !== 'soul') return 'Legends do not do chores.';
-      if (c.busy === 'exped') return 'Away on an errand.';
-      if (c.busy === 'bed') return 'In the infirmary until they are well.';
-      if (c.busy === 'visit') return 'At home for a while.';
-      if (C()?.descending?.(id)) return 'In the Undercroft until the descent is over.';
+      const no = C()?.tied?.(c); if (no) return no;
+      C()?.leaveArena?.(id);
     }
     const was = G.champs[G.staff[post]]; if (was) was.busy = null;
     delete G.staff[post];
@@ -134,10 +132,11 @@ const Meta = (() => {
     if (!battle) globalThis.Feel?.tick(now);
     const xp = Math.round(effect('yardXp') * minutes * share); // Champs applies xpMul and moraleRest itself
     return resting(now).map(c => {
-      const n = c.busy ? 0 : xp, alone = !c.busy && !(battle && g().party.includes(c.id)) && !!Ch.trainAlone?.(c.id, minutes * share);
+      const n = c.busy && c.busy !== 'arena' ? 0 : xp, alone = !c.busy && !(battle && g().party.includes(c.id)) && !!Ch.trainAlone?.(c.id, minutes * share);
       if (n > 0) Ch.giveXp?.(c.id, n);
-      Ch.morale?.(c.id, REST * minutes); return { id: c.id, n, alone };
-    }).filter(x => x.n > 0 || x.alone);
+      const arena = !!Ch.trainArena?.(c.id, minutes * share); // after the XP: a level gained while away raises the limit
+      Ch.morale?.(c.id, REST * minutes); return { id: c.id, n, alone, arena };
+    }).filter(x => x.n > 0 || x.alone || x.arena);
   }
   // ---- breaches: counted in real open play, never during a floor ----
   function breachCity() { // the louder a city believes, the likelier the rift opens over it
@@ -332,7 +331,7 @@ const Meta = (() => {
     },
     kill(d) { const n = d.n || 1; bump('kills', n); progress('kill', n); const e = g().codex.enemies; e[d.enemy] = num(e[d.enemy]) + n; },
     offer(d) { bump('offered', d.n || 1); },
-    release(d) { if (d.unwilling) return bump('unwilling'); bump('released'); progress('release', 1); }, // no reward for sending back somebody who begged to stay
+    release(d) { const n = d.n || 1; if (d.unwilling) return bump('unwilling', n); bump('released', n); progress('release', n); }, // no reward for sending back somebody who begged to stay
     gear(d) { bump('gear'); peak('topRar', d.rar); progress('gear', 1); },
     forge() { bump('forges'); progress('forge', 1); },
     build() { bump('builds'); progress('build', 1); },

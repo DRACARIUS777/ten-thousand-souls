@@ -30,16 +30,17 @@ const Champs = (() => {
   const partyMax = () => B().partyMax(G().floor.best);
   const rowOf = cls => H().CLASSES[cls].row;
 
-  // Unhappy on Earth, and no child to go back to: they would rather stay. Answers a key of HeroData.STAYS, or '' for somebody who wants to go home.
-  function homesick(p) {
+  const nobody = p => ![p.partner, ...p.kids, ...p.parents].some(i => i != null && !person(i).dead); // no partner, no child and no parent is left
+  // The rule from before 2027: unhappy on Earth, and no child to go back to. Only for people Called back then who were never asked.
+  function unhappy(p) {
     const lost = i => Si().S.people[i].dead;
     if (p.kids.some(k => !lost(k))) return '';
     if (p.job < 0 && p.mood < 65) return 'work';
     if (p.partner == null && p.mood < 62) return 'alone';
     return p.mood >= 55 ? '' : Si().S.cities[p.city].fear > 25 ? 'fear' : 'low';
   }
-  // settled when they are Called; for saves from before that, on first asking (nobody's mood changes while they are away)
-  const stays = c => c.kind !== 'soul' ? '' : c.from.stays ??= person(c.pid) ? homesick(person(c.pid)) : '';
+  // Somebody with nowhere else to be: a key of HeroData.STAYS, or '' for everybody else. Settled when they are Called, whatever happens at home later
+  const stays = c => c.kind !== 'soul' ? '' : c.from.stays ??= person(c.pid) ? unhappy(person(c.pid)) : '';
 
   // ---- making champions ----
   function syncSkills(c) { // class skill always, the ultimate at 5 stars
@@ -88,18 +89,21 @@ const Champs = (() => {
     const job = Si().JOBS[p.job]?.[0];
     const cls = job ? weighted(H().JOB_CLASS[job]) : pick(Object.keys(H().CLASSES));
     const c = blank({ pid: p.id, name: p.name, cls, star, pot: Math.min(7, star + extra), traits: p.traits.slice(), morale: 60 + Math.floor(R() * 21), loyalty: 40 + Math.floor(R() * 21),
-      look: { skin: p.skin, hair: p.look, sex: p.sex }, from: { city: p.city, job: Si().jobName(p), age: Math.floor(Si().age(p)), stays: homesick(p) } }, now);
+      look: { skin: p.skin, hair: p.look, sex: p.sex }, from: { city: p.city, job: Si().jobName(p), age: Math.floor(Si().age(p)), stays: nobody(p) ? 'nowhere' : '' } }, now);
     log(c, now, 'Called to the Stair from ' + Si().CITIES[p.city].name + '.');
     Si().leave(p.id); L()?.arrive(c, p, now);
     G().calls++;
     return { id: c.id, star, isNew: true };
+  }
+  function caller() { // whom the Call finds. It passes over most of those who have nobody, but never over a child of the fallen
+    for (;;) { const c = Si().candidates(), p = typeof c === 'number' ? person(c) : c; if (!p || !nobody(p) || p.parents.some(i => G().dead.some(d => d.pid === i)) || R() >= B().call.passes) return p; }
   }
   function call(n, now) {
     const price = B().call, faith = Math.round((n === 10 ? price.ten : price.one * n) * (1 - clamp(signed('callDiscount'), -0.5, 0.5)));
     if (n < 1 || beds() + n > cap() || !can({ faith })) return null;
     const got = [];
     for (let i = 0; i < n; i++) {
-      const c = L()?.heir() || Si().candidates(), p = typeof c === 'number' ? person(c) : c;
+      const p = L()?.heir() || caller();
       if (!p) break;
       got.push(enlist(p, now));
     }
@@ -121,7 +125,7 @@ const Champs = (() => {
   function callFree(n, now, { minStar = 1, family = false } = {}) {
     const got = [];
     for (let i = 0; i < n; i++) {
-      const c = family ? familyFirst() : Si().candidates(), p = typeof c === 'number' ? person(c) : c;
+      const p = family ? familyFirst() : caller();
       if (!p) break;
       got.push(enlist(p, now, minStar));
     }
@@ -155,7 +159,7 @@ const Champs = (() => {
   const rank = c => B().exp.ranks.filter(n => fought(c) >= n).length;
   const green = c => { const E = B().exp, need = E.need(c.lvl); return E.green * Math.max(0, need - fought(c)) / (need + E.soft); }; // share they fight below their level
   const known = (c, enemy) => Math.min(B().exp.known.most, B().exp.known.per * (c.knows?.[enemy] || 0));
-  const settled = c => G().floor.best >= B().train.stayFloor && !!stays(c); // chose to stay, and has something to stay for
+  const settled = c => G().floor.best >= B().train.stayFloor && !!stays(c); // nowhere else to be, and something up here to stay for
   const limit = (c, k, lvl = c.lvl) => B().train[k] * lvl * (adept(c) === k ? B().train.adept : 1) * (settled(c) ? B().train.stay : 1);
   const typical = (k, lvl) => B().train[k] * (lvl - 1) * B().train.typical;
   const trained = c => c.train ||= { hp: typical('hp', c.lvl), atk: typical('atk', c.lvl), def: typical('def', c.lvl), crit: typical('crit', c.lvl) }; // called before training existed
@@ -187,10 +191,10 @@ const Champs = (() => {
     return { up, skill, risen };
   }
 
-  // some go to the arena by themselves: the ambitious and the brave, and everybody who stays. The lazy do not
+  // some practise in the yard by themselves: the ambitious and the brave, and everybody with nowhere else to be. The lazy do not
   const drives = c => c.kind === 'soul' && !c.traits.includes('lazy') && (c.traits.includes('ambitious') || c.traits.includes('brave')) || !!stays(c);
   const alone = (c, k) => settled(c) ? limit(c, k) : typical(k, c.lvl) * (adept(c) === k ? B().train.adept : 1); // the rest has to be fought for
-  const drill = c => Math.min(B().exp.ranks[2] - 1, B().exp.need(c.lvl) * (settled(c) ? 1 : 0.5)); // how much of the experience the arena can give; never a Veteran
+  const drill = (c, share = 0.5) => Math.min(B().exp.ranks[2] - 1, B().exp.need(c.lvl) * (settled(c) ? 1 : share)); // how much of the experience practice can give; never a Veteran
   const xpTo = (c, lvl) => { let n = -c.xp; for (let l = c.lvl; l < lvl; l++) n += xpNeed(l); return n; };
   const goal = c => Math.min(B().cap(c.star), B().target(G().floor.best).lvl);
   const training = c => drives(c) && (c.lvl < goal(c) || Object.keys(trained(c)).some(k => trained(c)[k] < alone(c, k) - 1e-9) || fought(c) < drill(c) - 1e-9); // is there anything left to do alone?
@@ -204,22 +208,68 @@ const Champs = (() => {
     return true;
   }
 
+  // ---- the arena: one lesson at a time for whoever is sent there. busy 'arena'; `lesson` what they learn, or `spar` whose partner they are ----
+  const tied = c => c.busy === 'exped' ? 'Away on an errand.' : c.busy === 'bed' ? 'In the infirmary until they are well.' : c.busy === 'visit' ? 'At home for a while.' : descending(c.id) ? 'In the Undercroft until the descent is over.' : ''; // why nobody can give them anything to do here
+  const pupils = () => list(c => c.busy === 'arena' && c.spar == null), partner = id => list(c => c.busy === 'arena' && c.spar === id)[0] || null;
+  const places = () => bonus('arena');
+  const noArena = c => !c ? 'Nobody there.' : tied(c) || (c.kind === 'legend' && G().floor.best < B().legendFloor ? `Legends wait until floor ${B().legendFloor} is cleared.` : c.kind === 'legend' && ['earth', 'out'].includes(Si().S.roster[c.key]?.st) ? 'On Earth just now.' : '');
+  function lesson(c, k = c.lesson) { // how far they are, how far the arena can take them, how much a minute gives, and the enemies a partner can still tell them about
+    const T = B().train, E = B().exp, sense = k === 'sense', mate = sense ? partner(c.id) : null, pace = T.arena.pace * (settled(c) ? T.stayPace : 1);
+    const have = sense ? fought(c) : trained(c)[k], most = sense ? drill(c, mate ? T.arena.spar : T.arena.sense) : alone(c, k);
+    const told = e => T.arena.knows * Math.min(mate.knows[e], E.known.most / E.known.per), tells = Object.keys(mate?.knows || {}).filter(e => (c.knows?.[e] || 0) < told(e) - 1e-9);
+    return { have, most, rate: pace * (sense ? E.alone : T[k] * T.alone * (adept(c) === k ? T.fast : 1)), tells, told, done: have >= most - 1e-9 && !tells.length };
+  }
+  function nextLesson(c) { // what they lack most
+    if (green(c) >= 0.1 && !lesson(c, 'sense').done) return 'sense';
+    const gap = k => { const l = lesson(c, k); return l.done ? 0 : 1 - l.have / l.most; };
+    return Object.keys(H().LESSONS).reduce((a, b) => gap(b) > gap(a) ? b : a);
+  }
+  function occupy(c) { const g = G(); for (const k in g.staff) if (g.staff[k] === c.id) delete g.staff[k]; g.party = g.party.filter(x => x !== c.id); leaveArena(c.id); c.busy = 'arena'; }
+  function enterArena(id, k) { // '' when it worked. Also changes the lesson of somebody who is inside
+    const c = get(id), no = noArena(c); if (no) return no;
+    if (!H().LESSONS[k ??= nextLesson(c)]) return 'Nobody teaches that.';
+    if (!pupils().includes(c)) { if (pupils().length >= places()) return 'Every place in the arena is taken.'; occupy(c); }
+    c.lesson = k; if (k !== 'sense' && partner(id)) leaveArena(partner(id).id);
+    return '';
+  }
+  function spar(id, mate) { // a Veteran teaches battle sense, and takes no place of their own
+    const c = get(id), m = get(mate), no = noArena(m); if (no) return no;
+    if (!pupils().includes(c) || c.lesson !== 'sense' || m === c) return 'Only for battle sense.';
+    if (rank(m) < 3) return 'Only a Veteran can teach this.';
+    if (partner(id)) leaveArena(partner(id).id);
+    occupy(m); m.spar = id; return '';
+  }
+  function leaveArena(id) { // at any time; nothing is lost. A partner has nobody left to teach and is free too
+    const c = get(id); if (c?.busy !== 'arena') return false;
+    const m = c.spar == null && partner(id); c.busy = c.spar = c.lesson = null; if (m) leaveArena(m.id);
+    return true;
+  }
+  function trainArena(id, minutes) { // real minutes; answers whether they learned anything
+    const c = get(id); if (!c || !(minutes > 0) || c.busy !== 'arena' || c.spar != null) return false;
+    const l = lesson(c), t = trained(c), k = c.lesson, d = l.rate * minutes; if (l.done) return false;
+    if (k !== 'sense') { t[k] = Math.max(t[k], Math.min(l.most, t[k] + d)); return true; }
+    const was = rank(c); c.fought = Math.max(l.have, Math.min(l.most, l.have + d));
+    for (const e of l.tells) (c.knows ||= {})[e] = Math.min(l.told(e), (c.knows[e] || 0) + d);
+    if (rank(c) > was) log(c, G().seen, `${H().RANKS[rank(c)][0]}, after training in the arena.`);
+    return true;
+  }
+
   // ---- numbers ----
+  function gearStats(it) { // everything a piece gives, as a fight counts it
+    const D = H(), out = {}; if (!it) return out;
+    const scale = (1 + B().gear.perRarity * it.rar) * (1 + B().gear.perLevel * it.lvl), add = (k, v) => { out[k] = (out[k] || 0) + v; };
+    for (const [k, v] of Object.entries(D.GEAR[it.slot].find(x => x.id === it.base)?.stats || {})) add(k, v > 0 ? v * scale : v);
+    for (const a of it.affix) add(a.k, a.v);
+    const u = it.unique && D.UNIQUES[it.unique]; if (u?.fx.type === 'passive') add(u.fx.stat, u.fx.v);
+    return out;
+  }
   function stats(id, peak) { // peak: at the top of their potential, fully trained, on their own, with no gear, friends or mood
     const c = get(id); if (!c) return null;
     const g = G(), D = H(), cl = D.CLASSES[c.cls], lvl = peak ? B().cap(c.pot) : c.lvl, base = B().champ(lvl, peak ? c.pot : c.star);
     const got = k => (peak ? limit(c, k, lvl) : trained(c)[k]) / 100, tr = k => (1 + got(k)) / (1 + typical(k, lvl) / 100);
     const pct = { hp: 0, atk: 0, def: 0, spd: 0, haste: 0 }, flat = { crit: 0, critDmg: 0 };
     const add = (k, v) => { if (k in pct) pct[k] += v; else if (k in flat) flat[k] += v; };
-    if (!peak) for (const slot in c.gear) {
-      const it = g.gear[c.gear[slot]]; if (!it) continue;
-      const scale = (1 + B().gear.perRarity * it.rar) * (1 + B().gear.perLevel * it.lvl);
-      const bs = D.GEAR[it.slot].find(x => x.id === it.base);
-      for (const k in bs.stats) add(k, bs.stats[k] > 0 ? bs.stats[k] * scale : bs.stats[k]);
-      for (const a of it.affix) add(a.k, a.v);
-      const u = it.unique && D.UNIQUES[it.unique];
-      if (u && u.fx.type === 'passive') add(u.fx.stat, u.fx.v);
-    }
+    if (!peak) for (const slot in c.gear) for (const [k, v] of Object.entries(gearStats(g.gear[c.gear[slot]]))) add(k, v);
     const inParty = !peak && g.party.includes(c.id), mates = inParty ? g.party.filter(x => x !== c.id && get(x)) : [];
     const bonds = mates.map(x => Math.max(0, c.bonds[x] || 0)), p = person(c.pid);
     const met = { bonded: bonds.some(v => v >= 50), back: (g.formation[c.id] ?? rowOf(c.cls)) === 2, partner: p?.partner != null };
@@ -311,7 +361,7 @@ const Champs = (() => {
   function remove(c) {
     const g = G();
     for (const slot in c.gear) unequip(c.id, slot);
-    delete g.champs[c.id]; delete g.formation[c.id];
+    leaveArena(c.id); delete g.champs[c.id]; delete g.formation[c.id];
     for (const k in g.staff) if (g.staff[k] === c.id) delete g.staff[k];
     g.order = g.order.filter(x => x !== c.id); g.party = g.party.filter(x => x !== c.id);
     for (const o of list()) delete o.bonds[c.id];
@@ -365,16 +415,22 @@ const Champs = (() => {
     emit('offer', { id: targetId, n: food.length, pids: food.map(c => c.pid) });
     return { xp, skill };
   }
-  function release(id, now) {
-    const c = get(id); if (!c || c.busy === 'exped' || c.kind !== 'soul' || descending(id)) return false; // a post is simply left empty
-    const unwilling = !!stays(c); // sent back to a life they had left: nobody up here admires that
-    remove(c);
-    Si().comeHome(c.pid, unwilling);
-    M()?.align?.(unwilling ? -3 : 3);
-    for (const o of list()) loyal(o.id, unwilling ? -2 : 2);
-    emit('release', { id, pid: c.pid, name: c.name, at: now, unwilling });
-    return true;
+  const homes = now => { const g = G(), day = M()?.dayKey?.(now) || ''; return g.homes?.day === day ? g.homes : g.homes = { day, n: 0 }; }; // who went home today
+  const homesLeft = now => Math.max(0, B().homeDay - homes(now).n); // how many more count for Grace and loyalty
+  const canLeave = c => !!c && c.kind === 'soul' && c.busy !== 'exped' && !descending(c.id); // a post is simply left empty
+  const spare = c => canLeave(c) && c.busy !== 'visit' && !G().party.includes(c.id); // may go in a group; whoever is marked `keep` is shown, but never sent
+  function sendHome(ids, now) { // together: one letter, and thanks for the first few of a day only, or calling and sending home would buy a good name
+    const all = [...new Set(ids)].map(get).filter(canLeave), forced = all.filter(c => stays(c)), glad = all.filter(c => !stays(c)), thanks = Math.min(glad.length, homesLeft(now));
+    for (const c of all) remove(c);
+    for (const c of all) Si().comeHome(c.pid, forced.includes(c));
+    homes(now).n += glad.length;
+    M()?.align?.(3 * thanks - 3 * forced.length); // sent back to a life they had left: nobody up here admires that
+    for (const o of list()) { if (thanks) loyal(o.id, 2 * thanks); if (forced.length) loyal(o.id, -2 * forced.length); }
+    const writes = c => { const p = person(c.pid); return !!p && [p.partner, ...p.kids, ...p.parents].some(i => i != null && !person(i).dead && !person(i).away); };
+    for (const l of [glad, forced]) if (l.length) { const c = l.find(writes) || l[0]; emit('release', { id: c.id, pid: c.pid, name: c.name, at: now, unwilling: l === forced, n: l.length }); }
+    return all.length;
   }
+  const release = (id, now) => sendHome([id], now) > 0, releaseAll = (ids, now) => sendHome(ids.filter(id => spare(get(id)) && !get(id).keep), now);
   function wound(id, ms, now) { const c = get(id); if (c) c.wound = Math.max(c.wound, now + ms * mul('woundTime')); }
 
   // ---- gear ----
@@ -440,6 +496,7 @@ const Champs = (() => {
     if (c.busy === 'post') return `Works as the ${M().postHeld(id)?.name.toLowerCase()}.`;
     if (c.busy === 'bed') return 'In the infirmary, sick for ' + Math.max(1, Math.ceil((c.sick - now) / 60000)) + ' more min.';
     if (c.busy === 'visit') return 'At home for ' + Math.max(1, Math.ceil((c.back - now) / 60000)) + ' more min.';
+    if (c.busy === 'arena') return c.spar != null ? 'Sparring in the arena.' : 'Training in the arena.';
     if (c.busy) return 'Away on an expedition.';
     if (c.wound > now) return 'Wounded for ' + Math.ceil((c.wound - now) / 60000) + ' more min.';
     if (c.away > now) return 'Recovering for ' + Math.ceil((c.away - now) / 60000) + ' more min.';
@@ -461,9 +518,10 @@ const Champs = (() => {
     if (c.wound > now) return at('infirmary', `Healing a wound, ${until(c.wound)} to go`);
     if (c.away > now) return at('infirmary', `Recovering, ${until(c.away)} to go`);
     if (c.kind === 'legend' && ['earth', 'out'].includes(Si().S.roster[c.key]?.st)) return { at: '', text: 'On Earth' };
+    if (c.busy === 'arena') return at('yard', c.spar != null ? `Sparring with ${first(get(c.spar).name)} in the arena` : `In the arena: ${H().LESSONS[c.lesson][0].toLowerCase()}`);
     if (G().party.includes(c.id)) return at('gate', 'With the party, at the foot of the Stair');
     if (c.morale < 45 && built('tavern')) return at('tavern', 'Being cheered up');
-    if (training(c)) return at('yard', 'Practising alone in the arena');
+    if (training(c)) return at('yard', 'Practising in the yard');
     const spots = [['yard', 'Keeping in practice'], ['houses', 'Resting at home'], ['kitchen', 'Having something to eat'], ['yard', 'Hitting a straw dummy'], ['library', 'Reading'], ['houses', 'Asleep'], ['tavern', 'Having a drink'], ['barracks', 'Playing cards on a bunk']].filter(s => built(s[0]));
     return at(...spots[(c.id * 7 + Math.floor(now / 600000)) % spots.length]); // somewhere else every ten minutes
   }
@@ -520,7 +578,7 @@ const Champs = (() => {
     return pick(ok).replace(/\b([Aa]) \{job\}/g, (_, a) => a + (/^[aeiou]/.test(job) ? 'n ' : ' ') + job).replace(/\{(\w+)\}/g, (_, k) => fill[k]);
   }
 
-  return { call, callFree, callNamed, addLegend, syncLegends, get, list, cap, beds, stats, power, ceiling, partyPower, xpNeed, giveXp, feed, promoteCost, canPromote, promote, trial, adept, limit, trained, nextSkill, lessons, gift, where, practise, stays, settled, drives, training, trainAlone, descending, fought, rank, green, known, full: id => extras(get(id)) >= room(get(id).star),
+  return { call, callFree, callNamed, addLegend, syncLegends, get, list, cap, beds, stats, power, ceiling, partyPower, xpNeed, giveXp, feed, promoteCost, canPromote, promote, trial, adept, limit, trained, nextSkill, lessons, gift, where, practise, stays, settled, drives, training, trainAlone, tied, pupils, partner, places, noArena, lesson, nextLesson, enterArena, spar, leaveArena, trainArena, gearStats, homesLeft, spare, releaseAll, descending, fought, rank, green, known, full: id => extras(get(id)) >= room(get(id).star),
     offer, release, kill, wound, morale, loyal, bond, equip, unequip, makeGear, upgradeGear, salvage, setParty, partyMax, bestParty, autoParty, ready, fighter, line };
 })();
 globalThis.Champs = Champs;

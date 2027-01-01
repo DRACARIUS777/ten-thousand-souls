@@ -68,7 +68,8 @@
   const who = p => `<button class="item" data-do="ea-person" data-id="${p.id}"><span><b>${esc(p.name)}</b><small data-live="${p.id}"></small></span></button>`;
   const live = () => view.querySelectorAll('[data-live]').forEach(e => { const p = S.people[e.dataset.live]; e.textContent = (p.dead || p.away ? '' : Math.floor(Sim.age(p)) + ', ' + CITIES[p.city].name + '. ') + doing(p); });
   const doing = p => fighter('p' + p.id) ? 'Fighting' : Sim.status(p);
-  const card = (c, act, extra = '') => { const r = S.roster[c.key]; return `<button class="card r${c.rar}${r.st === 'out' ? ' gone' : ''}" data-ea="c-${c.key}" data-do="${act}" data-id="${c.key}" ${extra}><canvas width="160" height="170" data-art="legend:${c.key}"></canvas><b>${c.name}</b><small>${c.side === 'h' ? 'Hero' : 'Villain'}, level ${r.lvl}</small></button>`; };
+  const KEPT = { bed: 'Sick, in the infirmary', arena: 'In the arena of the Training Yard' };
+  const card = (c, act, extra = '') => { const r = S.roster[c.key]; return `<button class="card r${c.rar}${r.st === 'out' ? ' gone' : ''}" data-ea="c-${c.key}" data-do="${act}" data-id="${c.key}" ${extra}><canvas width="160" height="170" data-art="legend:${c.key}"></canvas><b>${c.name}</b><small>${c.side === 'h' ? 'Hero' : 'Villain'}, level ${r.lvl}${act === 'ea-team' && Sim.abed(c.key) ? `<br>${KEPT[Sim.abed(c.key)]}` : ''}</small></button>`; };
   const owned = side => CHARS.filter(c => S.roster[c.key] && (!side || c.side === side));
   const bar = (id, label) => `<span>${label}</span><div class="bar"><i data-ea="${id}"></i></div><b class="num" data-ea="${id}n"></b>`;
   const setBar = (id, v) => { $(id).style.width = v + '%'; $(id).style.background = v < 30 ? 'var(--red)' : v < 55 ? '#e8930c' : '#3c7350'; $(id + 'n').textContent = Math.round(v); };
@@ -132,10 +133,10 @@
         <p class="dim">${c.side === 'h' ? 'Heroes help people around town and fly to any city under attack.' : 'Villains lurk, rob people, and attack within a few hours.'}</p>
         <div class="row">${r.st === 'earth' ? `<button class="btn sm" data-do="ea-locate" data-ea="loc">Find on map</button><button class="btn sm" data-do="ea-recall" data-ea="rcl" ${free ? '' : 'disabled'}>Call back</button>` : ''}<button class="btn sm ghost" data-do="ea-tab" data-id="roster">All Legends</button></div>`;
       },
-      tick: () => { const r = S.roster[sel.id], f = fighter(sel.id); $('now').textContent = Sim.abed(sel.id) ? 'Sick, in the infirmary' : r.st === 'ready' ? 'Ready, waiting for you' : r.st === 'out' ? r.did + ', back in ' + Math.max(1, Math.ceil((r.until - S.t) / 60)) + ' h' : r.did + ' (' + CITIES[r.city].name + ')'; setBar('chp', r.st === 'ready' ? 100 : r.st === 'out' ? 0 : 100 * (f ? f.hp / f.max : Math.min(1, r.hp / Sim.power(sel.id).hp))); $('rec').textContent = r.wins + ' wins, ' + r.losses + ' losses'; },
+      tick: () => { const r = S.roster[sel.id], f = fighter(sel.id); $('now').textContent = Sim.abed(sel.id) ? KEPT[Sim.abed(sel.id)] : r.st === 'ready' ? 'Ready, waiting for you' : r.st === 'out' ? r.did + ', back in ' + Math.max(1, Math.ceil((r.until - S.t) / 60)) + ' h' : r.did + ' (' + CITIES[r.city].name + ')'; setBar('chp', r.st === 'ready' ? 100 : r.st === 'out' ? 0 : 100 * (f ? f.hp / f.max : Math.min(1, r.hp / Sim.power(sel.id).hp))); $('rec').textContent = r.wins + ' wins, ' + r.losses + ' losses'; },
     },
     battle: {
-      sig: () => S.battles.map(b => b.id).join() + Object.keys(S.roster).map(k => k + S.roster[k].st + S.roster[k].battle).join(),
+      sig: () => S.battles.map(b => b.id).join() + Object.keys(S.roster).map(k => k + S.roster[k].st + S.roster[k].battle + Sim.abed(k)).join(),
       html: () => {
         const cards = s => owned(s).map(c => { const r = S.roster[c.key]; return card(c, 'ea-team', `aria-pressed="${team.has(c.key)}" ${r.st === 'out' || r.battle || Sim.abed(c.key) ? 'disabled' : ''}`); }).join('') || '<p class="dim">None yet.</p>';
         return `<h2 class="h2">Battle</h2>${S.battles.length ? `<h3 class="h3">Happening now</h3><div class="list">${S.battles.map(b => `<button class="item" data-do="ea-watch" data-id="${b.id}"><span><b>${CITIES[b.city].name}</b><small>${esc(b.f.map(f => f.name).join(', '))}</small></span></button>`).join('')}</div>` : ''}

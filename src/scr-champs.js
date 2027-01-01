@@ -13,6 +13,7 @@
   // who is waiting for this soul, in words
   function waiting(c) {
     const p = person(c); if (!p) return 'Nobody waits for them on Earth.'; const why = Champs.stays(c);
+    if (why === 'nowhere') return 'No partner, no child and no parent is left at home. They have nowhere else to be.';
     const P = S().people, out = [], name = i => first(P[i].name);
     if (p.partner != null) out.push(`${name(p.partner)}, their ${p.married ? 'spouse' : 'partner'}`);
     const kids = p.kids.filter(k => !P[k].dead); if (kids.length) out.push(`${kids.map(name).join(', ')}, their ${kids.length > 1 ? 'children' : 'child'}`);
@@ -42,8 +43,8 @@
     const shown = all.filter(keep).sort(by);
     const option = (v, label, now) => `<option value="${v}"${v === now ? ' selected' : ''}>${label}</option>`;
     return `${party()}<div class="row sc-filters"><label>Sort <select data-ch="sort">${Object.entries(SORTS).map(([k, v]) => option(k, v, sort)).join('')}</select></label>
-      <label>Show <select data-ch="filter">${[['all', 'Everyone'], ['ready', 'Ready'], ['resting', 'Cannot go'], ['legends', 'Legends'], ...Object.entries(D().CLASSES).map(([k, v]) => [k, v.name])].map(([k, v]) => option(k, v, filter)).join('')}</select></label><span class="dim">${Champs.beds()} of ${Champs.cap()} beds</span></div>
-      <div class="grid">${shown.map(c => { const no = c.kind === 'legend' && G().floor.best < Balance.legendFloor ? `From floor ${Balance.legendFloor}` : reason(c.id); return `<div class="sc-cell">${UI.champCard(c)}<p><b class="num">${UI.num(power.get(c.id))}</b> power${inParty(c.id) ? ' <span class="tag">In party</span>' : ''}${UI.feels(c)}</p>${meter('Morale', c.morale)}<small class="${no ? 'sc-no' : 'dim'}">${esc(no || Champs.where(c, Date.now()).text)}</small></div>`; }).join('') || '<p class="empty">Nobody matches.</p>'}</div>`;
+      <label>Show <select data-ch="filter">${[['all', 'Everyone'], ['ready', 'Ready'], ['resting', 'Cannot go'], ['legends', 'Legends'], ...Object.entries(D().CLASSES).map(([k, v]) => [k, v.name])].map(([k, v]) => option(k, v, filter)).join('')}</select></label><span class="dim">${Champs.beds()} of ${Champs.cap()} beds</span>${all.filter(Champs.spare).length > 1 ? '<button class="btn sm" data-do="ch-home">Send several home</button>' : ''}</div>
+      <div class="grid">${shown.map(c => { const no = c.kind === 'legend' && G().floor.best < Balance.legendFloor ? `From floor ${Balance.legendFloor}` : reason(c.id); return `<div class="sc-cell">${UI.champCard(c)}<p><b class="num">${UI.num(power.get(c.id))}</b> power${inParty(c.id) ? ' <span class="tag">In party</span>' : ''}${c.keep ? ' <span class="tag">Keep</span>' : ''}${UI.feels(c)}</p>${meter('Morale', c.morale)}<small class="${no ? 'sc-no' : 'dim'}">${esc(no || Champs.where(c, Date.now()).text)}</small></div>`; }).join('') || '<p class="empty">Nobody matches.</p>'}</div>`;
   }
   const fallen = () => G().dead.length ? `<div class="sc-graves">${G().dead.slice().reverse().map(d => `<button class="sc-grave" data-do="ui-champ" data-id="${d.id}"><canvas width="96" height="108" data-art="champ:${d.id}"></canvas><span><b class="h3">${esc(d.name)}</b>${UI.stars(d.star)}<small>${esc(epitaph(d))}</small></span></button>`).join('')}</div>`
     : '<p class="empty">No names here yet. Keep it that way as long as you can.</p>';
@@ -55,7 +56,7 @@
   // a job for this person, chosen here: whatever suits them comes first
   function postPicker(c) {
     const now = Meta.postHeld(c.id), suits = Meta.suits(c), list = Meta.posts().map(p => ({ p, v: Math.abs(Meta.postPower(c, p)), fit: suits.includes(p.id) })).sort((a, b) => b.p.open - a.p.open || b.fit - a.fit);
-    const m = UI.modal({ title: `A job for ${first(c.name)}`, html: `<p class="dim">Whoever has a job stays off the Stair.${inParty(c.id) ? ` ${esc(first(c.name))} would leave the party.` : ''}</p>${now ? `<p><button class="btn" data-post="">Take ${esc(first(c.name))} off the job of ${esc(now.name.toLowerCase())}</button></p>` : ''}
+    const m = UI.modal({ title: `A job for ${first(c.name)}`, html: `<p class="dim">Whoever has a job stays off the Stair.${inParty(c.id) || c.busy === 'arena' ? ` ${esc(first(c.name))} would leave the ${inParty(c.id) ? 'party' : 'arena'}.` : ''}</p>${now ? `<p><button class="btn" data-post="">Take ${esc(first(c.name))} off the job of ${esc(now.name.toLowerCase())}</button></p>` : ''}
       <div class="list">${list.map(({ p, fit }) => { const mine = p.id === now?.id, who = !mine && p.who; return `<button class="item" data-post="${p.id}"${p.open && !mine ? '' : ' disabled'}><canvas class="sc-thumb" width="56" height="56" data-art="building:${p.at}"></canvas><span class="sc-grow"><b>${esc(p.name)}</b> <small>at the ${esc(MetaData.BUILDINGS[p.at].name)}</small>${fit ? ' <span class="tag">Good at this</span>' : ''}<br><small>${esc(mine ? 'Doing this now.' : !p.open ? 'Not built yet.' : p.say(Meta.postPower(c, p)))}${who ? ` Takes over from ${esc(first(who.name))}.` : ''}</small></span></button>`; }).join('')}</div>` });
     m.el.addEventListener('click', e => {
       const b = e.target.closest('[data-post]'); if (!b || b.disabled) return;
@@ -75,21 +76,13 @@
   }
 
   // ---- gear ----
-  function gearStats(it) {
-    const out = {}; if (!it) return out;
-    const R = D().GEAR, scale = (1 + R.perRarity * it.rar) * (1 + R.perLevel * it.lvl), add = (k, v) => { out[k] = (out[k] || 0) + v; };
-    for (const [k, v] of Object.entries(R[it.slot].find(b => b.id === it.base)?.stats || {})) add(k, v > 0 ? v * scale : v);
-    for (const a of it.affix) add(a.k, a.v);
-    const u = it.unique && D().UNIQUES[it.unique]; if (u?.fx.type === 'passive') add(u.fx.stat, u.fx.v);
-    return out;
-  }
   const pct = v => (v > 0 ? '+' : '') + Math.round(v * 100) + '%';
-  const gearText = it => Object.entries(gearStats(it)).map(([k, v]) => `${STATS[k] || k} ${pct(v)}`).join(', ') + (it.unique && D().UNIQUES[it.unique].fx.type !== 'passive' ? '. ' + D().UNIQUES[it.unique].text : ''); // a plain stat is already in the sum
+  const gearText = it => Object.entries(Champs.gearStats(it)).map(([k, v]) => `${STATS[k] || k} ${pct(v)}`).join(', ') + (it.unique && D().UNIQUES[it.unique].fx.type !== 'passive' ? '. ' + D().UNIQUES[it.unique].text : ''); // a plain stat is already in the sum
   globalThis.GearText = gearText; // the forge lists the same pieces
   function gearPicker(c, slot) {
-    const worn = G().gear[c.gear[slot]], base = gearStats(worn);
+    const worn = G().gear[c.gear[slot]], base = Champs.gearStats(worn);
     const items = Object.values(G().gear).filter(it => it.slot === slot && it.id !== worn?.id).sort((a, b) => b.rar - a.rar || b.lvl - a.lvl);
-    const diff = it => { const n = gearStats(it); return [...new Set([...Object.keys(n), ...Object.keys(base)])].map(k => { const d = (n[k] || 0) - (base[k] || 0); return Math.abs(d) < 0.005 ? '' : `<span class="${d > 0 ? 'sc-up' : 'sc-down'}">${STATS[k] || k} ${pct(d)}</span>`; }).join(' '); };
+    const diff = it => { const n = Champs.gearStats(it); return [...new Set([...Object.keys(n), ...Object.keys(base)])].map(k => { const d = (n[k] || 0) - (base[k] || 0); return Math.abs(d) < 0.005 ? '' : `<span class="${d > 0 ? 'sc-up' : 'sc-down'}">${STATS[k] || k} ${pct(d)}</span>`; }).join(' '); };
     const row = (it, extra) => `<canvas class="sc-thumb" width="56" height="56" data-art="gear:${it.id}"></canvas><span><b>${esc(it.name)}</b> <small>level ${it.lvl}${it.who != null && it.who !== c.id ? ', worn by ' + esc(first(Champs.get(it.who)?.name || '')) : ''}</small><br><small>${extra}</small></span>`;
     const m = UI.modal({ title: slot === 'weapon' ? 'Weapon' : slot === 'armor' ? 'Armour' : 'Charm', html: `${worn ? `<div class="item r${worn.rar}">${row(worn, esc(gearText(worn)))}</div><p><button class="btn sm" data-off>Take it off</button></p><h3 class="h3">Instead</h3>` : ''}<div class="list">${items.map(it => `<button class="item r${it.rar}" data-wear="${it.id}">${row(it, diff(it) || 'No change')}</button>`).join('') || '<p class="empty">Nothing else for this slot. Floors and bosses drop gear.</p>'}</div>` });
     m.el.addEventListener('click', e => {
@@ -134,13 +127,59 @@
       UI.toast(`${first(target.name)} takes ${UI.num(r.xp)} XP${r.skill ? ' and learns ' + D().SKILLS[r.skill].name : ''}. Nobody cheers.`);
     });
   }
+  // what it earns: only the first few of a day count
+  const thanks = n => { const left = Champs.homesLeft(Date.now()), all = Balance.homeDay; return !left ? `Only the first ${all} people a day count, so this earns no more Grace.` : n <= left ? 'Grace rises.' : `Grace rises for ${left} of them: only ${all} a day count.`; };
+  const worn = c => Object.values(c.gear).map(gid => G().gear[gid]?.name).filter(Boolean);
+  const HOME = { low: ['Potential D or lower', c => c.pot <= 3], green: ['Never climbed', c => !c.climbs], idle: ['No work', c => !c.busy], hurt: ['Hurt or sick', c => c.wound > Date.now() || c.sick > Date.now()] };
+  function homeward() { // several at once: tick, look, say yes once
+    const ticked = new Set(), on = new Set(); let look = false;
+    const m = UI.modal({ title: 'Send several home', wide: true, onClose: renderList }), body = m.el.querySelector('.body');
+    const all = () => Champs.list(Champs.spare), shown = () => all().filter(c => [...on].every(k => HOME[k][1](c))).sort((a, b) => !!a.keep - !!b.keep || a.pot - b.pot || Champs.power(a.id) - Champs.power(b.id));
+    const free = l => l.filter(c => !c.keep && !Champs.stays(c)); // who may be ticked without asking
+    const chosen = () => all().filter(c => ticked.has(c.id) && !c.keep);
+    const face = c => `<canvas class="sc-thumb" width="48" height="54" data-art="champ:${c.id}"></canvas>`;
+    const pick = () => {
+      const l = shown(), n = chosen().length, can = free(l), full = can.length && can.every(c => ticked.has(c.id));
+      return `<p>They go back to their life, and their gear stays with you. The party, legends and everybody who is away are not in this list.</p>
+        <div class="row">${Object.entries(HOME).map(([k, [name]]) => `<button class="btn sm" aria-pressed="${on.has(k)}" data-h="filter" data-id="${k}">${name}</button>`).join('')}</div>
+        <p class="row"><button class="btn sm" data-h="all"${can.length ? '' : ' disabled'}>${full ? 'Untick' : 'Tick'} these ${can.length}</button>${l.some(c => Champs.stays(c)) ? '<small class="dim">Whoever does not want to go is never ticked for you.</small>' : ''}</p>
+        <div class="list">${l.map(c => `<div class="item sc-home${ticked.has(c.id) && !c.keep ? ' on' : ''}"><button class="sc-link sc-grow" data-h="tick" data-id="${c.id}" aria-pressed="${ticked.has(c.id) && !c.keep}"${c.keep ? ' disabled' : ''}><i class="sc-tick" aria-hidden="true"></i>${face(c)}<span><b>${esc(c.name)}</b> ${UI.stars(c.star)} ${UI.grade(c)}<br><small>Level ${c.lvl} ${esc(D().CLASSES[c.cls].name)}. ${esc(Champs.where(c, Date.now()).text)}.${Champs.stays(c) ? ' <b>Does not want to go.</b>' : ''}</small></span></button><button class="btn sm" aria-pressed="${!!c.keep}" data-h="keep" data-id="${c.id}" aria-label="Keep ${esc(c.name)}">Keep</button></div>`).join('') || '<p class="empty">Nobody matches.</p>'}</div>
+        <div class="row end sc-foot"><button class="btn go" data-h="look"${n ? '' : ' disabled'}>${n ? `Send ${n} home` : 'Tick somebody'}</button></div>`;
+    };
+    const preview = () => {
+      const l = chosen(), posts = l.map(c => Meta.postHeld(c.id)?.name.toLowerCase()).filter(Boolean), glad = l.filter(c => !Champs.stays(c)).length, forced = l.length - glad;
+      return `<p><b>${l.length} ${l.length > 1 ? 'people go' : 'person goes'} home.</b> ${glad ? thanks(glad) : ''}${forced ? ` ${glad ? `${forced} of them ${forced > 1 ? 'do' : 'does'}` : forced > 1 ? 'They do' : first(l[0].name) + ' does'} not want to: that costs Grace, and the others will not like it.` : ''}</p>
+        ${posts.length ? `<p class="sc-no">Nobody will work as the ${esc(posts.join(' or the '))}.</p>` : ''}
+        <div class="list">${l.map(c => `<div class="item">${face(c)}<span class="sc-grow"><b>${esc(c.name)}</b> ${UI.stars(c.star)}<br><small>${esc(waiting(c))}${worn(c).length ? ` Leaves behind: ${esc(worn(c).join(', '))}.` : ''}</small></span></div>`).join('')}</div>
+        <div class="row end sc-foot"><button class="btn" data-h="look">Back</button><button class="btn go" data-h="go">Send them home</button></div>`;
+    };
+    const draw = () => UI.html(body, look && chosen().length ? preview() : pick());
+    async function go() {
+      const l = chosen(), forced = l.filter(c => Champs.stays(c)), glad = l.find(c => !Champs.stays(c));
+      if (forced.length && !await UI.confirm({ title: `${forced.length > 1 ? `${forced.length} of them do` : `${first(forced[0].name)} does`} not want to go`, text: `${forced.map(c => c.name).join(', ')}: send them back anyway? Grace falls, and the others will not like it.`, yes: 'Send them anyway', danger: true })) return;
+      const bye = glad && Champs.line(glad.id, 'idle'), n = Champs.releaseAll(l.map(c => c.id), Date.now()); // whoever left on an errand or got marked meanwhile stays
+      if (!n) { look = false; return draw(); }
+      sound('page'); m.close(); done();
+      UI.scene([...(glad ? [{ who: glad.name, text: bye || 'Is that it? Right. Thank you.' }] : []), { who: 'Ledger', text: `${n} returned, in working order. ${forced.length ? `${n === 1 ? 'They did not want to be.' : `${forced.length === n ? 'None' : 'Not all'} of them wanted to be.`} I have filed that separately.` : 'I have filed them under good news. The file is starting to look like a file.'}`, mood: forced.length ? 'plain' : 'warm' }]);
+    }
+    m.el.addEventListener('click', e => {
+      const b = e.target.closest('[data-h]'); if (!b || b.disabled) return; const id = +b.dataset.id, h = b.dataset.h, flip = (s, k) => s.has(k) ? s.delete(k) : s.add(k);
+      if (h === 'go') return go();
+      if (h === 'filter') flip(on, b.dataset.id); else if (h === 'tick') flip(ticked, id); else if (h === 'keep') { keep(id); }
+      else if (h === 'all') { const l = free(shown()), off = l.every(c => ticked.has(c.id)); for (const c of l) off ? ticked.delete(c.id) : ticked.add(c.id); }
+      else if (h === 'look') { look = !look; m.el.scrollTop = 0; }
+      draw();
+    });
+    draw();
+  }
+  const keep = id => { const c = Champs.get(id); c.keep = !c.keep; sound('tap'); UI.save(); };
   async function release(c) {
     if (Champs.descending(c.id)) return UI.toast('In the Undercroft until the descent is over.');
     const why = Champs.stays(c);
     if (why) {
       await UI.scene([{ who: c.name, text: D().STAYS[why][1] }]);
       if (!await UI.confirm({ title: `${first(c.name)} does not want to go`, text: 'Send them back anyway? Grace falls, and the others will not like it.', yes: 'Send them anyway', danger: true })) return;
-    } else if (!await UI.confirm({ title: `Send ${first(c.name)} home?`, text: `${waiting(c)} They go back to their life and you lose a champion. Grace rises.`, yes: 'Send them home' })) return;
+    } else if (!await UI.confirm({ title: `Send ${first(c.name)} home?`, text: `${waiting(c)} They go back to their life and you lose a champion. ${thanks(1)}`, yes: 'Send them home' })) return;
     const bye = Champs.line(c.id, 'idle'), home = Sim.CITIES[c.from.city].name, name = c.name;
     if (!Champs.release(c.id, Date.now())) return UI.toast('They are away on an errand.');
     sound('page'); UI.save(); UI.back('champs');
@@ -153,7 +192,7 @@
     const t = Champs.trained(c), a = Champs.adept(c), how = { hp: 'every floor survived', atk: 'damage and healing', def: 'blows taken', crit: 'last blows' };
     return `<section class="panel"><h3 class="h3">Training</h3>${a ? `<p><b>Adept at ${D().ADEPT[a][0]}.</b> ${D().ADEPT[a][1]}</p>` : ''}
       <dl class="sc-stats">${Object.keys(how).map(k => `<dt>${a === k ? `<b>${STATS[k]}</b>` : STATS[k]} <small class="dim">${how[k]}</small></dt><dd>+${t[k].toFixed(1)}% <small class="dim">of ${Champs.limit(c, k).toFixed(1)}</small></dd>`).join('')}</dl>
-      <small class="dim">Each level raises the limit, and harder floors teach faster.</small>${Champs.drives(c) ? `<p>${Champs.settled(c) ? 'They chose to stay, so they can train twice as far, and get there alone in the arena.' : `They practise alone in the arena whenever they are free, up to about half of this. ${Champs.stays(c) ? `Clear floor ${Balance.train.stayFloor} and they will go much further: this is their home now.` : 'The rest takes real floors.'}`}</p>` : ''}</section>`;
+      <small class="dim">Each level raises the limit, and harder floors teach faster.</small>${Champs.drives(c) ? `<p>${Champs.settled(c) ? `They ${Champs.stays(c) === 'nowhere' ? 'have nowhere else to be' : 'are here to stay'}, so they can train twice as far, and get there alone in the yard.` : `They practise in the yard whenever they are free, up to about half of this. ${Champs.stays(c) ? `Clear floor ${Balance.train.stayFloor} and they will go much further: this is their home now.` : 'The rest takes real floors.'}`}</p>` : ''}${G().floor.best >= 1 ? '<p><button class="btn sm" data-do="ui-go" data-id="sanctum" data-sheet="yard">The arena</button> <small class="dim">One lesson at a time, three times as fast.</small></p>' : ''}</section>`;
   }
 
   // what real floors have made of them; levels bought with essence do not count
@@ -217,7 +256,7 @@
       ${soul && p ? `<h3 class="h3">At home</h3><p><small>${esc(waiting(c))}</small></p><div class="list">${rel.map(([i, r]) => { const q = S().people[i]; return `<button class="item" data-do="ch-kin" data-id="${i}"><span><b>${esc(q.name)}</b><br><small>${r}${q.dead ? ', died' : q.away ? ', on the Stair' : ''}${!q.dead && !q.away && globalThis.Story?.bark ? `: “${esc(Story.bark(i))}”` : ''}</small></span></button>`; }).join('')}</div><p><button class="btn sm" data-do="ch-kin" data-id="${c.pid}">Their life on Earth</button></p>` : ''}</section>
     <section class="panel"><h3 class="h3">On the Stair</h3><ul>${c.log.map(l => `<li>${esc(l[1])}</li>`).join('') || '<li>Nothing yet.</li>'}</ul>${p ? `<h3 class="h3">Before</h3><ul>${p.log.slice(0, 8).map(l => `<li>${esc(l[1])}</li>`).join('')}</ul>` : ''}</section>
     </div>
-    <div class="row sc-end"><button class="btn" data-do="ch-offer">Make an offering to them</button>${soul ? '<button class="btn ghost" data-do="ch-release">Send them home</button>' : ''}</div>`;
+    <div class="row sc-end"><button class="btn" data-do="ch-offer">Make an offering to them</button>${soul ? `<button class="btn" aria-pressed="${!!c.keep}" data-do="ch-keep">Keep</button><button class="btn ghost" data-do="ch-release">Send them home</button>` : ''}</div>${soul && c.keep ? '<p class="dim sc-kept">Never sent home together with others.</p>' : ''}`;
   }
   const renderOne = () => { if (root && G()) UI.html(root, `<div class="sc-page">${detail()}</div>`); };
   const render = () => UI.current === 'champ' ? renderOne() : renderList();
@@ -240,7 +279,7 @@
       else { const no = reason(c.id); if (no) return UI.toast(no); if (G().party.length >= Champs.partyMax()) return makeRoom(c); Champs.setParty([...G().party, c.id]); }
       sound('tap'); done();
     },
-    'ch-offer': () => offering(Champs.get(cur)), 'ch-release': () => release(Champs.get(cur)),
+    'ch-offer': () => offering(Champs.get(cur)), 'ch-release': () => release(Champs.get(cur)), 'ch-home': homeward, 'ch-keep': () => { keep(cur); render(); },
     'ch-kin': b => { const pid = +b.dataset.id; if (!S().follows.includes(pid)) S().follows.push(pid); UI.go('earth', { person: pid }); },
   };
   for (const k in acts) UI.on(k, acts[k]);

@@ -32,7 +32,10 @@ const Balance = (() => {
     train: { hp: 0.5, atk: 0.5, def: 0.5, crit: 0.15, typical: 0.5, gain: 1.5, adept: 1.6, fast: 1.5, skills: [10, 30], near: 5,
       // practice nobody ordered: XP and % of each stat's training per real minute. XP stops at Balance.target, stats at the typical share.
       // From floor `stayFloor` on, people who chose to stay have `stay` times the training limit, may fill all of it alone, and practise `stayPace` times as fast.
-      aloneXp: 2, alone: 0.04, stayFloor: 10, stay: 2, stayPace: 3 },
+      aloneXp: 2, alone: 0.04, stayFloor: 10, stay: 2, stayPace: 3,
+      // the arena: one lesson, `pace` times as fast as alone and no further. sense, spar: how much of the battle experience their level asks for it can give, alone and with a Veteran;
+      // knows: the share of what that Veteran knows about each enemy that rubs off
+      arena: { pace: 3, sense: 0.5, spar: 0.8, knows: 0.5 } },
     // battle experience: only fights on the Stair give it. need: what a level asks for, a little under what people who fought their way up have
     // (measured: 4 at level 10, 11 at 16, 23 at 22). With less they fight up to `green` below their level; `soft` keeps feeding from ever making anybody weaker.
     // ranks: experience for Blooded, Seasoned, Veteran, Master. craft: own moves stronger, power: what a rank adds to the power number, each per rank.
@@ -71,7 +74,8 @@ const Balance = (() => {
     repeat: 0.6, floorXp: n => 34 + 13 * n, gearChance: (n, first = true) => first && n % 10 === 0 ? 1 : first && n % 5 === 0 ? 0.7 : 0.28, // only a first boss clear promises gear
     // faith from Earth for each real minute of play; belief is the average over cities, 0-100
     faithRate: belief => 3 + belief * 0.35, offlineShare: 0.6, startBelief: 12, start: { faith: 250, essence: 40, ore: 20, sigil: 1, echo: 0 },
-    call: { one: 120, ten: 1080, odds: [0.62, 0.28, 0.085, 0.015], extra: [0.35, 0.35, 0.2, 0.08, 0.02], /* stars of potential on top of the ones they arrive with */ pityThree: 10, pityFour: 50 },
+    call: { one: 120, ten: 1080, odds: [0.62, 0.28, 0.085, 0.015], extra: [0.35, 0.35, 0.2, 0.08, 0.02], /* stars of potential on top of the ones they arrive with */ pityThree: 10, pityFour: 50,
+      passes: 2 / 3 }, // how often the Call passes over somebody who has nobody at home: about 13 in 100 people, so about 1 in 20 of those who come
     building: (k, lvl) => { const part = k === 'houses' ? 0.6 : 1; return { faith: Math.round(180 * Math.pow(1.75, lvl) * part), ore: Math.round(12 * Math.pow(1.7, lvl) * part) }; }, // price of going from lvl to lvl + 1; beds come cheaper
     miracle: { heal: 20, gift: 15, match: 40, job: 10, move: 25, power: 150, festival: 120 }, // faith price of kind acts; cruel ones are free but cost Grace
     miracleBelief: { perAct: 1.5, perCityPerHour: 6 }, // real hours; stops belief being farmed by clicking
@@ -86,6 +90,7 @@ const Balance = (() => {
       vow: { chance: 0.6, hears: 20, floors: 25, child: 60, kept: 0.03, most: 2, guilt: 0.04, ward: 60 }, // hears: bond needed to be told; floors: fought before it counts as broken, child: the same for a child of the fallen, who starts at level 1
       guard: { bond: 75, chance: 0.25, least: 0.5 }, // least: share of their own health the blow costs whoever steps in
       turns: 2, baby: 0.2, wait: 2, leaves: 0.04, found: 0.08, visit: 30, mail: 10, heir: 0.06 }, // wait: years on Earth before a partner may leave; visit and mail: real minutes
+    homeDay: 5, // people sent home who count for Grace and loyalty, each real day
     loseMorale: 15, // most morale one floor can take from a champion who survives it
     woundMinutes: 5, legendAwayHours: 6, bleedTicks: 120,
     // tools/balance.js aims (bot minutes, about half a person's): no new floor under 40%, neither first tries nor a world's own share of won tries; most first tries 65-95%.

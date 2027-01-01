@@ -69,10 +69,10 @@ const Story = (() => {
     M()?.emit?.('letter', { id: l.id }); return l;
   }
   // "Wife of Jonas Weber, who fell on floor 7": many letters never say the name themselves
-  function about(family, h, rel, cid) {
+  function about(family, h, rel, cid, more) { // more: how many others went home with them
     const died = champ(cid)?.died; // may have happened while the letter was on its way
     const fate = family === 'offered' || died?.how === 'an offering' ? ', who was offered' : family === 'fallen' || died ? ', who fell' + (died?.floor ? ' on floor ' + died.floor : '')
-      : family === 'released' || !champ(cid) ? ', who came home' : family === 'wounded' ? ', who is hurt' : family === 'promoted' ? ', who was promoted' : ', who climbs';
+      : family === 'released' || !champ(cid) ? ', who came home' + (more > 0 ? ` with ${more} other${more > 1 ? 's' : ''}` : '') : family === 'wounded' ? ', who is hurt' : family === 'promoted' ? ', who was promoted' : ', who climbs';
     return rel[0].toUpperCase() + rel.slice(1) + ' of ' + h.name + fate;
   }
   function send(family, sub, now) {
@@ -94,7 +94,7 @@ const Story = (() => {
     if (!fresh.length) return false;
     const [i, r] = pick(fresh);
     s.used[family] = [...used, i];
-    post({ family, from: { name, pid: w ? w.id : null, cid: sub?.cid ?? null }, city: city ?? (h || w).city, ...(rel && { about: about(family, h, rel, sub.cid) }), ...(sub?.news && { news: sub.news }), ...r }, now);
+    post({ family, from: { name, pid: w ? w.id : null, cid: sub?.cid ?? null }, city: city ?? (h || w).city, ...(rel && { about: about(family, h, rel, sub.cid, sub.more) }), ...(sub?.news && { news: sub.news }), ...r }, now);
     if (sub?.news) globalThis.Life?.arrived(sub.cid, sub.news, now); // from here on it is you who knows, and not they
     if (family === 'weather') s.wn = s.n;
     return true;
@@ -155,7 +155,7 @@ const Story = (() => {
     else if (type === 'saved') pend('first-rescue');
     else if (type === 'death') { pend('first-death'); queue('fallen', who(d.pid, d.id)); }
     else if (type === 'offer') { pend('first-offering'); queue('offered', who(d.pids?.[0])); }
-    else if (type === 'release' && !d.unwilling) queue('released', who(d.pid, d.id));
+    else if (type === 'release' && !d.unwilling) queue('released', { ...who(d.pid, d.id), more: (d.n || 1) - 1 });
     else if (type === 'promote') { pend('first-promotion'); queue('promoted', snap(d.id)); }
     else if (type === 'changed') queue('changed', snap(d.id));
     else if (type === 'home') queue({ birth: 'homebirth', death: 'homedeath', left: 'homeleft' }[d.news.k], { cid: d.id, pid: d.pid, news: d.news, by: d.by });

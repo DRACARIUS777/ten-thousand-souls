@@ -156,7 +156,7 @@ const Life = (() => {
   const family = p => ({ partner: p.partner, kids: p.kids.slice(), parents: p.parents.slice() });
   const REL = { partner: ['wife', 'husband'], kid: ['daughter', 'son'], parent: ['mother', 'father'] };
   const word = (rel, p) => REL[rel][p.sex === 'f' ? 0 : 1];
-  const canVisit = id => { const c = C().get(id); return !!c && (!c.busy || c.busy === 'post') && !C().stays(c) && !C().descending(id); }; // nobody leaves in the middle of a descent
+  const canVisit = id => { const c = C().get(id); return !!c && (!c.busy || c.busy === 'post' || c.busy === 'arena') && !C().stays(c) && !C().descending(id); }; // nobody leaves in the middle of a descent
   function hear(c, n, now, hid = '') { // it reaches them, one way or another. hid: what they think of you for it
     log(c, now, n.k === 'birth' ? `${n.name} was born at home.` : n.k === 'death' ? `Lost ${n.name}, their ${n.rel}, at home.` : `${n.name} has stopped waiting.`);
     if (n.k === 'birth') { C().morale(c.id, 20); F()?.set(c.id, 'proud', 2, now, `Has a baby at home: ${n.name}.`); return ''; }
@@ -174,7 +174,7 @@ const Life = (() => {
     if (i >= 0) { c.news.splice(i, 1); hear(c, n, now); C().loyal(cid, 6); } // otherwise they found out before you said it
     if (how === 'visit') {
       const g = G(); for (const p in g.staff) if (g.staff[p] === cid) delete g.staff[p];
-      g.party = g.party.filter(x => x !== cid); c.busy = 'visit'; c.back = now + B().visit * 60000; log(c, now, 'Went home for a while.');
+      g.party = g.party.filter(x => x !== cid); C().leaveArena?.(cid); c.busy = 'visit'; c.back = now + B().visit * 60000; log(c, now, 'Went home for a while.');
     }
     return true;
   }

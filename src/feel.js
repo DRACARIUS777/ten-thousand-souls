@@ -37,7 +37,7 @@ const Feel = (() => {
     if (C().descending(id)) return 'In the Undercroft until the descent is over.';
     if (b.used >= b.all) return 'Every bed in the infirmary is taken.';
     const g = G(); for (const p in g.staff) if (g.staff[p] === id) delete g.staff[p];
-    c.busy = 'bed'; c.bed = B().sick.bed * Math.max(0.25, M()?.effect?.('woundTime') || 1);
+    C().leaveArena?.(id); c.busy = 'bed'; c.bed = B().sick.bed * Math.max(0.25, M()?.effect?.('woundTime') || 1);
     c.sick = now + (c.sick - now) * c.bed; g.party = g.party.filter(x => x !== id);
     return '';
   }

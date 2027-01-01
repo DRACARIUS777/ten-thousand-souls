@@ -23,7 +23,7 @@ const UI = (() => {
   const grade = c => c.pot ? `<span class="pot p${c.pot}" role="img" aria-label="Potential ${'FEDCBAS'[c.pot - 1]}" title="Potential: can reach ${c.pot} stars">${'FEDCBAS'[c.pot - 1]}</span>` : '';
   const stars = (n, max = n) => `<span class="stars s${n}" role="img" aria-label="${n} of ${max} stars">${'★'.repeat(n)}<i>${'★'.repeat(Math.max(0, max - n))}</i></span>`;
 
-  const marks = c => { const a = globalThis.HeroData.ADEPT[globalThis.Champs.adept(c)]; return (a ? ` <span class="tag">Adept at ${a[0]}</span>` : '') + (globalThis.Champs.stays(c) ? ' <span class="tag">Here to stay</span>' : ''); };
+  const marks = c => { const a = globalThis.HeroData.ADEPT[globalThis.Champs.adept(c)]; return (a ? ` <span class="tag">Adept at ${a[0]}</span>` : '') + (s => s ? ` <span class="tag">${s === 'nowhere' ? 'Nowhere else to be' : 'Here to stay'}</span>` : '')(globalThis.Champs.stays(c)); };
 
   // how they are today, as tags
   const feels = c => (globalThis.Feel?.of(c) || []).map(f => ` <span class="tag feel${f.bad ? ' low' : ''}">${esc(f.name)}</span>`).join('');
@@ -38,7 +38,7 @@ const UI = (() => {
   }
 
   function champCard(c, o = {}) {
-    const cls = globalThis.HeroData?.CLASSES?.[c.cls]?.name || c.cls || '', state = c.died ? 'Fallen' : c.busy === 'exped' ? 'Away' : c.busy === 'bed' ? 'Infirmary' : c.busy === 'visit' ? 'At home' : c.busy === 'post' ? Meta().postHeld(c.id)?.name || '' : c.wound > Date.now() ? 'Wounded' : c.away > Date.now() ? 'Away' : !G()?.party?.includes(c.id) && globalThis.Champs?.training?.(c) ? 'Arena' : '';
+    const cls = globalThis.HeroData?.CLASSES?.[c.cls]?.name || c.cls || '', state = c.died ? 'Fallen' : c.busy === 'exped' ? 'Away' : c.busy === 'bed' ? 'Infirmary' : c.busy === 'visit' ? 'At home' : c.busy === 'post' ? Meta().postHeld(c.id)?.name || '' : c.busy === 'arena' ? 'Arena' : c.wound > Date.now() ? 'Wounded' : c.away > Date.now() ? 'Away' : !G()?.party?.includes(c.id) && globalThis.Champs?.training?.(c) ? 'Yard' : '';
     return `<button type="button" class="card champ r${Math.max(0, Math.min(4, c.star - 1))}${o.small ? ' small' : ''}${c.died ? ' gone' : ''}" data-do="${esc(o.do || 'ui-champ')}" data-id="${esc(c.id)}"${o.sel === undefined ? '' : ` aria-pressed="${!!o.sel}"`}>
       <canvas width="160" height="180" data-art="champ:${esc(c.id)}"></canvas>${c.died ? '' : grade(c)}<b>${esc(c.name)}</b>${stars(c.star)}${o.small ? '' : `<small>Level ${c.lvl} ${esc(cls)}${!c.died && globalThis.Champs?.adept?.(c) ? ', adept' : ''}${c.died || !globalThis.Champs?.rank ? '' : Champs.green(c) >= 0.1 ? ', green' : Champs.rank(c) ? ', ' + HeroData.RANKS[Champs.rank(c)][0].toLowerCase() : ''}</small>`}${state ? `<em class="tag">${state}</em>` : ''}</button>`;
   }
@@ -61,9 +61,10 @@ const UI = (() => {
   // Re-render only when the markup differs, and give focus back to the same control.
   function html(node, markup) {
     if (node._html === markup) return false;
-    const at = node.contains(document.activeElement) && document.activeElement.dataset, key = at && at.do && `[data-do="${at.do}"]${at.id ? `[data-id="${CSS.escape(at.id)}"]` : ''}`;
+    // every data attribute has to match: a near match could be a button that spends something else
+    const at = node.contains(document.activeElement) && document.activeElement.dataset, mark = at && (at.do || at.sa || at.h) && JSON.stringify(at);
     node._html = markup; node.innerHTML = markup; paint(node);
-    if (key) node.querySelector(key)?.focus({ preventScroll: true });
+    if (mark) [...node.querySelectorAll('[data-do],[data-sa],[data-h]')].find(n => JSON.stringify(n.dataset) === mark)?.focus({ preventScroll: true });
     return true;
   }
 

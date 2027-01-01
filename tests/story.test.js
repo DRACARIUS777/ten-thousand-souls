@@ -37,7 +37,8 @@ Sim.fallen(S.g.champs[3].pid, 'floor 3'); S.g.dead.push({ ...S.g.champs[3], died
 fire('death', { id: 3 }, 'fallen'); assert(scenes.includes('first-death'));
 assert(S.g.letters.at(-1).about.endsWith(` of ${gone}, who fell on floor 3`), S.g.letters.at(-1).about);
 fire('offer', { id: 1, pids: [S.g.champs[4].pid] }, 'offered');
-const home = S.g.champs[5].pid; delete S.g.champs[5]; fire('release', { id: 5, pid: home }, 'released');
+const home = S.g.champs[5].pid; delete S.g.champs[5]; fire('release', { id: 5, pid: home }, 'released'); assert(/, who came home$/.test(S.g.letters.at(-1).about));
+fire('release', { id: 5, pid: home, n: 4 }, 'released'); assert(/, who came home with 3 others$/.test(S.g.letters.at(-1).about), 'one letter for all of them');
 fire('breach', { city: 2, win: true }, 'breachWon');
 fire('breach', { city: 2, win: false }, 'breachLost');
 

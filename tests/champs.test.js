@@ -138,6 +138,24 @@ assert(C.unequip(a.id, 'charm') && C.salvage([uid]) > 0);
   for (const x of [keen, calm, idle, split, o]) C.release(x.id, 0);
 }
 
+// nowhere else to be: no partner, no child and no parent, settled at the Call. The Call passes over two of three, but never over a child of the fallen
+{
+  const P = Sim.S.people, alone = p => ![p.partner, ...p.kids, ...p.parents].some(i => i != null && !P[i].dead), real = Sim.candidates, all = P.filter(p => !p.dead && !p.away && Sim.age(p) >= 18 && Sim.age(p) < 56), share = all.filter(alone).length / all.length;
+  const got = C.callFree(1500, 0).map(r => C.get(r.id)), lone = got.filter(c => C.stays(c)); assert(got.every(c => C.stays(c) === (alone(P[c.pid]) ? 'nowhere' : '')));
+  assert(share > 0.08 && lone.length / got.length > share * 0.2 && lone.length / got.length < share * 0.55, `${(100 * lone.length / got.length).toFixed(1)}% of the Called, ${(100 * share).toFixed(1)}% of everybody`);
+  for (const c of got) C.release(c.id, 0);
+  const one = all.find(p => alone(p) && !p.away && p.parents.length === 0), other = all.find(p => !alone(p)); assert(one && other);
+  const come = first => { let n = 0; for (let i = 0; i < 60; i++) { let asked = 0; Sim.candidates = () => asked++ ? other : one; const [r] = C.callFree(1, 0); if (C.get(r.id).pid === one.id) n++; C.release(r.id, 0); } Sim.candidates = real; return n; };
+  const usual = come(); assert(usual > 5 && usual < 38, 'one in three comes: ' + usual);
+  const dead = P.find(p => p.dead) || P[P.length - 1], was = dead.dead; dead.dead ||= { t: 0 }; one.parents = [dead.id]; g.dead.push({ id: -1, pid: dead.id, name: dead.name, died: { floor: 3, how: 'x' } }); assert.equal(come(), 60, 'a child of the fallen always comes'); g.dead.pop(); one.parents = []; dead.dead = was;
+  const named = C.callNamed(one.id, 0); if (named) { assert(C.stays(C.get(named[0].id)) === 'nowhere'); C.release(named[0].id, 0); }
+}
+// the numbers on a piece of gear are the ones a fight uses
+{
+  const fork = { id: 'f', slot: 'weapon', base: 'garden_fork', rar: 3, lvl: 9, affix: [], who: null }, x = C.get(C.callFree(1, 0)[0].id); x.traits = []; x.morale = 60; const plain = C.stats(x.id).atk; g.gear.f = fork; C.equip(x.id, 'f'); x.seed = x.seed;
+  assert(Math.round(C.gearStats(fork).atk * 100) === 74); const gift = C.gift(x) ? H.GIFTS[C.gift(x)][2].atk || 0 : 0; assert(Math.abs(C.stats(x.id).atk / plain - (1 + gift + C.gearStats(fork).atk) / (1 + gift)) < 1e-9); C.release(x.id, 0); delete g.gear.f;
+}
+
 // a legend in the middle of a battle on Earth cannot climb, and the best party fills that place with somebody else
 {
   g.floor.best = 10; const key = Sim.CHARS[0].key || Sim.CHARS[0].id, had = Sim.S.roster[key]; Sim.S.roster[key] = { lvl: 1, st: 'ready', battle: 0 };

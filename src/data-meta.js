@@ -13,6 +13,7 @@ const MetaData = (() => {
     callOdds: E('mul', 'multiplies the odds of 3 stars and up', 'perks, laws (the circle 5 and 10 bump is built into Champs)'),
     rosterCap: E('add', 'roster places on top of the base 12', 'barracks, houses, perks, laws'),
     yardXp: E('add', 'XP per real minute for each resting champion (Meta pays it)', 'yard, perks, laws'),
+    arena: E('add', 'places in the arena', 'yard'),
     woundTime: E('mul', 'multiplies how long a wound lasts (lower is better, never under 0.25)', 'infirmary, perks, laws, alignment'),
     forgeMax: E('add', 'highest gear level the forge allows (total, 0 with no forge, at most 15)', 'forge, perks'),
     moraleRest: E('mul', 'multiplies every morale gain (Meta pays the resting trickle)', 'tavern, kitchen, perks, laws, alignment'),
@@ -52,7 +53,7 @@ const MetaData = (() => {
     storehouse: B('Storehouse', 'Shelves, labels, and a smell of rope. Less of what comes home goes missing.',
       l => ({ oreMul: 0.02 * l, essenceMul: 0.01 * l }), (l, f) => 'Ore +' + pct(f.oreMul) + ', essence +' + pct(f.essenceMul) + '.'),
     yard: B('Training Yard', 'Straw dummies who have never once fought back. Champions not on an errand practise here.',
-      l => ({ yardXp: 3 * l }), (l, f) => 'Resting champions earn ' + f.yardXp + ' XP a minute.'),
+      l => ({ yardXp: 3 * l, arena: 1 + [4, 7, 10].filter(n => l >= n).length }), (l, f) => 'Resting champions earn ' + f.yardXp + ' XP a minute. The arena has ' + (f.arena > 1 ? f.arena + ' places.' : 'one place.')),
     infirmary: B('Infirmary', 'Clean sheets, strong tea, and a nurse who is not impressed by the Stair. One more sick bed with every level.',
       l => ({ woundTime: -0.06 * l, bleedTicks: 8 * (l - 1) }),
       (l, f) => 'Wounds heal ' + pct(-f.woundTime) + ' faster.' + (f.bleedTicks ? ' The fallen last ' + (f.bleedTicks / 10).toFixed(1) + 's longer.' : '')),
@@ -78,7 +79,7 @@ const MetaData = (() => {
     kind: [ // each deed that holds adds its weight; all together make 1. lost: somebody died in the fight being paid for
       { w: 0.3, held: G => !G.stats.offered }, // nobody was ever offered up
       { w: 0.2, held: (G, lost) => !G.stats.deaths && !lost }, // nobody has ever died
-      { w: 0.15, held: G => !G.stats.unwilling && souls(G).filter(c => globalThis.Champs.stays(c)).length >= 3 }, // three who chose to stay, and none ever sent away
+      { w: 0.15, held: G => !G.stats.unwilling && souls(G).some(c => globalThis.Champs.stays(c)) }, // somebody who has nowhere else to be, and none of them ever sent away
       { w: 0.15, held: G => souls(G).length >= 5 && souls(G).reduce((s, c) => s + c.morale, 0) >= 70 * souls(G).length }, // they are happy here
       { w: 0.1, held: G => G.stats.released >= 5 }, // let people go home
       { w: 0.1, held: G => G.stats.saved >= 20 }, // pulled people back from the brink

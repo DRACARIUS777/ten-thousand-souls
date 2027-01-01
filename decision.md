@@ -413,3 +413,53 @@ Rejected: the browser's own back button (the game also runs from a file, and lea
 - **Where people are**: they stand at the building they work, sleep, train or heal in.
 Measured with 96 simulated worlds: no floor under 40%, and 8 worlds stuck below floor 30 within the time given. The old game with the same simulated player leaves 10. The simulated player had to learn one thing for that: with more people called early it kept attacking at half the advised power, and 4 to 5 worlds out of 24 got stuck. It now farms first when below 60%, which the floor page advises too ("They may not come back"). A player who ignores that can still ruin a world a little sooner than before, since more beds make it easier to spend everything on calls.
 Rejected: fewer jobs (the jobs are what the idle people do), and beds only in the Barracks with bigger numbers (nothing to see, nothing to build).
+
+## 2027-01-01: Gear screens show what a fight counts
+A piece showed the numbers it was forged with, and fights count rarity and level on top: a garden fork at Heirloom +9 said +54% attack and gave +74%. One function, `Champs.gearStats`, adds a piece up now, and both the fights and the screens use it. Fights did not change.
+Rejected: bringing the fights down to the number on the screen (everybody's gear would have become weaker overnight).
+
+## 2027-01-01: Sending several people home at once
+One button on the champions page, one list with filters, one preview, one yes, one letter.
+- **Only the first five people a day bring Grace and loyalty.** Otherwise calling forty people and sending them home again would buy a perfect reputation. Single releases, groups and letters share the five. The price for sending back somebody who does not want to go has no such limit: it is paid for each of them, every time.
+- **"Low potential" means D or lower**, the lower half of the scale.
+- **Keep** protects somebody from being sent home in a group. It does not stop you from sending home that one person on their own page, because there you are looking at them.
+- People who are home on a visit are not in the list either. They are away.
+Rejected: ticking everybody the filter finds, also those who do not want to go (too easy to do by mistake), and one scene per person.
+
+## 2027-01-01: Nowhere else to be
+More than one in five people had the "does not want to go back" modifier, which doubles how far they can train. That was too common to be special.
+- **The rule is a fact now, not a mood**: no partner, no living child, no living parent. Everybody like that has it and nobody else. Before, it also depended on how unhappy somebody was.
+- **The Call passes over two of three of them**, so about 1 in 20 arrive with it. A child of the fallen is never passed over.
+- **It is settled when they are Called.** A mother who dies while her son is on the Stair does not give him the modifier, and people do not lose it. It says what somebody left behind when they came.
+- **People who are already in the Sanctum keep what they have**, also by the old rule. Their tag says "Here to stay".
+- **One of them is enough for the secret heart.** It used to look for three such people who were never sent away. They are rare now, so one counts.
+Rejected: working it out again every day (people would gain and lose their strength because of something far away that the player cannot see), and taking it from people in old saves.
+
+## 2027-01-01: The arena
+Places in the Training Yard (1, and one more at levels 4, 7 and 10) where somebody learns one thing, three times as fast as practising alone. The limit is the same as alone: half of what they can reach. The rest has to be fought for.
+- **Battle sense** goes to half of what the level asks for, 80% with a Veteran as sparring partner, who also passes on part of what they know about enemies. The partner takes no place, or nobody would use one. Nobody becomes a Veteran there, because then the Stair would teach nothing of its own.
+- **They still get the yard's XP.** Without it, putting somebody in the arena could be worse than leaving them idle.
+- **Anything that takes a person away takes them out first** (a post, the infirmary, a visit, going home), and a partner without a pupil is free again.
+- **Legends may train there too**, from floor 10, when they join the Stair, and only while they are not on Earth. On Earth they are then shown as being in the arena.
+- The old "practising alone in the arena" is called "practising in the yard", because the arena is now a place you send people to.
+Rejected: a separate building (the yard had room for it), a limit above half (the climb would become optional), and dying or getting hurt in the arena.
+
+## 2027-01-01: Foes stay as strong as they are
+The plan allowed easier foes if fewer people with the modifier made the climb harder. 96 simulated worlds each, same player, old game / new game / new game without using the arena:
+
+| | old | new | new, no arena |
+|---|---|---|---|
+| Worlds at floor 60 in the time given | 87 | 89 | 88 |
+| Floors under 40% | none | none | none |
+| Won at the first try, floors 30 / 40 / 50 / 60 | 85 / 70 / 76 / 89% | 88 / 73 / 80 / 85% | 83 / 70 / 73 / 83% |
+| Dead by floor 30 | 17.6 | 10.9 | 13.2 |
+| Dead by floor 60 | 65 | 60 | 59 |
+
+With 96 worlds these differences are within chance, except perhaps the fewer deaths by floor 30. So nothing was changed.
+- One thing did move: on the boss floors above 30, parties at the advised power or up to 30% above it win about 6 of 10 fights instead of 8 of 10. The label there says "Could go either way", which is now closer to the truth than it was. Below the advised power nothing changed.
+- The Undercroft test asked sensible play to beat random play by 12 points, measured with 60 descents each. Over 400 descents the true lead is 12 to 14 points, before and after this change, so the test passed or failed by luck. It plays 200 descents now and its bounds leave room for chance.
+Rejected: easing floors to make up for it (there is nothing to make up for), and raising the advised power on boss floors (the label is honest as it is).
+
+## 2027-01-01: Keyboard focus goes back only to the very same button
+When a screen draws itself again, focus returned only to buttons with a `data-do` mark, so in the new lists every key press threw it back to the top. It returns to all kinds of buttons now, but only if every mark of the button is the same as before. Matching on some of the marks was tried first, and in the Library a second Enter then paid for restudying a skill nobody had chosen.
+Rejected: moving focus to the nearest button when the old one is gone (the nearest one may cost something).
