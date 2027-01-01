@@ -61,6 +61,7 @@ Two older bugs fixed: a party that died on the Stair went on in the Undercroft, 
 
 ## Done 2027-01-01
 Part A of `docs/next-upgrade-plan.md`: gear screens show what fights count, several people can be sent home at once, "Nowhere else to be" instead of "does not want to go back" (about 1 in 20 of those Called), and the arena in the Training Yard. `tools/balance.js --noarena` plays without the arena. Parts B to F are not built.
+Sending several people home: the buttons say which one really sends, closing the preview says nobody went, and a double click no longer sends people unread or closes the box. Full play test clean.
 
 ## Next
 Seen in the play test and left for a decision:

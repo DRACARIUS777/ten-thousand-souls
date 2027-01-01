@@ -132,8 +132,8 @@
   const worn = c => Object.values(c.gear).map(gid => G().gear[gid]?.name).filter(Boolean);
   const HOME = { low: ['Potential D or lower', c => c.pot <= 3], green: ['Never climbed', c => !c.climbs], idle: ['No work', c => !c.busy], hurt: ['Hurt or sick', c => c.wound > Date.now() || c.sick > Date.now()] };
   function homeward() { // several at once: tick, look, say yes once
-    const ticked = new Set(), on = new Set(); let look = false;
-    const m = UI.modal({ title: 'Send several home', wide: true, onClose: renderList }), body = m.el.querySelector('.body');
+    const ticked = new Set(), on = new Set(); let look = false, turned = -1e9;
+    const m = UI.modal({ title: 'Send several home', wide: true, onClose: () => { renderList(); if (look) UI.toast('Nobody was sent home.'); } }), body = m.el.querySelector('.body');
     const all = () => Champs.list(Champs.spare), shown = () => all().filter(c => [...on].every(k => HOME[k][1](c))).sort((a, b) => !!a.keep - !!b.keep || a.pot - b.pot || Champs.power(a.id) - Champs.power(b.id));
     const free = l => l.filter(c => !c.keep && !Champs.stays(c)); // who may be ticked without asking
     const chosen = () => all().filter(c => ticked.has(c.id) && !c.keep);
@@ -144,14 +144,14 @@
         <div class="row">${Object.entries(HOME).map(([k, [name]]) => `<button class="btn sm" aria-pressed="${on.has(k)}" data-h="filter" data-id="${k}">${name}</button>`).join('')}</div>
         <p class="row"><button class="btn sm" data-h="all"${can.length ? '' : ' disabled'}>${full ? 'Untick' : 'Tick'} these ${can.length}</button>${l.some(c => Champs.stays(c)) ? '<small class="dim">Whoever does not want to go is never ticked for you.</small>' : ''}</p>
         <div class="list">${l.map(c => `<div class="item sc-home${ticked.has(c.id) && !c.keep ? ' on' : ''}"><button class="sc-link sc-grow" data-h="tick" data-id="${c.id}" aria-pressed="${ticked.has(c.id) && !c.keep}"${c.keep ? ' disabled' : ''}><i class="sc-tick" aria-hidden="true"></i>${face(c)}<span><b>${esc(c.name)}</b> ${UI.stars(c.star)} ${UI.grade(c)}<br><small>Level ${c.lvl} ${esc(D().CLASSES[c.cls].name)}. ${esc(Champs.where(c, Date.now()).text)}.${Champs.stays(c) ? ' <b>Does not want to go.</b>' : ''}</small></span></button><button class="btn sm" aria-pressed="${!!c.keep}" data-h="keep" data-id="${c.id}" aria-label="Keep ${esc(c.name)}">Keep</button></div>`).join('') || '<p class="empty">Nobody matches.</p>'}</div>
-        <div class="row end sc-foot"><button class="btn go" data-h="look"${n ? '' : ' disabled'}>${n ? `Send ${n} home` : 'Tick somebody'}</button></div>`;
+        <div class="row end sc-foot"><button class="btn go" data-h="look"${n ? '' : ' disabled'}>${n ? `Next: check ${n > 1 ? `these ${n}` : 'this one'}` : 'Tick somebody'}</button></div>`;
     };
     const preview = () => {
       const l = chosen(), posts = l.map(c => Meta.postHeld(c.id)?.name.toLowerCase()).filter(Boolean), glad = l.filter(c => !Champs.stays(c)).length, forced = l.length - glad;
-      return `<p><b>${l.length} ${l.length > 1 ? 'people go' : 'person goes'} home.</b> ${glad ? thanks(glad) : ''}${forced ? ` ${glad ? `${forced} of them ${forced > 1 ? 'do' : 'does'}` : forced > 1 ? 'They do' : first(l[0].name) + ' does'} not want to: that costs Grace, and the others will not like it.` : ''}</p>
+      return `<p><b>Send ${l.length > 1 ? `these ${l.length} people` : esc(first(l[0].name))} home? Nobody has left yet.</b> ${glad ? thanks(glad) : ''}${forced ? ` ${glad ? `${forced} of them ${forced > 1 ? 'do' : 'does'}` : forced > 1 ? 'They do' : first(l[0].name) + ' does'} not want to go: that costs Grace, and the others will not like it.` : ''}</p>
         ${posts.length ? `<p class="sc-no">Nobody will work as the ${esc(posts.join(' or the '))}.</p>` : ''}
         <div class="list">${l.map(c => `<div class="item">${face(c)}<span class="sc-grow"><b>${esc(c.name)}</b> ${UI.stars(c.star)}<br><small>${esc(waiting(c))}${worn(c).length ? ` Leaves behind: ${esc(worn(c).join(', '))}.` : ''}</small></span></div>`).join('')}</div>
-        <div class="row end sc-foot"><button class="btn" data-h="look">Back</button><button class="btn go" data-h="go">Send them home</button></div>`;
+        <div class="row end sc-foot"><button class="btn" data-h="look">Back</button><button class="btn go" data-h="go">Send ${l.length > 1 ? l.length : esc(first(l[0].name))} home</button></div>`;
     };
     const draw = () => UI.html(body, look && chosen().length ? preview() : pick());
     async function go() {
@@ -159,15 +159,16 @@
       if (forced.length && !await UI.confirm({ title: `${forced.length > 1 ? `${forced.length} of them do` : `${first(forced[0].name)} does`} not want to go`, text: `${forced.map(c => c.name).join(', ')}: send them back anyway? Grace falls, and the others will not like it.`, yes: 'Send them anyway', danger: true })) return;
       const bye = glad && Champs.line(glad.id, 'idle'), n = Champs.releaseAll(l.map(c => c.id), Date.now()); // whoever left on an errand or got marked meanwhile stays
       if (!n) { look = false; return draw(); }
-      sound('page'); m.close(); done();
+      look = false; sound('page'); m.close(); done();
       UI.scene([...(glad ? [{ who: glad.name, text: bye || 'Is that it? Right. Thank you.' }] : []), { who: 'Ledger', text: `${n} returned, in working order. ${forced.length ? `${n === 1 ? 'They did not want to be.' : `${forced.length === n ? 'None' : 'Not all'} of them wanted to be.`} I have filed that separately.` : 'I have filed them under good news. The file is starting to look like a file.'}`, mood: forced.length ? 'plain' : 'warm' }]);
     }
+    m.el.addEventListener('click', e => { if (e.timeStamp - turned < 500) e.stopImmediatePropagation(); }, true); // the second half of a double click would send everybody unread, or close the box
     m.el.addEventListener('click', e => {
       const b = e.target.closest('[data-h]'); if (!b || b.disabled) return; const id = +b.dataset.id, h = b.dataset.h, flip = (s, k) => s.has(k) ? s.delete(k) : s.add(k);
       if (h === 'go') return go();
       if (h === 'filter') flip(on, b.dataset.id); else if (h === 'tick') flip(ticked, id); else if (h === 'keep') { keep(id); }
       else if (h === 'all') { const l = free(shown()), off = l.every(c => ticked.has(c.id)); for (const c of l) off ? ticked.delete(c.id) : ticked.add(c.id); }
-      else if (h === 'look') { look = !look; m.el.scrollTop = 0; }
+      else if (h === 'look') { look = !look; turned = e.timeStamp; m.el.scrollTop = 0; }
       draw();
     });
     draw();

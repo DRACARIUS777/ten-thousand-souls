@@ -53,5 +53,11 @@ module.exports = async ({ page }) => {
   await click('[data-do="ch-post"]'); await click('dialog [data-post="blacksmith"]'); assert(await ev('UI.current === "champ" && !!Sim.S.g.staff.blacksmith && !document.querySelector("dialog[open]")'), 'a job leads away from the champion');
   assert.strictEqual(await ev('document.querySelector(".s-champ h2").textContent'), who); await click('.sc-where button'); assert(await ev('UI.current === "sanctum" && !!document.querySelector("dialog[open]")'), 'where does not lead there'); await closeAll();
   await click('#back'); assert.strictEqual(await ev('UI.current'), 'champ'); await click('#back'); assert.strictEqual(await ev('UI.current'), 'champs');
+  // several home at once: closing the preview sends nobody and says so, its own button sends them
+  await ev('for (const c of Champs.list()) if (c.from) c.from.stays = ""; UI.go("champs"); return 1'); const beds = await ev('Champs.beds()');
+  await click('[data-do="ch-home"]'); await click('dialog [data-h="all"]'); await click('dialog .sc-foot [data-h="look"]'); await shot('home'); await click('dialog .x');
+  assert(await ev('/Nobody was sent home/.test(document.getElementById("toasts").textContent)'), 'closing the preview looks like sending'); assert.strictEqual(await ev('Champs.beds()'), beds);
+  await click('[data-do="ch-home"]'); await click('dialog [data-h="all"]'); await page.click('dialog .sc-foot [data-h="look"]'); await page.click('dialog .sc-foot [data-h="go"]');
+  assert(await ev('Champs.beds()') === beds && await ev('!!document.querySelector("dialog .sc-foot [data-h=go]")'), 'a double click sends people or closes the preview'); await page.wait(600); await click('dialog .sc-foot [data-h="go"]'); assert(await ev('Champs.beds()') < beds, 'nobody went home'); await closeAll();
   console.log('screens ok');
 };

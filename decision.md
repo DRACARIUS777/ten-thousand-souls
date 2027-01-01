@@ -463,3 +463,7 @@ Rejected: easing floors to make up for it (there is nothing to make up for), and
 ## 2027-01-01: Keyboard focus goes back only to the very same button
 When a screen draws itself again, focus returned only to buttons with a `data-do` mark, so in the new lists every key press threw it back to the top. It returns to all kinds of buttons now, but only if every mark of the button is the same as before. Matching on some of the marks was tried first, and in the Library a second Enter then paid for restudying a skill nobody had chosen.
 Rejected: moving focus to the nearest button when the old one is gone (the nearest one may cost something).
+
+## 2027-01-01: "Send home" is only written on the button that does it
+The first button of the group list said "Send 39 home" but only opened the preview, and the preview began with "39 people go home." Closing it there looked finished, and every bed was still taken. The first button says "Next: check these 39" now, the preview asks "Send these 39 people home? Nobody has left yet.", and its button says "Send 39 home". Closing the preview without sending says "Nobody was sent home." For half a second after the page in the box turns, clicks do nothing: the second half of a double click used to send a big group unread, and closed the box on a small one.
+Rejected: sending people right from the list (the preview is where you see who waits for them and which jobs become empty).

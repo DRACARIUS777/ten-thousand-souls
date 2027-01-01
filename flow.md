@@ -77,7 +77,7 @@ Champion page `ch-post` → `postPicker` → `Meta.appoint` → the page draws i
 3. "Take out", a bed in the infirmary, a visit home, a post or leaving the Sanctum all go through `Champs.leaveArena`, which frees the partner too.
 
 ## Sending people home
-1. Champions page → `scr-champs:homeward` ticks people, shows who waits for them and what they wear, asks again if somebody does not want to go → `Champs.releaseAll`. The champion page and letters send one → `Champs.release`.
+1. Champions page → `scr-champs:homeward` ticks people, shows who waits for them and what they wear, asks again if somebody does not want to go → `Champs.releaseAll`. Two steps: "Next: check these N" only opens the preview, "Send N home" there sends them. Closing the preview sends nobody and says so. The champion page and letters send one → `Champs.release`.
 2. Both end in `Champs.sendHome`: everybody is removed (gear stays), goes back to Earth (`Sim.comeHome`), and the first five of the day bring Grace and loyalty. One `release` event for all of them → `Story.on` → one letter, and `Meta` counts them for goals.
 
 ## Undercroft
